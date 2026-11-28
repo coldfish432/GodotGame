@@ -572,6 +572,8 @@ static func _all() -> Dictionary:
 	out.merge(FX_EVENTS)
 	out.merge(REGION_EVENTS)
 	out.merge(ACTOR_EVENTS)
+	# 事件与模拟对接修订案 v0.2: what the simulated systems now do themselves.
+	MarketEventHooks.patch(out)
 	return out
 
 ## 罗德岛运营与资产管理策划案 §3.4: what the factions and firms do as news.

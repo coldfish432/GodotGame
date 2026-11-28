@@ -59,8 +59,18 @@ const HOSTILE := -500
 const COOL := -100
 const FRIENDLY := 300
 
+## A faction at the world's scale (MarketState.WORLD_SCALE): use, make and cash.
+static var _scaled := {}
+
 static func info(f: String) -> Dictionary:
-	return FACTIONS.get(f, {})
+	if _scaled.has(f): return _scaled[f]
+	var d: Dictionary = (FACTIONS.get(f, {}) as Dictionary).duplicate(true)
+	for key in ["use", "make"]:
+		if d.has(key):
+			for c in d[key]: d[key][c] = float(d[key][c]) * MarketState.WORLD_SCALE
+	if d.has("cash"): d.cash = float(d.cash) * MarketState.WORLD_SCALE
+	_scaled[f] = d
+	return d
 
 static func base_relation(a: String, b: String) -> int:
 	return int((BASE_RELATIONS.get(a, {}) as Dictionary).get(b, 0))

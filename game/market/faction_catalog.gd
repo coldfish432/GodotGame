@@ -16,8 +16,6 @@ const CATEGORIES := {
 	"build": "建材", "electronic": "电子", "fuel": "燃料",
 	"cold": "寒地物资", "contraband": "违禁品", "crop": "作物",
 }
-## Categories nobody sells to the player (gear, contraband and crops only go one way).
-const SELL_ONLY := ["weapon", "armor", "trinket", "contraband", "crop"]
 
 ## currency: "lmd" 龙门币 / "gold" 赤金 (its 赤金账户) / a Currencies id held in
 ## its foreign account (莱茵生命: 哥伦比亚金券, 地区货币策划案 §1.5). active: "day" 08–20,
@@ -93,9 +91,13 @@ static func trading() -> Array[String]:
 ## currency books ("fx" first).
 static func markets() -> Array[String]:
 	var out: Array[String] = []
+	# 交易包报价与实物合约谈判修订案 v0.2 §8.1 (各势力收所有包和包的合约):
+	# every trading faction has a book on every pack's category.
 	for id in trading():
 		for category in FACTIONS[id].prefs:
 			out.append("%s:%s" % [id, category])
+		for category in line_ids():
+			if not FACTIONS[id].prefs.has(category): out.append("%s:%s" % [id, category])
 	out.append_array(Currencies.books())
 	return out
 
@@ -127,6 +129,8 @@ static func split(market: String) -> Array:
 ## "建材包 @ 龙门商会": a book trades its category's pack (交易包修订案 §6).
 static func market_name(market: String) -> String:
 	if Currencies.is_money(market): return name_of(market)
+	if market.begins_with("comp:"): return "%s综合指数" % name_of(market.substr(5))
+	if market.begins_with("reg:"): return "%s指数" % RegionCatalog.index_name(market.substr(4))
 	if is_line(market):
 		var p := Packs.pack_for(market)
 		return p if not p.is_empty() else str(CATEGORIES[market])
@@ -135,23 +139,22 @@ static func market_name(market: String) -> String:
 	return "%s @ %s" % [pack if not pack.is_empty() else CATEGORIES.get(parts[1], parts[1]), name_of(parts[0])]
 
 ## The packs `faction` sells at the exchange (交易包修订案 §6): one per category
-## of its plain shelf, never gear or contraband (they only go one way).
+## of its plain shelf, and every pack it buys (用户 2026-11-25).
 static func packs_sold(faction: String) -> Array[String]:
+	# 用户 2026-11-25: every pack can be bought on the spot — a faction sells
+	# each pack it buys, and the packs of what is on its shelf; buying low and
+	# selling high is allowed.
+	# 交易包报价与实物合约谈判修订案 v0.2 §8.1: every pack, at every trading
+	# faction (企鹅物流 carries, it does not trade).
 	var out: Array[String] = []
-	for material in info(faction).get("sells", []):
-		if FactionSpecials.is_special(material): continue
-		var category := material_category(material)
-		if category.is_empty() or category in SELL_ONLY: continue
-		var pack := Packs.pack_for(category)
-		if not pack.is_empty() and not out.has(pack): out.append(pack)
+	if info(faction).get("transport", false): return out
+	for pack in Packs.ORDER:
+		if not Packs.category_of(pack).is_empty(): out.append(pack)
 	return out
 
 ## The packs `faction` writes forwards on: what it buys and what it sells.
 static func packs_traded(faction: String) -> Array[String]:
-	var out: Array[String] = []
-	for pack in Packs.ORDER:
-		if preference(faction, Packs.category_of(pack)) > 0.0 or packs_sold(faction).has(pack): out.append(pack)
-	return out
+	return packs_sold(faction)
 
 static func preference(faction: String, category: String) -> float:
 	return float(FACTIONS.get(faction, {}).get("prefs", {}).get(category, 0.0))

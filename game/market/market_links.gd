@@ -333,6 +333,9 @@ static func affinity(id: String) -> Dictionary:
 		if spec.has("halt_hours"): add.call("panic", 0.3)
 	if float(ev.get("penguin_fee", 1.0)) > 1.0: add.call("logistics", 0.5)
 	if str(ev.get("kind", "")) == "swan": add.call("panic", 0.5)
+	# 事件与模拟对接修订案 v0.2: an event that shakes a region (instead of jumping its currency) is a strain on the rates still.
+	var shake: Dictionary = MarketEventHooks.HOOKS.get(id, {}).get("stab", {})
+	if shake.values().any(func(x): return float(x) < 0.0): add.call("fx_stress", 0.3)
 	for f in OVERRIDES.get(id, {}): out[f] = float(OVERRIDES[id][f])
 	for f in RELATIONS.get(id, {}): out[f] = float(RELATIONS[id][f])
 	_affinity[id] = out

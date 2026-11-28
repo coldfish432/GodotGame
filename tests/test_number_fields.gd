@@ -22,9 +22,11 @@ func run() -> void:
 	var field := ExchangeScreen._number(box, "龙门币", 1000.0, 2, 1000.0, 0.01, func(v): got[0] = v)
 	field.text = "2500.456"
 	field.text_submitted.emit(field.text)
+	await process_frame # the commit is deferred
 	check("a typed amount is kept to two decimals", is_equal_approx(got[0], 2500.46), got[0])
 	field.text = "-5"
 	field.text_submitted.emit(field.text)
+	await process_frame # the commit is deferred
 	check("and never under its floor", is_equal_approx(got[0], 0.01), got[0])
 	var whole_box := VBoxContainer.new()
 	root.add_child(whole_box)

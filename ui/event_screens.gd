@@ -619,7 +619,7 @@ static func _info(stage: Control, game: GameManager, item: Item, key: String, va
 ## In a camp, or (`at_base`) her counter at the base: the same shop and 赤金
 ## buying, no deposit and no way out there (用户：不区分).
 ## 可露希尔's tabs at the base and in a camp (代售 second, 交易包修订案 §5.1).
-const CLOSURE_TABS_BASE := ["商店", "代售", "出售赤金", "换汇", "贷款", "随队物资", "整理箱"]
+const CLOSURE_TABS_BASE := ["商店", "代售", "出售赤金", "换汇", "贷款", "随队物资", "整理箱", "势力特供"]
 const CLOSURE_TABS_CAMP := ["商店", "代售", "寄存", "出售赤金", "换汇", "交割", "补给", "处理"]
 
 static func camp(menu: FieldMenu, at_base: bool = false) -> void:
@@ -667,7 +667,10 @@ static func camp(menu: FieldMenu, at_base: bool = false) -> void:
 	AK.put(stage, tab_row, Vector2(410, 32))
 	# The purse after the tabs as they read (English tabs run longer, 用户 2026-11-24).
 	var purse_x := maxf(950.0, 410.0 + tab_row.get_combined_minimum_size().x + 16.0)
-	tab = ([0, 9, 2, 3, 4, 6, 10] if at_base else [0, 9, 1, 2, 3, 5, 7, 8])[tab]
+	tab = ([0, 9, 2, 3, 4, 6, 10, 11] if at_base else [0, 9, 1, 2, 3, 5, 7, 8])[tab]
+	if tab == 11:
+		_closure_specials(menu, stage)
+		return
 	if tab == 10:
 		_closure_cases(menu, stage)
 		return
@@ -764,6 +767,61 @@ static func _closure_cases(menu: FieldMenu, stage: Control) -> void:
 			trade.pressed.connect(func(): game.trade_case(chosen[0], chosen[1]); camp(menu, true))
 			AK.put(stage, trade, at + Vector2(cell.x - 76, cell.y - 34), Vector2(70, 28))
 
+## 势力特供 and the 崇敬 goods (用户 2026-11-25: 不在交易所卖，在可露希尔那里卖):
+## every one, its faction, the rank it waits for or its price, a count and 购买.
+static var special_counts := {}
+
+static func _closure_specials(menu: FieldMenu, stage: Control) -> void:
+	var game := menu.game
+	var ex := game.exchange
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	AK.put(stage, scroll, Vector2(410, 84), Vector2(854, 600))
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 6)
+	rows.custom_minimum_size.x = 834
+	scroll.add_child(rows)
+	var all: Array = FactionSpecials.ITEMS.keys() + FactionRewards.GOODS.keys()
+	for material in all:
+		var faction := FactionSpecials.faction_of(str(material))
+		var q := ex.quote_buy(faction, str(material))
+		# 企鹅物流's two slips have their own desk price (势力特供策划案 §二).
+		var desk := str(material) in [GameManager.SPECIAL_SLIP, FactionRewards.EXPRESS]
+		if desk:
+			var slip := str(material) == GameManager.SPECIAL_SLIP
+			var why := game.slip_refusal() if slip else game.express_refusal()
+			q = {"ok": why.is_empty() or why == "龙门币不足", "why": why, "currency": "lmd", "unit": float(game.slip_price() if slip else game.express_price()), "market": ""}
+		var row := Control.new()
+		row.custom_minimum_size = Vector2(834, 64)
+		row.add_child(AK.rect(AK.PLATE_2, Vector2.ZERO, Vector2(834, 64)))
+		AK.put(row, AK.item_icon(MaterialCatalog.create(str(material), 1), Vector2(56, 56)), Vector2(4, 4))
+		AK.put(row, AK.label(str(material), 15, AK.FG if q.ok else AK.MUTE), Vector2(72, 10))
+		AK.put(row, AK.label(FactionCatalog.name_of(faction), 12, AK.MUTE), Vector2(72, 36))
+		rows.add_child(row)
+		if not q.ok:
+			AK.put(row, AK.label(str(q.why), 13, AK.MUTE), Vector2(420, 22))
+			continue
+		var remote: bool = not FactionCatalog.info(faction).get("field_only", false)
+		var n := maxi(1, int(special_counts.get(material, 1)))
+		var each := float(q.unit) * (1.0 + (ex.remote_fee(faction, str(q.market)) if remote and not desk else 0.0))
+		AK.put(row, AK.label(Exchange.format_money(str(q.currency), each * n, true), 15, AK.FG, AK.en()), Vector2(300, 22))
+		var key: String = material
+		var field := ExchangeScreen.count_field(n, func(v): special_counts[key] = maxi(1, int(v)); camp(menu, true))
+		AK.put(row, field, Vector2(560, 17), Vector2(80, 30))
+		var buy := AK.button("购买 ×%d" % n, "blue", 14)
+		buy.set_meta("special", key)
+		var is_desk := desk
+		buy.pressed.connect(func():
+			var bought := false
+			if is_desk:
+				for i in range(n):
+					if not (game.buy_slip() if key == GameManager.SPECIAL_SLIP else game.buy_express()): break
+					bought = true
+			else: bought = ex.buy_material(faction, key, n, remote)
+			if bought: game.save_base()
+			camp(menu, true))
+		AK.put(row, buy, Vector2(660, 12), Vector2(160, 40))
+
 ## 地图特色 at 可露希尔 (地图特色策划案 §9), by page code: the base kits (6), the
 ## camp's field supplies (7) and its 处理 (8). One row each, bought on the spot.
 static func _closure_features(menu: FieldMenu, stage: Control, tab: int, at_base: bool) -> void:
@@ -834,10 +892,10 @@ static func _closure_money(menu: FieldMenu, stage: Control, tab: int, at_base: b
 	match tab:
 		3:
 			# Whole bars (货币精简与取整修订案 v1.0): in a camp from and into the pack.
-			var amount: int = int(menu.pick) if menu.pick is int and int(menu.pick) in [1, 10, 50] else 1
 			var held := func() -> int: return ex.home_bars() if game.in_base else game.gold_bars()
+			var amount: int = maxi(1, convert_bars)
 			box.add_child(MarketWidgets.live(func(): return "龙门币 / 赤金 %.1f   ·   可露希尔价差 %d%%   ·   龙门币 %s   ·   赤金 %d" % [Economy.fx, roundi(Economy.closure_spread * 100), Economy.format(game.gold), held.call()], 14))
-			box.add_child(AK.toggle(["1", "10", "50"], [1, 10, 50].find(amount), func(i): menu.pick = [1, 10, 50][i]; redraw.call(), 13))
+			ExchangeScreen._number(box, "赤金", amount, 0, 1.0, 1.0, func(v): convert_bars = maxi(1, int(v)); redraw.call(), "块", func(): return float(maxi(1, held.call())))
 			var row := HBoxContainer.new()
 			row.add_theme_constant_override("separation", 10)
 			var cost := ex.convert_lmd(true, amount, true)
@@ -860,24 +918,26 @@ static func _closure_money(menu: FieldMenu, stage: Control, tab: int, at_base: b
 				game.save_base()
 				redraw.call())
 			box.add_child(auto)
+			var room := maxi(0, ex.loan_limit() - ex.loan)
+			var take := roundi(clampf(camp_borrow, 0.0, float(room)))
+			ExchangeScreen._number(box, "借款", take, 0, 10000.0, 0.0, func(v): camp_borrow = v; redraw.call(), "龙门币", func(): return float(room))
+			var most := mini(ex.loan, maxi(game.gold, 0))
+			var give := roundi(clampf(camp_repay, 0.0, float(most)))
+			ExchangeScreen._number(box, "还款", give, 0, 10000.0, 0.0, func(v): camp_repay = v; redraw.call(), "龙门币", func(): return float(most))
 			var row := HBoxContainer.new()
 			row.add_theme_constant_override("separation", 10)
-			for n in [10000, 50000]:
-				var amount: int = n
-				var b := AK.button("借 %s" % Economy.format(amount), "blue", 14)
-				b.disabled = ex.loan_locked() or ex.loan + amount > ex.loan_limit()
-				b.pressed.connect(func():
-					if ex.borrow(amount): game.save_base()
-					redraw.call())
-				row.add_child(b)
-			for n in [10000, -1]:
-				var amount: int = ex.loan if n < 0 else n
-				var b := AK.button("还 %s" % ("全部" if n < 0 else Economy.format(amount)), "plain", 14)
-				b.disabled = ex.loan <= 0 or game.gold < mini(amount, ex.loan)
-				b.pressed.connect(func():
-					if ex.repay(amount): game.save_base()
-					redraw.call())
-				row.add_child(b)
+			var b := AK.button("借 %s  →  %.3f%%/日" % [Economy.format(take), ex.loan_rate_now(ex.loan + take) * 100.0], "blue", 14)
+			b.disabled = take <= 0 or ex.loan_locked() or ex.loan + take > ex.loan_limit()
+			b.pressed.connect(func():
+				if ex.borrow(take): game.save_base()
+				redraw.call())
+			row.add_child(b)
+			var r := AK.button("还 %s" % Economy.format(give), "plain", 14)
+			r.disabled = give <= 0
+			r.pressed.connect(func():
+				if ex.repay(give): game.save_base()
+				redraw.call())
+			row.add_child(r)
 			box.add_child(row)
 		5:
 			var any := false
@@ -1202,6 +1262,10 @@ static func fuel(menu: FieldMenu) -> void:
 
 ## Units the 燃料罐 row burns (用户 2026-11-17: 火堆不整罐烧，玩家可选用多少).
 static var tank_units := 6
+## Amounts typed at 可露希尔's money desk (用户 2026-11-25: 都改为可填数字).
+static var convert_bars := 1
+static var camp_borrow := 10000.0
+static var camp_repay := 10000.0
 
 ## The cans' row: their units, − / + how many to burn, and 燃烧 (the cans stay).
 static func _tank_row(menu: FieldMenu, stage: Control, at: Vector2, held: int) -> void:
@@ -1222,9 +1286,8 @@ static func _tank_row(menu: FieldMenu, stage: Control, at: Vector2, held: int) -
 	minus.custom_minimum_size = Vector2.ZERO
 	AK.put(row, minus, Vector2(160, 12), Vector2(32, 32))
 	minus.pressed.connect(func(): tank_units = maxi(1, tank_units - 1); fuel(menu))
-	var count := AK.label(str(tank_units), 14, AK.FG, AK.en())
-	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	AK.put(row, count, Vector2(194, 18), Vector2(36, 20))
+	var count := ExchangeScreen.count_field(tank_units, func(v): tank_units = clampi(int(v), 1, maxi(1, most)); fuel(menu))
+	AK.put(row, count, Vector2(194, 15), Vector2(36, 26))
 	var plus := AK.button("+", "plain", 14)
 	plus.custom_minimum_size = Vector2.ZERO
 	AK.put(row, plus, Vector2(232, 12), Vector2(32, 32))

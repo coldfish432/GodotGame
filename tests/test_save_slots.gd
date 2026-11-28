@@ -24,6 +24,15 @@ func run() -> void:
 	clean()
 	check("slot 1 is the old save's file, the others their own", SaveSlots.path(0).ends_with("/field_contract_v1.json") and SaveSlots.path(1) != SaveSlots.path(2) and SaveSlots.path(1) != SaveSlots.path(0))
 	check("no files: every slot free, the first one first", not SaveSlots.used(0) and not SaveSlots.used(2) and SaveSlots.first_free() == 0)
+	# 用户 2026-11-25 (C 盘满了存档被清空): a write that did not land keeps the old file.
+	var probe := DIR.path_join("probe.json")
+	check("a good write lands, the old file becomes .bak", SaveSlots.write_text(probe, "{\"a\":1}") and SaveSlots.write_text(probe, "{\"a\":2}")
+		and FileAccess.get_file_as_string(probe) == "{\"a\":2}" and FileAccess.get_file_as_string(probe + ".bak") == "{\"a\":1}")
+	var short := FileAccess.open(probe + ".tmp", FileAccess.WRITE)
+	short.close()
+	check("an empty .tmp (a full disk) never replaces the save", not SaveSlots._swap_in(probe, 7) and FileAccess.get_file_as_string(probe) == "{\"a\":2}"
+		and FileAccess.get_file_as_string(probe + ".bak") == "{\"a\":1}" and not FileAccess.file_exists(probe + ".tmp"))
+	clean()
 
 	# The title: nothing is loaded until a slot is picked.
 	var game := GameManager.new()
@@ -44,7 +53,13 @@ func run() -> void:
 	await step(1)
 	check("开始游戏: three slots and 返回 in their place", screens._slots.visible and not screens._menu.visible and screens._slots.get_child_count() == SaveSlots.COUNT + 1)
 	check("and no game runs behind it", not game.is_inside_tree())
-	await screens._pick(0)
+	screens._pick(0)
+	await step(1)
+	# 玩法选择策划案 v0.2: an empty slot asks first; 我想体验完整游戏 goes on.
+	check("an empty slot asks how she wants to play", is_instance_valid(screens._mode_card) and game.is_inside_tree() == false)
+	screens._mode_card.queue_free()
+	SystemScreens.new_play_mode = "full"
+	await screens._pick_go(0)
 	check("the loading screen is up as the save loads", screens._loading.visible and not screens._title.visible)
 	while game.booting: await step(1)
 	check("a new save on slot 1 starts the game on its file", game.is_inside_tree() and game.save_path == SaveSlots.path(0) and screens.slot == 0 and not screens._title.visible)

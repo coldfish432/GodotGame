@@ -7,22 +7,24 @@ extends RefCounted
 ## goods picked by points (value × 1.1), and gear packs go one way.
 
 ## Pack id -> its market category and face value (points = Item.value).
+## The faces differ (用户 2026-11-25): the chart shows a pack's 龙门币 price,
+## face × Economy.LMD_PER_VALUE at index 1.0, so no two lines start level.
 ## "open": whether it can be unpacked (gear and contraband cannot, §3.3).
 const PACKS := {
-	"源石包": {"category": "originium", "face": 120, "open": true},
-	"医疗包": {"category": "medical", "face": 100, "open": true},
-	"作物包": {"category": "crop", "face": 100, "open": false},
+	"源石包": {"category": "originium", "face": 130, "open": true},
+	"医疗包": {"category": "medical", "face": 110, "open": true},
+	"作物包": {"category": "crop", "face": 80, "open": false},
 	"建材包": {"category": "build", "face": 100, "open": true},
 	"电子包": {"category": "electronic", "face": 120, "open": true},
 	# 燃料储备修订案 v0.6 §2: fuel trades by the barrel, never as goods. "barrel":
 	# bought ones go into the 燃料储备, sold ones come out of the warehouse's cans.
 	"燃料桶": {"category": "fuel", "face": 320, "open": false, "barrel": true},
-	"寒地物资包": {"category": "cold", "face": 100, "open": true},
+	"寒地物资包": {"category": "cold", "face": 90, "open": true},
 	"养成材料包": {"category": "elite", "face": 300, "open": true},
 	"违禁品包": {"category": "contraband", "face": 200, "open": false},
 	"武器包": {"category": "weapon", "face": 400, "open": false},
-	"防具包": {"category": "armor", "face": 400, "open": false},
-	"饰品包": {"category": "trinket", "face": 400, "open": false},
+	"防具包": {"category": "armor", "face": 380, "open": false},
+	"饰品包": {"category": "trinket", "face": 420, "open": false},
 }
 const ORDER: Array[String] = ["建材包", "电子包", "医疗包", "作物包", "燃料桶", "寒地物资包", "源石包", "养成材料包", "违禁品包", "武器包", "防具包", "饰品包"]
 ## Per pack: a 龙门币 fee and minutes in the 加工部 queue (§3.1).
@@ -38,6 +40,15 @@ static func is_pack(id: String) -> bool:
 
 static func category_of(pack: String) -> String:
 	return str(PACKS.get(pack, {}).get("category", ""))
+
+## The chart level of index 1.0 for a market category: one pack in 龙门币
+## (100 for anything that is no pack).
+static func quote_base(category: String) -> float:
+	var pack := pack_for(category)
+	return float(face(pack) * Economy.LMD_PER_VALUE) if not pack.is_empty() else 100.0
+
+## The chart levels of 2026-11-25's first try, for a save that has them (Exchange._migrate_quotes).
+const OLD_QUOTES := {"源石包": 240, "医疗包": 115, "作物包": 60, "建材包": 85, "电子包": 145, "燃料桶": 72, "寒地物资包": 95, "养成材料包": 330, "违禁品包": 180, "武器包": 420, "防具包": 380, "饰品包": 460}
 
 static func face(pack: String) -> int:
 	return int(PACKS.get(pack, {}).get("face", 0))

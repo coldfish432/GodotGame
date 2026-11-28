@@ -18,7 +18,7 @@ const OWN_COST := 0.6
 ## A maker wants this many days of its making on hand.
 const PRODUCER_DAYS := 3.0
 ## A faction that buys a pack it neither uses nor makes (v0.2 §3.1).
-const TRADE_ONLY := 3000.0
+const TRADE_ONLY := 3000.0 * MarketState.WORLD_SCALE
 
 ## Caches: what a participant touches never changes; the totals hold for one tick.
 static var _cats := {}
@@ -119,7 +119,7 @@ static func target(m: MarketState, pid: String, cat: String) -> float:
 	return maxf(t, 1.0)
 
 static func capacity(m: MarketState, pid: String, cat: String) -> float:
-	return maxf(target(m, pid, cat) * CAPACITY, 1000.0)
+	return maxf(target(m, pid, cat) * CAPACITY, 1000.0 * MarketState.WORLD_SCALE)
 
 static func cash(m: MarketState, pid: String) -> float:
 	return float(store(m, pid).get("cash", 0.0))
@@ -130,9 +130,14 @@ static func add_cash(m: MarketState, pid: String, d: float) -> void:
 
 ## Its making this round, × an active cut or rise (B10 / B11).
 static func pm(m: MarketState, pid: String, cat: String) -> float:
+	var out := 1.0
 	var e: Variant = (store(m, pid).get("pm", {}) as Dictionary).get(cat)
-	if e is Array and int(e[1]) > m.t: return float(e[0])
-	return 1.0
+	if e is Array and int(e[1]) > m.t: out = float(e[0])
+	# 事件与模拟对接修订案 v0.2 §3.6: an event's production multiplier on its region.
+	if not m.hooks.supply_mods.is_empty():
+		var r := RegionCatalog.of_firm(id_of(pid)) if is_firm(pid) else RegionCatalog.of_faction(id_of(pid))
+		out *= m.hooks.supply(r, cat)
+	return out
 
 static func set_pm(m: MarketState, pid: String, cat: String, mult: float, until: int) -> void:
 	var s := store(m, pid)
@@ -189,5 +194,10 @@ static func charge_storage(m: MarketState, pid: String) -> float:
 	var fee := 0.0
 	for cat in (s.get("inv", {}) as Dictionary):
 		fee += float(s.inv[cat]) * m.index(str(cat)) * STORAGE
-	if fee > 0.0: add_cash(m, pid, -fee)
+	if fee > 0.0:
+		add_cash(m, pid, -fee)
+		# 资金闭环 H3: the warehouses are its region's services.
+		var r := RegionCatalog.of_firm(id_of(pid)) if is_firm(pid) else RegionCatalog.of_faction(id_of(pid))
+		if not r.is_empty(): m.clearing.spend_services(r, fee)
+		else: m.clearing.world_pays(m, MarketClearing.TERRA, -fee, "storage")
 	return fee

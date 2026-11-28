@@ -39,22 +39,6 @@ func _key() -> Array:
 
 ## Price of the selected underlying in display units.
 func _series() -> Array:
-	if market_id.begins_with("comp:"):
-		# Composites have no book of their own: the mean of the faction's candles.
-		var faction := market_id.substr(5)
-		var all: Array = []
-		for m in game.market.books:
-			if (game.market.books[m] as MarketState.Book).faction == faction: all.append(game.market.candles(m, period, count))
-		if all.is_empty(): return []
-		var n: int = all.map(func(a): return a.size()).min()
-		var out: Array = []
-		for k in range(n):
-			var row := [0.0, 0.0, 0.0, 0.0, 0.0]
-			for a in all:
-				var c: Array = a[a.size() - n + k]
-				for j in range(5): row[j] += float(c[j]) / all.size()
-			out.append(row)
-		return out
 	return game.market.candles(market_id, period, count)
 
 func _draw() -> void:
@@ -83,12 +67,18 @@ func _draw() -> void:
 	lo -= pad
 	hi += pad
 	var y_of := func(p: float) -> float: return plot.end.y - (p - lo) / (hi - lo) * plot.size.y
-	# Grid and the right-hand scale.
-	for k in range(5):
-		var p := lo + (hi - lo) * k / 4.0
+	# Grid and the right-hand scale: round steps (1 / 2 / 5 × 10ⁿ); a currency
+	# gets about twice the lines and the places its step needs (用户 2026-11-26).
+	var fx := _is_money(market_id)
+	var tick := _nice_step((hi - lo) / (12.0 if fx else 5.0))
+	# The places the step needs, and never fewer than the quote's five figures.
+	var places := maxi(maxi(0, -floori(log(tick) / log(10.0) + 1e-9)), clampi(4 - floori(log(maxf(hi, 1e-6)) / log(10.0)), 0, 6))
+	var p := ceilf(lo / tick) * tick
+	while p < hi:
 		var y: float = y_of.call(p)
 		draw_line(Vector2(plot.position.x, y), Vector2(plot.end.x, y), GRID)
-		draw_string(AK.en(), Vector2(plot.end.x + 6, y + 4), _fmt(p), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, AK.MUTE)
+		draw_string(AK.en(), Vector2(plot.end.x + 6, y + 4), ("%." + str(places) + "f") % p if fx else _fmt(p), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, AK.MUTE)
+		p += tick
 	if base > lo and base < hi:
 		var yb: float = y_of.call(base)
 		var x := plot.position.x
@@ -125,7 +115,7 @@ func _draw() -> void:
 	var yl: float = y_of.call(last)
 	draw_line(Vector2(plot.position.x, yl), Vector2(plot.end.x, yl), Color(1, 1, 1, 0.5))
 	draw_rect(Rect2(plot.end.x + 2, yl - 8, 62, 16), AK.PAPER)
-	draw_string(AK.en(), Vector2(plot.end.x + 6, yl + 4), _fmt(last), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, AK.INK)
+	draw_string(AK.en(), Vector2(plot.end.x + 6, yl + 4), fx_quote(last) if fx else _fmt(last), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, AK.INK)
 	_news_marks(data.size(), plot, step)
 
 func _ma(closes: Array, n: int, col: Color, plot: Rect2, step: float, y_of: Callable) -> void:
@@ -183,6 +173,23 @@ func _news_marks(n: int, plot: Rect2, step: float) -> void:
 		var x := plot.position.x + step * (n - 1 - back + 0.5)
 		var col := AK.RED if headline.kind == "swan" else (AK.SP if headline.kind == "announce" else AK.CYAN)
 		draw_colored_polygon(AK.diamond(Vector2(x, plot.position.y + 6), 4.0), col)
+
+static func _is_money(id: String) -> bool:
+	return Currencies.is_fx(id) or Currencies.is_cross(id)
+
+## The round step nearest above `raw`: 1, 2 or 5 × a power of ten.
+static func _nice_step(raw: float) -> float:
+	if raw <= 0.0: return 1.0
+	var mag := pow(10.0, floorf(log(raw) / log(10.0)))
+	for m in [1.0, 2.0, 5.0, 10.0]:
+		if raw <= m * mag: return m * mag
+	return 10.0 * mag
+
+## A currency quote to five significant figures (12.534, 0.11463, 996.42).
+static func fx_quote(p: float) -> String:
+	if p <= 0.0: return "0"
+	var places := clampi(4 - floori(log(p) / log(10.0)), 0, 6)
+	return ("%." + str(places) + "f") % p
 
 ## Small quotes (卢布 or 里拉 in 龙门币) keep four places.
 static func _fmt(p: float) -> String:

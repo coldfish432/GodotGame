@@ -39,13 +39,15 @@ func _lines() -> void:
 		var b: MarketState.Book = m.books[id]
 		if b.fx: continue
 		var line: MarketState.Book = m.lines[b.category]
-		ok = ok and absf(b.i - line.i * (1.0 + m.basis(str(id)))) < 1e-6
+		ok = ok and absf(b.i - line.i * (1.0 + m.basis(str(id))) * b.lq) < 1e-6
 		within = within and absf(m.basis(str(id))) <= MarketState.BASIS_CAP + 1e-9
-	check("a faction book is its line × (1 + basis)", ok)
+	check("a faction book is its line × (1 + basis) × its local quote (地区本币计价)", ok)
 	check("every basis within ±8%", within)
 	var q1 := "lungmen:build"
 	var q2 := "kazimierz:build"
-	check("two books of a pack differ only by their bases", absf(m.index(q1) / m.index(q2) - (1.0 + m.basis(q1)) / (1.0 + m.basis(q2))) < 1e-6)
+	var lq1 := (m.books[q1] as MarketState.Book).lq
+	var lq2 := (m.books[q2] as MarketState.Book).lq
+	check("two books of a pack differ only by their bases and their currencies", absf(m.index(q1) / m.index(q2) - (1.0 + m.basis(q1)) * lq1 / ((1.0 + m.basis(q2)) * lq2)) < 1e-6)
 	check("a book shows its pack's candles", m.candles(q1, "1m", 30) == m.candles("build", "1m", 30) and not m.candles("build", "1m", 30).is_empty())
 	check("a line is as deep as its books together", absf(m.depth("build") - m.quotes_of("build").reduce(func(a, q): return a + m.depth(str(q)), 0.0)) < 1.0)
 	check("the line's name is its pack", FactionCatalog.market_name("fuel") == "燃料桶" and FactionCatalog.market_name("build") == "建材包")
@@ -107,7 +109,8 @@ func _flows() -> void:
 	b.bs = 0.0
 	var fl := line.fl
 	m.add_pressure(q, 40000.0, "rhodes")
-	check("Rhodes' sale: half on the line", absf(line.fl - (fl - 20000.0)) < 1e-6)
+	# 用户 2026-11-26: Rhodes meets a market RHODES_DEPTH times deeper.
+	check("Rhodes' sale: half on the line, against the deeper market", absf(line.fl - (fl - 20000.0 / MarketState.RHODES_DEPTH)) < 1e-6)
 	check("and half on that venue's basis", b.bs < 0.0, b.bs)
 	var fl2 := line.fl
 	m.add_flow(q, 10000.0, "faction:ursus")
@@ -129,7 +132,8 @@ func _plans() -> void:
 	var plan := p.begin(m, "f:rat", "B3", "medical", d)
 	var inv0 := MarketLedgers.inv(m, "f:rat", "medical")
 	for k in range(4): p._advance(m, plan)
-	check("扫货拉抬 buys", MarketLedgers.inv(m, "f:rat", "medical") > inv0 and float(plan.spent) > 0.0)
+	# (it may fill its room and start unloading within the four steps: what it bought counts)
+	check("扫货拉抬 buys", (MarketLedgers.inv(m, "f:rat", "medical") > inv0 or float(plan.get("bq", 0.0)) > 0.0) and float(plan.spent) > 0.0)
 	# B4 → B5: hoard, then dump.
 	var h := p.begin(m, "f:ursus", "B4", "originium")
 	check("囤货惜售 holds it back", MarketLedgers.held(m, "f:ursus", "originium"))
@@ -177,6 +181,8 @@ func _plans() -> void:
 	(m.books[lo] as MarketState.Book).bs = -0.04
 	(m.books[hi] as MarketState.Book).bs = 0.04
 	var gap0 := m.basis(hi) - m.basis(lo)
+	# (its stock at its target: as the dear book's keeper it takes no one's sales, only its own gain shows)
+	m.actors.factions.karlan.inv["fuel"] = MarketLedgers.target(m, "f:karlan", "fuel")
 	var kc := MarketLedgers.cash(m, "f:karlan")
 	p._arbitrage(m)
 	check("套利 narrows the gap and keeps a little", m.basis(hi) - m.basis(lo) < gap0 and MarketLedgers.cash(m, "f:karlan") > kc)
@@ -269,10 +275,11 @@ func _three_days() -> void:
 		var lo := INF
 		var hi := -INF
 		for q in m.quotes_of(str(cat)):
-			lo = minf(lo, m.index(str(q)))
-			hi = maxf(hi, m.index(str(q)))
+			var lq := (m.books[str(q)] as MarketState.Book).lq
+			lo = minf(lo, m.index(str(q)) / lq)
+			hi = maxf(hi, m.index(str(q)) / lq)
 		worst = maxf(worst, hi / lo - 1.0)
-	check("three days on, a pack's books differ only by their bases: at most %.1f%%" % (worst * 100.0), worst <= 1.08 / 0.92 - 1.0 + 1e-6)
+	check("three days on, a pack's books differ only by their bases (their currencies aside): at most %.1f%%" % (worst * 100.0), worst <= 1.08 / 0.92 - 1.0 + 1e-6)
 	var started := 0
 	for k in m.plans.stats: started += int(m.plans.stats[k])
 	check("plans run on their own: %s" % str(m.plans.stats), started > 0)

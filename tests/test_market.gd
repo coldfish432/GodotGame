@@ -32,7 +32,10 @@ func run() -> void:
 		check("candles at %s" % p, not m.candles("lungmen:armor", p, 50).is_empty())
 	var candle: Array = m.candles("lungmen:armor", "15m", 1)[0]
 	check("a candle is o h l c v with h ≥ o, c ≥ l", candle.size() == 5 and candle[1] >= candle[0] and candle[1] >= candle[3] and candle[2] <= candle[0] and candle[2] <= candle[3])
-	check("FX shows 龙门币 per 赤金, the rest ×100", absf(m.price("fx") - m.index("fx") * 1000) < 0.01 and absf(m.price("rhine:originium") - m.index("rhine:originium") * 100) < 0.01)
+	check("FX shows 龙门币 per 赤金, a pack book its pack's quote", absf(m.price("fx") - m.index("fx") * 1000) < 0.01 and absf(m.price("rhine:originium") - m.index("rhine:originium") * Packs.quote_base("originium")) < 0.01)
+	var faces := {}
+	for id in Packs.ORDER: faces[Packs.face(id)] = true
+	check("every pack has its own face; a line shows one pack in 龙门币", faces.size() == Packs.ORDER.size() and is_equal_approx(m.price("build"), m.index("build") * Packs.face("建材包") * Economy.LMD_PER_VALUE))
 	check("Economy.fx follows the rate", absf(Economy.fx - m.fx_rate()) < 0.5)
 	# Catching up a long gap fast (读档时模拟 K 线).
 	t = Time.get_ticks_msec()
@@ -61,20 +64,38 @@ func run() -> void:
 	check("still tradeable off hours (no halt)", not m.halted("lungmen:armor"))
 	check("the trading day turns at 08:00", MarketState.day_key(day + 7 * 3600) == MarketState.day_key(day + 7 * 3600 + 1) and MarketState.day_key(day + 8 * 3600) == MarketState.day_key(day + 7 * 3600) + 1)
 	check("next 08:00", MarketState.next_day_start(day + 9 * 3600) == day + 86400 + 8 * 3600)
-	# Rate limit (涨跌限速): a black swan moves 10% per 5 minutes at most.
+	# Rate limit (涨跌限速): a 30% jump on a line moves 10% per 5 minutes at most.
 	var m2 := MarketState.new()
 	m2.start(T0, 5)
-	var before := m2.index("fx")
+	var before := m2.index("build")
+	var fx_before := m2.index("fx")
 	m2.fire("L9")
+	m2._jump("build", 0.30)
 	var tick_start := m2.t
 	m2.advance_to(m2.t + 60)
-	var after_minute := m2.index("fx")
-	check("the swan's jump is held to 10%% per window: %.3f → %.3f" % [before, after_minute], after_minute / before < 1.12)
+	var after_minute := m2.index("build")
+	check("the jump is held to 10%% per window: %.3f → %.3f" % [before, after_minute], after_minute / before < 1.12)
 	var peak := 0.0
+	var fx_peak := 0.0
 	for k in range(40):
 		m2.advance_to(tick_start + (k + 1) * 60)
-		peak = maxf(peak, m2.index("fx"))
+		peak = maxf(peak, m2.index("build"))
+		fx_peak = maxf(fx_peak, m2.index("fx"))
 	check("and is worked off over the next windows: peak %.3f" % peak, peak / before > 1.15)
+	# 用户 2026-11-26: currencies move at real-world sizes, but a black swan still
+	# reaches 龙门币 at FX_SWAN of its 30% (enough to cut a leveraged position).
+	check("a currency swan still moves it hard: %.3f" % (fx_peak / fx_before), fx_peak / fx_before > 1.06 and fx_peak / fx_before < 1.25)
+	# ... and hidden flashes: no headline, a few percent, about one per FX_FLASH_DAYS a currency.
+	var m_fx := MarketState.new()
+	m_fx.start(T0, 9)
+	var flashes := 0
+	for d in range(40):
+		for b: MarketState.Book in m_fx.books.values():
+			if b.fx: b.sh = 0.0
+		m_fx.advance_to(m_fx.t + 86400)
+		for b: MarketState.Book in m_fx.books.values():
+			if b.fx and absf(b.sh) > 0.004: flashes += 1
+	check("hidden currency flashes happen, a few a month: %d in 40 days × 10" % flashes, flashes >= 2)
 	var swan_news: Array = m2.news.filter(func(n): return n.id == "L9")
 	check("a swan headline is news, kind swan, with the markets it moved and which way", not swan_news.is_empty() and swan_news[0].kind == "swan" and swan_news[0].markets.has("fx") and int(swan_news[0].moves.get("fx", 0)) == 1)
 	# Rumors: a third now, then confirmed or denied.
@@ -115,7 +136,8 @@ func run() -> void:
 	check("and are exponential (63%% under the mean): %.2f" % under, absf(under - 0.632) < 0.04)
 	check("some come within a day of each other", waits.any(func(w): return w < 86400))
 	check("about half have an omen: %d / 3000" % omens, absi(omens - 1500) < 150)
-	check("32 black swans, all drawable", MarketEvents.of_kind("swan").size() == 32)
+	# 事件与模拟对接修订案 v0.2: F16 is set off by the flows, not drawn.
+	check("32 black swans, 31 drawable", MarketEvents.EVENTS.values().filter(func(e): return e.kind == "swan").size() == 32 and MarketEvents.of_kind("swan").size() == 31)
 	# Every event fires cleanly.
 	var m5 := MarketState.new()
 	m5.start(T0, 21)
@@ -170,12 +192,14 @@ func run() -> void:
 	m8.fire("L32")
 	check("and can lower others", m8.boost_of("L2") < 1.0)
 	var hits := 0
+	m8.hooks.last_fired.erase("X14")
 	for k in range(400):
 		m8.chain.clear()
 		m8._follow("C2", "传闻：莱茵生命矿石病临床试验结果", {}, "true")
 		hits += m8.chain.filter(func(c): return c.id == "X14").size()
 	check("a confirmed rumor leads on at its odds (40%%): %d / 400" % hits, absi(hits - 160) < 40)
 	m8.chain.clear()
+	m8.hooks.last_fired.erase("C28")
 	for k in range(50): m8._follow("C2", "x", {}, "false")
 	check("a denied one takes the other branch", m8.chain.all(func(c): return c.id == "C28") and not m8.chain.is_empty())
 	m8.chain.clear()
@@ -268,7 +292,8 @@ func _currencies() -> void:
 	check("its candles close where the books do", not xc.is_empty() and absf(float(xc[-1][3]) - float(m.candles("fx", "15m", 1)[0][3]) / float(m.candles("fx_col", "15m", 1)[0][3])) < 1e-6 and float(xc[-1][1]) >= float(xc[-1][2]))
 	var rate := m.policy_rate("col")
 	m.fire("F4", {})
-	check("a rate decision moves the policy rate: %.4f → %.4f" % [rate, m.policy_rate("col")], absf(absf(m.policy_rate("col") - rate) - 0.005) < 1e-6)
+	# 事件与模拟对接修订案 v0.2 §3.2: rates are the regional banks' (MarketRegions._set_rates), not an event's.
+	check("a rate-decision event no longer moves the policy rate: %.4f → %.4f" % [rate, m.policy_rate("col")], absf(m.policy_rate("col") - rate) < 1e-9)
 	# The 第纳尔's band holds, and full pressure breaks it.
 	m.books["fx_sar"].pj = 0.2
 	m.advance_to(m.t + 600)

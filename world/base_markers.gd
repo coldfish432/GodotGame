@@ -54,6 +54,11 @@ func _process(delta: float) -> void:
 		var sprite: Sprite3D = _markers[id]
 		var attention := game.station_needs_attention(id)
 		sprite.visible = attention or id != "receiving_bays"
+		# 玩法选择策划案 v0.2 (用户 2026-11-26): a finance save shows only the
+		# markers of what it can use.
+		if game.base.finance():
+			var station: Dictionary = map.station(id)
+			sprite.visible = not station.is_empty() and game.finance_open(str(station.kind))
 		sprite.texture = yellow if attention else cyan
 		sprite.modulate = Color.WHITE  # markers ignore the room lights
 		sprite.offset.y = sprite.texture.get_height() * 0.5 + _lift(id) + bob - BaseMap.pivot_screen_px

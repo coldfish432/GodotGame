@@ -83,8 +83,11 @@ func quote_share(m: MarketState, quote: String) -> float:
 	var n := m.quotes_of(cat).size()
 	return 1.0 / n if n > 0 else 1.0
 
+## 资金闭环与帧数策划案 H5: its round falls this many seconds after the others' (online, three steps later).
+const OFFSET := 48
+
 func step(m: MarketState, _dt: int) -> void:
-	var r := int(m.t / ROUND)
+	var r := int((m.t - OFFSET) / ROUND)
 	if r == _round: return
 	var rounds := clampi(r - _round, 1, 96) if _round >= 0 else 1
 	_round = r

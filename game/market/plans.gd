@@ -20,7 +20,8 @@ const COOLDOWN := 48 * 3600
 const IMPACT_CAP := 0.05
 ## §4.3 exposure.
 const EXPOSE_SHARE := 0.15
-const EXPOSE_ODDS := 0.5
+## 经济系统总策划案 v0.1 G5 (拍板 Q9): exposed half as often (0.5 → 0.25).
+const EXPOSE_ODDS := 0.25
 const EXPOSE_BLACK := 0.25
 const EXPOSE_DELAY := Vector2i(3600, 6 * 3600)
 ## B6: steps in past 12% off the 7-day mean, stops within 5%.
@@ -98,7 +99,7 @@ func clear() -> void:
 	_day = -1
 
 func to_data() -> Dictionary:
-	return {"active": active.duplicate(true), "cool": cool.duplicate(), "policy": policy.duplicate(true), "stats": stats.duplicate(), "returns": returns.duplicate(true), "round": _round, "day": _day, "next": _next}
+	return {"active": active.duplicate(true), "cool": cool.duplicate(), "policy": policy.duplicate(true), "stats": stats.duplicate(), "returns": returns.duplicate(true), "round": _round, "day": _day, "next": _next, "queue": _queue.duplicate(), "per": _per}
 
 func load_data(d: Dictionary) -> void:
 	active = (d.get("active", []) as Array).duplicate(true)
@@ -109,6 +110,8 @@ func load_data(d: Dictionary) -> void:
 	_round = int(d.get("round", -1))
 	_day = int(d.get("day", -1))
 	_next = int(d.get("next", 1))
+	_queue = (d.get("queue", []) as Array).duplicate() if d.get("queue") is Array else []
+	_per = int(d.get("per", 1))
 
 func count(pid: String) -> int:
 	var n := 0
@@ -129,6 +132,11 @@ func _note(kind: String) -> void:
 
 # --- The step ---------------------------------------------------------------------------------
 
+## H5: a round's participants still to weigh, and how many a step.
+const SLICES := 8
+var _queue: Array = []
+var _per := 1
+
 func step(m: MarketState, _dt: int) -> void:
 	if not enabled or m.actors == null or m.actors.factions.is_empty(): return
 	var day := MarketState.day_key(m.t)
@@ -136,16 +144,37 @@ func step(m: MarketState, _dt: int) -> void:
 		if _day >= 0: _daily(m)
 		_day = day
 	var r := int(m.t / ROUND)
-	if r == _round: return
-	_round = r
-	for p in active.duplicate():
-		if not _advance(m, p):
-			_finish(m, p)
-			active.erase(p)
-	for pid in MarketLedgers.participants(m):
+	if r != _round:
+		_round = r
+		for p in active.duplicate():
+			if not _advance(m, p):
+				_finish(m, p)
+				active.erase(p)
+		# The factions (the heavy ones to weigh) spread among the firms.
+		var all := Array(MarketLedgers.participants(m))
+		var fs := all.filter(func(p): return not MarketLedgers.is_firm(str(p)))
+		var cs := all.filter(func(p): return MarketLedgers.is_firm(str(p)))
+		_queue = []
+		var every := maxi(1, ceili(float(cs.size() + 1) / maxf(1.0, fs.size())))
+		for i in range(cs.size() + fs.size()):
+			if i % (every + 1) == 0 and not fs.is_empty(): _queue.append(fs.pop_front())
+			elif not cs.is_empty(): _queue.append(cs.pop_front())
+			else: _queue.append(fs.pop_front())
+		# 资金闭环与帧数策划案 H5: online (a step of seconds), the participants are
+		# weighed over the next SLICES steps, not in one frame; a coarse catch-up
+		# step does them all at once.
+		_per = maxi(1, ceili(float(_queue.size()) / SLICES)) if _dt < ROUND / 4 else _queue.size()
+		# Online, the weighing starts a step after the plans move on (and the factions decide).
+		if _dt < ROUND / 4: return
+	if _queue.is_empty(): return
+	var n := mini(_per, _queue.size())
+	for i in range(n):
+		var pid := str(_queue[i])
 		if count(pid) < MAX_ACTIVE: _consider(m, pid)
-	_arbitrage(m)
-	_aid(m)
+	_queue = _queue.slice(n)
+	if _queue.is_empty():
+		_arbitrage(m)
+		_aid(m)
 
 func _daily(m: MarketState) -> void:
 	for pid in MarketLedgers.participants(m): MarketLedgers.charge_storage(m, pid)
@@ -186,7 +215,11 @@ func trade(m: MarketState, pid: String, cat: String, lmd: float, keep: float = 1
 		lmd = minf(lmd, maxf(0.0, MarketLedgers.capacity(m, pid, cat) - have))
 	else: lmd = maxf(lmd, -have)
 	if absf(lmd) < 1.0: return 0.0
-	var done := m.actors.place(m, at, lmd, "plan:" + pid)
+	var pay := 1.0
+	if lmd < 0.0:
+		pay = keep
+		if not MarketLedgers.is_firm(pid): pay *= maxf(MarketActors.resale(MarketLedgers.id_of(pid), cat), PLAN_RESALE)
+	var done := m.actors.place(m, at, lmd, "plan:" + pid, false, pay)
 	if absf(done) < 1.0: return 0.0
 	if done > 0.0:
 		MarketLedgers.add_cash(m, pid, -done * price)
@@ -219,7 +252,7 @@ func _consider(m: MarketState, pid: String) -> void:
 	var firm := MarketLedgers.is_firm(pid)
 	var tr := MarketLedgers.traits(m, pid)
 	var cash := MarketLedgers.cash(m, pid)
-	var use_total := maxf(MarketLedgers.use_total(m, pid), 1000.0)
+	var use_total := maxf(MarketLedgers.use_total(m, pid), 1000.0 * MarketState.WORLD_SCALE)
 	for cat in MarketLedgers.cats(m, pid):
 		if not on_cat(pid, str(cat)).is_empty(): continue
 		var line: MarketState.Book = m.lines.get(cat)
@@ -231,7 +264,7 @@ func _consider(m: MarketState, pid: String) -> void:
 		var made := MarketLedgers.prod_day(m, pid, str(cat))
 		var totals := MarketLedgers.totals(m, str(cat))
 		var cands: Array = []
-		var rich := cash > (use_total * 10.0 if not firm else 50000.0)
+		var rich := cash > (use_total * 10.0 if not firm else 50000.0 * MarketState.WORLD_SCALE)
 		if rich and _cooled(m, pid, str(cat), "B3"): cands.append("B3")
 		if made > 0.0 and inv < cap * 0.7 and not MarketLedgers.held(m, pid, str(cat)) and _cooled(m, pid, str(cat), "B4"): cands.append("B4")
 		if inv > target * 1.5 and _cooled(m, pid, str(cat), "B5"): cands.append("B5")
@@ -593,7 +626,12 @@ func _arbitrage(m: MarketState) -> void:
 			if amt < 100.0: continue
 			m.add_flow(lo, amt, "arb:" + pid)
 			m.add_flow(hi, -amt, "arb:" + pid)
-			MarketLedgers.add_cash(m, pid, amt * m.index(lo) * gap * ARB_KEEP)
+			var gain := amt * m.index(lo) * gap * ARB_KEEP
+			MarketLedgers.add_cash(m, pid, gain)
+			# 资金闭环 H1: bought from the cheap book's keeper, sold to the dear one's,
+			# which pays what was bought and the kept gain.
+			m.clearing.settle(m, lo, amt, "plan:" + pid, false)
+			m.clearing.settle(m, hi, -amt, "plan:" + pid, false, (amt * m.index(lo) + gain) / maxf(amt * m.index(hi), 1e-9))
 			if _cooled(m, pid, str(cat), "B9"):
 				_note("B9")
 				_cool(m, pid, str(cat), "B9", 6 * 3600)

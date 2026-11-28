@@ -58,7 +58,7 @@ static func of(m: MarketState, pid: String, cat: String) -> Dictionary:
 		var ps := made / maxf(float(totals.prod), 1.0)
 		out.D5 = float(tr.get("ambition", 0.5)) * clampf(ps * (1.0 - ps) * 4.0, 0.0, 1.0)
 	# D6.
-	var use_total := maxf(MarketLedgers.use_total(m, pid), 1000.0)
+	var use_total := maxf(MarketLedgers.use_total(m, pid), 1000.0 * MarketState.WORLD_SCALE)
 	var debt := float(MarketLedgers.store(m, pid).get("debt", 0.0))
 	out.D6 = clampf((use_total * 3.0 - cash) / (use_total * 3.0), 0.0, 1.0) + 0.5 * clampf(debt / (use_total * 30.0), 0.0, 1.0)
 	out.D6 = minf(float(out.D6), 1.0)

@@ -184,7 +184,8 @@ func _process(delta: float) -> void:
 		visible = _done_left > 0.0 and _calm()
 		return
 	var at := step()
-	if at >= STEPS.size():
+	# 玩法选择策划案 v0.2: no 新手引导 steps on a finance save.
+	if at >= STEPS.size() or game.base.finance():
 		visible = false
 		_index = -1
 		return

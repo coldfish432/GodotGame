@@ -55,7 +55,8 @@ func run() -> void:
 	# 作物包 (用户 2026-10-23): crops go one way, at about delivery price.
 	check("crops go into 作物包, 补给 into 医疗包", Packs.pack_for(FactionCatalog.category_of(MaterialCatalog.create("舰载麦", 1))) == "作物包"
 		and Packs.pack_for(FactionCatalog.category_of(MaterialCatalog.create("舰内口粮", 1))) == "医疗包")
-	check("nobody sells 作物包", FactionCatalog.ORDER.all(func(f): return not FactionCatalog.packs_sold(f).has("作物包")))
+	# 交易包报价与实物合约谈判修订案 v0.2 §8.1: every trading faction sells every pack.
+	check("作物包 is sold by every trading faction", FactionCatalog.ORDER.all(func(f): return FactionCatalog.packs_sold(f).has("作物包") == not FactionCatalog.info(f).get("transport", false)))
 	for f in FactionCatalog.trading():
 		var p := FactionCatalog.preference(f, "crop")
 		if p > 0.0: check("%s takes crops below its medical rate: %.2f" % [f, p], p < 1.0 and not FactionCatalog.info(f).get("field_only", false))

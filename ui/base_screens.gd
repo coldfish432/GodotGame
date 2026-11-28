@@ -725,7 +725,7 @@ static func _rhodes_stock_page(menu: FieldMenu, stage: Control) -> void:
 	var mats := {}
 	for item in game.stash:
 		if item.category == Item.Category.MATERIAL and RhodesFinance.can_stock(item.material_id): mats[item.material_id] = true
-	if mats.is_empty(): left.add_child(AK.label("无可转入材料", 13, AK.MUTE))
+	if mats.is_empty(): left.add_child(AK.label("无可转入交易包", 13, AK.MUTE))
 	_fuel_pour_rows(menu, left)
 	for id in mats:
 		var row := HBoxContainer.new()
@@ -815,9 +815,14 @@ static func _unpack_page(menu: FieldMenu, stage: Control) -> void:
 			if int(unpack_counts[material]) == 0: unpack_counts.erase(material)
 			stash(menu))
 		row.add_child(minus)
-		var count := AK.label(str(n), 14, AK.HOLO if n > 0 else AK.MUTE, AK.en())
-		count.custom_minimum_size.x = 40
-		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		# Typed too (用户 2026-11-25): no more than the points left allow.
+		var most := n + maxi(0, (points - spent) / maxi(1, cost))
+		var count := ExchangeScreen.count_field(n, func(v):
+			var k := clampi(int(v), 0, most)
+			if k > 0: unpack_counts[material] = k
+			else: unpack_counts.erase(material)
+			stash(menu))
+		count.custom_minimum_size = Vector2(56, 28)
 		row.add_child(count)
 		var plus := AK.button("+", "plain", 13)
 		plus.custom_minimum_size = Vector2(30, 28)
@@ -1146,8 +1151,9 @@ static func _pause_pick(menu: FieldMenu, index: int) -> void:
 		4:
 			game.save_and_quit()
 		5:
-			game.close_modal()
-			game.system_screens.show_title()
+			game.system_screens.ask_save(func():
+				game.close_modal()
+				game.system_screens.show_title())
 
 static func _panel(stage: Control) -> Control:
 	var panel := AK.rect(AK.PLATE_SOLID, Vector2(310, 36), Vector2(934, 648))
@@ -1162,7 +1168,7 @@ static func _settings(menu: FieldMenu, stage: Control) -> void:
 	var s := SystemScreens.settings
 	var rows: Array = []
 	match tab:
-		0: rows = [["窗口模式", ["窗口", "全屏"], "fullscreen"], ["垂直同步", ["关", "开"], "vsync"], ["gpu"], ["震屏强度", [], "shake_strength", 0.0, 1.0], ["Boss 亮相", ["跳过", "播放"], "boss_intro"]]
+		0: rows = [["窗口模式", ["窗口", "全屏"], "fullscreen"], ["垂直同步", ["关", "开"], "vsync"], ["gpu"], ["震屏强度", [], "shake_strength", 0.0, 1.0], ["Boss 亮相", ["跳过", "播放"], "boss_intro"], ["autosave"]]
 		1: rows = [["界面动效", ["精简", "完整"], "ui_motion"], ["交易确认", ["关", "开"], "trade_confirm"], ["伤害数字", ["关", "开"], "damage_numbers"], ["订单追踪", ["隐藏", "显示"], "tracker"], ["PRTS 提示", ["隐藏", "显示"], "broadcasts"], ["新手引导", ["关", "开"], "tutorial"], ["主线引导", ["关", "开"], "story_guide"], ["language"],
 			["自动喝药下限", [], "auto_potion_low", 0.05, 0.95], ["自动喝药上限", [], "auto_potion_high", 0.05, 0.95],
 			["撤离失败自动治疗", ["关", "开"], "auto_treat"]]
@@ -1177,6 +1183,16 @@ static func _settings(menu: FieldMenu, stage: Control) -> void:
 	for row in rows:
 		if row[0] == "language":
 			AK.put(stage, SystemScreens.language_toggle(func(): pause(menu)), Vector2(334, y + 6), Vector2(886, 38))
+			stage.add_child(AK.rect(AK.LINE, Vector2(334, y + 49), Vector2(886, 1)))
+			y += 50
+			continue
+		if row[0] == "autosave":
+			AK.put(stage, AK.label("自动保存", 14, AK.FG), Vector2(334, y + 12))
+			var names: Array = GmSave.AUTOSAVE_MINUTES.map(func(m): return "%d 分钟" % m)
+			var every := AK.toggle(names, GmSave.AUTOSAVE_MINUTES.find(GmSave.autosave_minutes()), func(i): SystemScreens.set_setting("autosave_minutes", GmSave.AUTOSAVE_MINUTES[i]); pause(menu), 13)
+			every.alignment = BoxContainer.ALIGNMENT_END
+			AK.put(stage, every, Vector2(860, y + 6), Vector2(360, 38))
+			every.position.x = 1216.0 - maxf(every.get_combined_minimum_size().x, 360.0)
 			stage.add_child(AK.rect(AK.LINE, Vector2(334, y + 49), Vector2(886, 1)))
 			y += 50
 			continue

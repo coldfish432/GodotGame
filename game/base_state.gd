@@ -268,6 +268,14 @@ static func default_operator() -> String:
 ## nothing shut, and so has a bare BaseState (tools, tests).
 var lost_found: Array[String] = []
 var dept_lock := false
+## 玩法选择策划案 v0.2: "full" (the whole game) or "finance" (股市、fx！简单！),
+## asked once on a new save; a save from before is "full".
+var play_mode := "full"
+## The finance save's own tutorial (FinanceGuide): the step reached, kept with the save.
+var finance_guide := 0
+
+func finance() -> bool:
+	return play_mode == "finance"
 
 ## A new save: everyone is missing and their departments are shut.
 func start_locked() -> void:
@@ -869,7 +877,7 @@ func to_data() -> Dictionary:
 		"pack_level": pack_level, "safe_level": safe_level, "loot_pity": loot_pity.duplicate(), "directed_fails": directed_fails,
 		"insurance_queue": insurance_queue.map(func(e): return {"item": e.item.to_data(), "due": e.due}),
 		"camps": camps.duplicate(), "ship_at": ship_at, "camp_upgraded": camp_upgraded, "first_extract_given": first_extract_given, "extracted_once": extracted_once, "story": story.duplicate(true), "kits": kits.duplicate(), "operator": operator,
-		"roster": roster.duplicate(), "lost_found": lost_found.duplicate(), "dept_lock": dept_lock, "recruit_clues": recruit_clues.duplicate(), "recruit_found": recruit_found.duplicate(true),
+		"roster": roster.duplicate(), "lost_found": lost_found.duplicate(), "dept_lock": dept_lock, "play_mode": play_mode, "finance_guide": finance_guide, "recruit_clues": recruit_clues.duplicate(), "recruit_found": recruit_found.duplicate(true),
 		"progress": _progress_data(), "records": records.duplicate(), "boss_falls": boss_falls.duplicate(), "boss_intro_seen": boss_intro_seen.duplicate(),
 		"research": research.duplicate(true), "rhodes_rarity": rhodes_rarity, "contract_reroll": contract_reroll, "stayed": stayed, "farm": farm.duplicate(true)}.merged(clock_data())
 
@@ -939,6 +947,8 @@ func load_data(data: Dictionary, seen: Dictionary) -> void:
 		if Operators.valid(str(id)) and not str(id) in roster: roster.append(str(id))
 	# A save from before 失散干员: everyone is back, nothing is shut.
 	dept_lock = bool(data.get("dept_lock", false))
+	play_mode = "finance" if str(data.get("play_mode", "full")) == "finance" else "full"
+	finance_guide = int(data.get("finance_guide", 0))
 	lost_found.clear()
 	for id in data.get("lost_found", LostCatalog.LOST.keys()):
 		if LostCatalog.valid(str(id)) and not str(id) in lost_found: lost_found.append(str(id))

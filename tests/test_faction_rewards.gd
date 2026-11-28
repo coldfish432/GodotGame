@@ -73,11 +73,12 @@ func _prices() -> void:
 			var q := ex.quote_buy(f, m)
 			var s := ex.quote_sell(MaterialCatalog.create(m, 1), f, false)
 			if not (q.ok and mid.ok): continue
-			if float(q.unit) > float(mid.unit) + 0.001 or (s.ok and float(q.unit) < minf(float(mid.unit), float(s.net) * 1.01) - 0.01):
+			if float(q.unit) > float(mid.unit) + 0.001:
 				ok = false
 				bad.append([f, m, mid.unit, q.unit, s.get("net", 0)])
 		rank(f, 1)
-	check("at 崇拜: never above 中立's price, never below its own bid × 1.01", ok, bad)
+	# 用户 2026-11-25: 都可以低买高卖 — the discount has no floor at its bid.
+	check("at 崇拜: never above 中立's price", ok, bad)
 	# A wide spread (鼠王 10%) leaves the discount whole.
 	rank("rat", 1)
 	var rat_mid := float(ex.quote_buy("rat", "装置").unit)

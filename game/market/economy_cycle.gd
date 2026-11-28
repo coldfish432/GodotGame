@@ -60,7 +60,7 @@ func step(m: MarketState) -> void:
 		mean /= goods_days.size()
 	parts.goods = clampf((comp / maxf(mean, 0.01) - 1.0) * 8.0, -1.0, 1.0)
 	parts.credit = clampf((1.0 - m.credit.tightness()) * 1.5, -1.0, 1.0) if m.credit != null else 0.0
-	parts.factions = clampf(faction_net / 2000000.0, -1.0, 1.0)
+	parts.factions = clampf(faction_net / (2000000.0 * MarketState.WORLD_SCALE), -1.0, 1.0)
 	faction_net *= 0.5
 	parts.mood = clampf(-m.factor("panic") * 0.5 + _fx_mood(m), -1.0, 1.0)
 	var raw := 0.0

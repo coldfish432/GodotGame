@@ -5,7 +5,6 @@ extends Control
 ## shows the title (main scene); tests instantiate the scene and go straight in.
 ## Settings live in user://settings.cfg.
 
-const SETTINGS_PATH := "user://settings.cfg"
 const TIPS := [
 	"赤金占背包格子，营地里可以卖给可露希尔。",
 	"安全袋由博士随身携带，撤退时也会带回。",
@@ -74,7 +73,9 @@ static var settings := {"master_volume": 0.8, "mute": false, "fullscreen": false
 	# 主线引导 (Story): on or off; off, every region is open from the start.
 	"story_guide": true,
 	# The save slot last played (SaveSlots); the terminal and ticker open it.
-	"save_slot": 0}
+	"save_slot": 0,
+	# 自动保存 (GmSave.deferred): minutes between writes.
+	"autosave_minutes": 10}
 static var _game: GameManager
 
 func _ready() -> void:
@@ -92,6 +93,53 @@ func _ready() -> void:
 	_title.hide()
 	_loading.hide()
 	_settings.hide()
+
+## The window's close button: asks 保存/不保存 while a save is in play.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		if _save_card != null and _save_card.visible: return
+		ask_save(func(): get_tree().quit())
+
+func in_play() -> bool:
+	return is_instance_valid(game) and game.is_inside_tree() and game.save_enabled and game.writer() and not _title.visible
+
+var _save_card: Control
+
+## The 是否保存 card (用户 2026-11-25) before leaving for the title or the
+## desktop; with no save in play `then` runs at once.
+func ask_save(then: Callable) -> void:
+	if not in_play():
+		then.call()
+		return
+	if _save_card != null: _save_card.queue_free()
+	var screen := Control.new()
+	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(screen)
+	_save_card = screen
+	var shade := ColorRect.new()
+	shade.color = Color(0, 0, 0, 0.6)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	screen.add_child(shade)
+	var panel := AK.rect(AK.PLATE_SOLID, Vector2(440, 270), Vector2(400, 180))
+	screen.add_child(panel)
+	AK.put(screen, AK.label("SAVE", 10, AK.MUTE, AK.en()), Vector2(464, 288))
+	AK.put(screen, AK.label("是否保存？", 22, AK.FG), Vector2(464, 304))
+	var choices := [["保存", "blue", true], ["不保存", "plain", false]]
+	for k in range(choices.size()):
+		var c: Array = choices[k]
+		var b := AK.button(c[0], c[1], 15)
+		var keep: bool = c[2]
+		b.pressed.connect(func():
+			screen.queue_free()
+			_save_card = null
+			game.leave_game(keep)
+			then.call())
+		AK.put(screen, b, Vector2(464 + k * 122, 384), Vector2(112, 44))
+	var cancel := AK.button("取消", "plain", 15)
+	cancel.pressed.connect(func():
+		screen.queue_free()
+		_save_card = null)
+	AK.put(screen, cancel, Vector2(708, 384), Vector2(112, 44))
 
 func show_title() -> void:
 	_deleting = -1
@@ -147,10 +195,48 @@ func _slot_lines(i: int) -> Array:
 	if s.is_empty(): return ["—", ""]
 	var bias := int(Time.get_time_zone_from_system().get("bias", 0)) * 60
 	var t := Time.get_datetime_dict_from_unix_time(int(s.saved) + bias)
-	return ["龙门币 %d · 干员 %d" % [s.lmd, s.operators], "%02d-%02d %02d:%02d" % [t.month, t.day, t.hour, t.minute]]
+	return [("龙门币 %d · 金融" % s.lmd) if bool(s.get("finance", false)) else ("龙门币 %d · 干员 %d" % [s.lmd, s.operators]), "%02d-%02d %02d:%02d" % [t.month, t.day, t.hour, t.minute]]
+
+## 玩法选择策划案 v0.2 §3.1: how the next new save plays ("full" / "finance"),
+## read once by GmSave.read when it finds no file.
+static var new_play_mode := "full"
+var _mode_card: Control
 
 func _pick(i: int) -> void:
 	_deleting = -1
+	# An empty slot asks first how she wants to play.
+	if not SaveSlots.used(i):
+		_ask_play_mode(i)
+		return
+	_pick_go(i)
+
+func _ask_play_mode(i: int) -> void:
+	if is_instance_valid(_mode_card): _mode_card.queue_free()
+	var screen := Control.new()
+	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(screen)
+	_mode_card = screen
+	var shade := ColorRect.new()
+	shade.color = Color(0, 0, 0, 0.6)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# A click beside the card puts it away (no new save).
+	shade.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: screen.queue_free())
+	screen.add_child(shade)
+	screen.add_child(AK.rect(AK.PLATE_SOLID, Vector2(390, 250), Vector2(500, 220)))
+	AK.put(screen, AK.label("NEW GAME", 10, AK.MUTE, AK.en()), Vector2(414, 268))
+	AK.put(screen, AK.label("你想如何游玩？", 22, AK.FG), Vector2(414, 284))
+	var choices := [["我想体验完整游戏", "full", "blue"], ["股市、fx！简单！", "finance", "plain"]]
+	for k in range(choices.size()):
+		var c: Array = choices[k]
+		var b := AK.button(c[0], c[2], 15)
+		var mode: String = c[1]
+		b.pressed.connect(func():
+			screen.queue_free()
+			new_play_mode = mode
+			_pick_go(i))
+		AK.put(screen, b, Vector2(414, 332 + k * 56), Vector2(452, 46))
+
+func _pick_go(i: int) -> void:
 	SystemScreens.set_setting("save_slot", i)
 	if not game.is_inside_tree():
 		slot = i
@@ -158,6 +244,9 @@ func _pick(i: int) -> void:
 		await show_loading_now()
 		launch.call(i)
 	elif i == slot:
+		# This game already read the empty slot: the card's answer lands now.
+		if new_play_mode == "finance" and not game.base.finance(): game.start_finance()
+		new_play_mode = "full"
 		_start()
 	else:
 		# Another save: the whole scene starts again on it (as quitting would).
@@ -197,6 +286,7 @@ func _start() -> void:
 	_title.hide()
 	_flash_loading()
 	if is_instance_valid(game) and game.modal == "title": game.close_modal()
+	if is_instance_valid(game) and game.base.finance(): game._open_finance()
 
 func _process(delta: float) -> void:
 	if not is_instance_valid(game): return
@@ -524,8 +614,9 @@ func go_back() -> bool:
 	return _title.visible
 
 static func load_settings() -> void:
+	SaveSlots.configure()
 	var config := ConfigFile.new()
-	if config.load(SETTINGS_PATH) != OK: return
+	if config.load(SaveSlots.settings_path()) != OK: return
 	for key in settings: settings[key] = config.get_value("game", key, settings[key])
 	Keybinds.apply()
 
@@ -536,7 +627,7 @@ static func save_settings() -> void:
 	# 教程只出现一次 (用户 2026-10-24): an older copy written by another window
 	# (the terminal, the ticker) never takes back a step or a card already shown.
 	var disk := ConfigFile.new()
-	if not tutorial_reset and disk.load(SETTINGS_PATH) == OK:
+	if not tutorial_reset and disk.load(SaveSlots.settings_path()) == OK:
 		settings.tutorial_step = maxi(int(settings.tutorial_step), int(disk.get_value("game", "tutorial_step", 0)))
 		var seen: Array = (settings.tutorial_seen as Array).duplicate()
 		for id in disk.get_value("game", "tutorial_seen", []):
@@ -545,7 +636,7 @@ static func save_settings() -> void:
 	tutorial_reset = false
 	var config := ConfigFile.new()
 	for key in settings: config.set_value("game", key, settings[key])
-	config.save(SETTINGS_PATH)
+	config.save(SaveSlots.settings_path())
 
 ## Changes one setting, applies it now and saves (pause → 设置).
 static func set_setting(key: String, value: Variant) -> void:

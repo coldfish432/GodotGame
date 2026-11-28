@@ -114,6 +114,18 @@ func _securities() -> void:
 	sec.new_day()
 	check("a day's coupon", game.gold > g)
 	check("a 雷神工业 bond pays a spread over the rate", sec.bond_coupon("firm:raythean") > m.policy_rate("col") + 0.019)
+	# 用户 2026-11-25 增长是不是 bug: a near-zero first quarter no longer blows growth up.
+	var bs: Dictionary = m.firms.firms.blacksteel
+	var kept: Array = bs.quarters
+	var fake: Array = []
+	for eps in [0.000001, 0.01, 0.05, 0.0074, 0.14]:
+		var q := {"eps": eps}
+		for k in ["rev", "cogs", "sga", "rd", "dep", "interest", "ni", "capex", "div", "buyback", "issued", "cfo", "cash", "debt", "equity", "retained", "current_liab", "capital", "shares"]: q[k] = 0.0
+		fake.append(q)
+	bs.quarters = fake
+	var gr := float(m.firms.ratios("blacksteel", 10.0).growth)
+	check("growth from a near-zero quarter stays within −50%%…+100%%: %+.0f%%" % (gr * 100.0), gr <= 1.0 and gr >= -0.5)
+	bs.quarters = kept
 	sec.buy_bond("firm:venezia", 50000.0, 7)
 	var f: Dictionary = m.firms.firms.venezia
 	var cash := float(f.cash)
@@ -122,6 +134,19 @@ func _securities() -> void:
 	sec.new_day()
 	check("its issuer under water: the bond defaults at 60%%", sec.bonds.size() == count - 1)
 	f.cash = cash
+	# 经济系统总策划案 v0.1 G1: a region's bonds carry its premium and default when it does.
+	var c0 := sec.bond_coupon("col")
+	m.regions.state.columbia.debt = m.regions.year_revenue("columbia") * 1.3
+	check("金券 bonds pay more when 哥伦比亚 is in debt", sec.bond_coupon("col") > c0 + 0.03, [c0, sec.bond_coupon("col")])
+	sec.buy_bond("col", 50000.0, 7)
+	count = sec.bonds.size()
+	sec.new_day()
+	check("held through no default: still there", sec.bonds.size() == count)
+	later(60)
+	m.regions._default(m, "columbia")
+	sec.new_day()
+	check("哥伦比亚 defaults: its bond is paid at 60%%", sec.bonds.size() == count - 1)
+	m.regions.state.columbia.debt = 0.0
 	bond.due = ex.fin.today()
 	sec.new_day()
 	check("matured: the face back", not sec.bonds.has(bond))

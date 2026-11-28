@@ -90,6 +90,7 @@ var base := BaseState.new()
 ## account and 加工部. The market keeps its own file next to the save.
 var market := MarketState.new()
 var exchange := Exchange.new()
+var finance_guide: FinanceGuide
 var workshop := Workshop.new()
 ## 科研部 (龙门币平衡与科研部策划案_v1_1.md §5); its state is on base.research.
 var research := Research.new(self)
@@ -359,9 +360,15 @@ func _ready() -> void:
 		await resume_run()
 	elif start_at_base:
 		show_base()
+		if base.finance() and is_instance_valid(system_screens): _open_finance()
 	else:
 		await start_contract(region_id)
 	booting = false
+
+## 玩法选择策划案 v0.2 §3.3: a finance save comes in at the exchange.
+func _open_finance() -> void:
+	while booting or transitioning or not in_base: await get_tree().process_frame
+	if modal.is_empty(): open_exchange()
 
 ## Input, audio, camera, both maps, the player, the base's views and the HUD.
 func _build_scene() -> void:
@@ -924,12 +931,18 @@ func show_base() -> void:
 func nearby_station() -> Dictionary:
 	if not in_base or not is_instance_valid(base_map): return {}
 	var spot := warehouse_view.target_at(player.global_position) if is_instance_valid(warehouse_view) else {}
+	# 玩法选择策划案 v0.2 (用户 2026-11-26: 可以在基地走动，但是锁住其他可交互点和
+	# 快捷键): a finance save opens only the exchange.
+	if base.finance():
+		var near := base_map.station_near(player.global_position)
+		return near if finance_open(str(near.get("kind", ""))) else {}
 	if not spot.is_empty(): return spot
 	return base_map.station_near(player.global_position)
 
 func _base_interact() -> void:
 	var station := nearby_station()
 	if station.is_empty():
+		if base.finance(): return
 		set_message("走到发光的站点旁按 E：调度台接单、后勤柜台投保、仓管台、整备台、医疗前台。")
 		return
 	open_interactable(station)
@@ -2573,6 +2586,7 @@ func _tick_market(delta: float) -> void:
 			show_research()
 			base_map.set_farm(provisions)
 	if save_enabled and writer():
+		saves.autosave_tick()
 		_market_save_left -= delta
 		if _market_save_left <= 0.0:
 			# Followed by a terminal or ticker: every few seconds (交易终端策划案 §3.2).
@@ -2679,6 +2693,8 @@ func workshop_start(output: String, count: int) -> bool:
 ## the 龙门币, and enough on the shelves (`quick`: one-key packing's picks).
 func pack_refusal(pack: String, count: int, quick: bool = true) -> String:
 	if not Packs.is_pack(pack) or count <= 0: return "没有这个包"
+	# 玩法选择策划案 v0.2 §3.4 (包只能买来送).
+	if base.finance(): return "只能购买"
 	var lost := dept_refusal("workshop")
 	if not lost.is_empty(): return lost
 	if exchange.fin.facility_stopped("workshop"): return "欠费停用"
@@ -2697,7 +2713,7 @@ func pack_quick(pack: String, count: int) -> bool:
 ## Packing by hand (§3.1): the chosen pieces fill packs in the order chosen;
 ## a pack's spill is lost, what does not fill a last pack stays on the shelf.
 func pack_manual(pack: String, chosen: Array) -> bool:
-	if not in_base or not Packs.is_pack(pack): return false
+	if not in_base or not Packs.is_pack(pack) or base.finance(): return false
 	var take := {}
 	var made := 0
 	var acc := 0
@@ -5768,6 +5784,27 @@ func refresh_rhodes() -> void:
 func load_base() -> void:
 	saves.read()
 
+## 玩法选择策划案 v0.2 §3.3 (股市、fx！简单！): a new save that starts at the
+## exchange: at its top level (拍板 不用升级了: nothing to upgrade, every
+## strategy slot and the whole credit line), connected, 郁金香 back to run
+## it, 喀兰贸易 友好, a million 龙门币. The day's upkeep is charged as usual.
+const FINANCE_START_LMD := 1000000
+
+## What a finance save may use at the base: the exchange, and the lift to
+## the second deck (用户 2026-11-26: 二层改为可以下).
+const FINANCE_OPEN := ["exchange", "lift"]
+
+func finance_open(kind: String) -> bool:
+	return kind in FINANCE_OPEN
+
+func start_finance() -> void:
+	base.play_mode = "finance"
+	base.find_lost(LostCatalog.owner_of("exchange"))
+	base.set_facility("exchange", BaseCatalog.facility_max("exchange"))
+	base.connect_facility("exchange")
+	exchange.relations["karlan"] = maxi(int(exchange.relations.get("karlan", 0)), Exchange.RANK_AT[2])
+	gold = FINANCE_START_LMD
+
 # --- 局内存档 (用户 2026-10-24: 局内保存并退出，读档仍在局内) -----------------------
 
 func can_save_run() -> bool:
@@ -5786,6 +5823,17 @@ func save_run() -> bool:
 	close_modal()
 	save_base(true, run_snapshot())
 	return true
+
+## Leaving for the title or the desktop (用户 2026-11-25): 保存 writes now
+## (a run as 保存并退出 does), 不保存 leaves the disk as it is. Either way
+## nothing is written after it.
+func leave_game(save: bool) -> void:
+	if save and save_enabled and writer():
+		if can_save_run(): save_run()
+		else: saves.save_now()
+	saves.dirty = false
+	save_enabled = false
+	if save_lock != null: save_lock.leave()
 
 ## 保存并退出: written, then back to the title.
 func save_and_quit() -> void:
@@ -5942,6 +5990,10 @@ func _build_hud() -> void:
 	story_card = StoryCard.new()
 	story_card.game = self
 	tips.add_child(story_card)
+	# 玩法选择策划案 v0.2 (用户 2026-11-26: 补详细的教程): a finance save's own steps.
+	finance_guide = FinanceGuide.new()
+	finance_guide.game = self
+	tips.add_child(finance_guide)
 	tutorial_spotlight = TutorialSpotlight.new()
 	tutorial_spotlight.game = self
 	tips.add_child(tutorial_spotlight)

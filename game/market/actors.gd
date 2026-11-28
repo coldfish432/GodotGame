@@ -17,10 +17,19 @@ const IMPACT_CAP := 0.05
 const THRESHOLD := 0.15
 const INERTIA := 0.1
 ## §3.8.5 the crowds' money (龙门币), split between them by recent results.
-const CROWD_CASH := 30000000.0
+const CROWD_CASH := 30000000.0 * MarketState.WORLD_SCALE
 const GROUPS := ["value", "trend", "maker", "noise"]
 const START_SHARE := {"value": 0.35, "trend": 0.3, "maker": 0.2, "noise": 0.15}
 const CROWD_POSITION := 0.5
+## 资金闭环 H2 §6: the industries' output against the faction's cash (× its start).
+## 资金闭环 H2: it invests only what its cash is past this × its start.
+const INVEST_ABOVE := 1.0
+const OUT_GAIN := 0.05
+const OUT_STEP := 0.02
+const OUT_RANGE := Vector2(0.5, 4.0)
+## 资金闭环 Q3: past ±CROWD_BAND of the start, CROWD_RETURN a day of the excess flows abroad (or in).
+const CROWD_BAND := 0.5
+const CROWD_RETURN := 0.02
 ## §3.8.7 drift.
 const DRIFT_STEP := 0.02
 const DRIFT_RANGE := 0.3
@@ -49,10 +58,19 @@ const SELL_STREAK_EVENT := 3
 const INCOME_SHARE := 1.1
 ## A faction stops borrowing once it owes this many days of what it uses.
 const DEBT_DAYS := 30.0
+## G5 (P4, 压测: factions sit on 20–40 days of use): a faction borrows when its
+## cash is under BORROW_BELOW days of use, repays past REPAY_ABOVE.
+const BORROW_BELOW := 35.0
+const REPAY_ABOVE := 60.0
 ## §3.8.9: below 5% of what it started with, its home sends 2% of that a day.
 ## A faction selling goods it did not make gets this share of the price.
 const RESALE := 0.6
 ## Cash over this × the start is spent at home, HOME_SPEND a day (2026-11-14).
+## 经济系统总策划案 v0.1 G3: an army costs MIL_SHARE of what a faction uses a
+## day, MIL_PER_FOE more for each enemy; half is pay (its region's households),
+## half weapons and armour off the books.
+const MIL_SHARE := 0.10
+const MIL_PER_FOE := 0.5
 const HOME_SPEND_ABOVE := 2.0
 const HOME_SPEND := 0.03
 const HOME_HELP_BELOW := 0.05
@@ -127,6 +145,12 @@ func step(m: MarketState, dt: int) -> void:
 	if r != _round:
 		_round = r
 		_decide_all(m)
+		# H5: the crowds a step later online (a coarse step does both now).
+		if dt < ROUND / 4: _crowds_due = true
+		else: _decide_groups(m)
+	elif _crowds_due:
+		_crowds_due = false
+		_decide_groups(m)
 
 func _execute(m: MarketState, dt: int) -> void:
 	if pending.is_empty(): return
@@ -144,7 +168,8 @@ func _execute(m: MarketState, dt: int) -> void:
 	for key in done: pending.erase(key)
 
 ## An order of `lmd` (signed, base price) spread over the next round.
-func place(m: MarketState, market: String, lmd: float, who: String, stock := false) -> float:
+## `pay`: the share of the price a seller is paid (资金闭环 H1: the other side pays that much).
+func place(m: MarketState, market: String, lmd: float, who: String, stock := false, pay := 1.0) -> float:
 	var depth := m.stock_depth(market) if stock else m.depth(market)
 	var cap := depth * IMPACT_CAP
 	var amount := clampf(lmd, -cap, cap)
@@ -155,27 +180,35 @@ func place(m: MarketState, market: String, lmd: float, who: String, stock := fal
 	o.rate = maxf(float(o.rate), absf(float(o.left)) / ROUND)
 	pending[key] = o
 	if who == "rhodes_upkeep" and not stock: m.actors.saw_upkeep(market)
+	# 资金闭环 H1: the other side is paid (the caller moves its own cash).
+	if who.begins_with("rhodes") and not stock: m.clearing.settle_rhodes(m, market, amount)
+	else:
+		if who.begins_with("rhodes"): MoneyAudit.note(m, "rhodes", amount * (m.stocks[market] as MarketState.Book).i if m.stocks.has(market) else 0.0)
+		m.clearing.settle(m, market, amount, who, stock, pay)
 	return amount
 
 # --- Deciding -------------------------------------------------------------------------------
 
+## H5: the crowds' round still to come (they decide the step after the factions online).
+var _crowds_due := false
+
 func _decide_all(m: MarketState) -> void:
 	for f in factions: _decide_faction(m, str(f))
-	_decide_groups(m)
 	_reactions_due(m)
 	if m.rhodes != null and m.t % 3600 < ROUND: _rhodes_round(m)
 
 ## The book of `faction` for `category` ("" when it has none).
 static func book_of(m: MarketState, faction: String, category: String) -> String:
 	var id := "%s:%s" % [faction, category]
-	return id if m.books.has(id) else ""
+	var b: MarketState.Book = m.books.get(id)
+	return id if b != null and not b.thin else ""
 
 ## Where a faction sells `category`: the book that pays best among the others.
 static func best_buyer(m: MarketState, seller: String, category: String) -> String:
 	var best := ""
 	var bid := -1.0
-	for b: MarketState.Book in m.books.values():
-		if b.fx or b.category != category or b.faction == seller: continue
+	for b: MarketState.Book in m.books_of_cat(category):
+		if b.faction == seller: continue
 		if b.i > bid:
 			bid = b.i
 			best = b.id
@@ -192,8 +225,7 @@ static func best_seller(m: MarketState, buyer: String, category: String) -> Stri
 	if not own.is_empty(): return own
 	var best := ""
 	var ask := INF
-	for b: MarketState.Book in m.books.values():
-		if b.fx or b.category != category: continue
+	for b: MarketState.Book in m.books_of_cat(category):
 		if b.i < ask:
 			ask = b.i
 			best = b.id
@@ -222,7 +254,7 @@ func _decide_faction(m: MarketState, f: String) -> void:
 	for cat in info.use: a.inv[cat] = maxf(0.0, float(a.inv.get(cat, 0.0)) - float(info.use[cat]) * days * dm)
 	# Makers make more when it pays (elastic supply).
 	for cat in info.make:
-		var made := float(info.make[cat]) * days * (2.0 - dm if bool(info.get("volatile", false)) else 1.0) * clampf(cat_price(m, str(cat)), 0.6, 1.6) * MarketLedgers.pm(m, "f:" + f, str(cat))
+		var made := float(info.make[cat]) * days * (2.0 - dm if bool(info.get("volatile", false)) else 1.0) * clampf(cat_price(m, str(cat)), 0.6, 1.6) * MarketLedgers.pm(m, "f:" + f, str(cat)) * float(a.get("out_k", 1.0))
 		MarketLedgers.add_inv(m, "f:" + f, str(cat), made, cat_price(m, str(cat)) * MarketLedgers.OWN_COST)
 	if bool(info.get("carrier", false)): return
 	var target_days := _target_days(tr)
@@ -259,7 +291,7 @@ func _decide_faction(m: MarketState, f: String) -> void:
 		if extra <= 0.0: continue
 		var market := best_buyer(m, f, str(cat))
 		if market.is_empty(): continue
-		var need := clampf(extra / maxf(target, float(info.make.get(cat, 1000.0))), 0.0, 1.0)
+		var need := clampf(extra / maxf(target, float(info.make.get(cat, 1000.0 * MarketState.WORLD_SCALE))), 0.0, 1.0)
 		if float(a.cash) < use_day * 2.0: need = minf(1.0, need + 0.4)
 		cands.append({"kind": "sell", "m": market, "cat": cat, "amt": -extra, "score": need})
 	# Harassing the factions it is hostile to (§3.8.3 打压对手), with money to spare.
@@ -279,13 +311,16 @@ func _decide_faction(m: MarketState, f: String) -> void:
 			break
 	if float(a.cash) < use_day * 3.0 and not held_firm.is_empty():
 		cands.append({"kind": "divest", "firm": held_firm, "amt": use_day * 5.0, "score": 0.7})
-	elif float(a.cash) < use_day * 2.0 and not bool(info.get("no_credit", false)) and int(a.get("borrowed_day", -1)) != _day and float(a.debt) < use_day * DEBT_DAYS:
+	elif float(a.cash) < use_day * BORROW_BELOW and not bool(info.get("no_credit", false)) and int(a.get("borrowed_day", -1)) != _day and float(a.debt) < use_day * DEBT_DAYS:
 		cands.append({"kind": "borrow", "amt": use_day * 5.0, "score": 0.6})
-	if float(a.debt) > 0.0 and float(a.cash) > use_day * 10.0:
-		cands.append({"kind": "repay", "amt": minf(float(a.debt), float(a.cash) - use_day * 10.0), "score": 0.3 + (m.credit.base_rate(m) * 200.0 if m.credit != null else 0.2)})
-	if m.firms != null and float(a.cash) > use_day * 30.0 * (1.0 + float(tr.cash)) and int(a.get("invested_day", -1)) != _day:
+	if float(a.debt) > 0.0 and float(a.cash) > use_day * REPAY_ABOVE:
+		cands.append({"kind": "repay", "amt": minf(float(a.debt), float(a.cash) - use_day * REPAY_ABOVE), "score": 0.3 + (m.credit.debt_rate(m, CreditPool.home_of_faction(f), float(a.debt), float(a.get("debt_lmd", 0.0))) * 200.0 if m.credit != null else 0.2)})
+	# 资金闭环 H2: it invests what it has past its start (before, 5% of all its
+	# cash a day, money that went nowhere; now it pays the float).
+	var spare := float(a.cash) - float(info.cash) * INVEST_ABOVE
+	if m.firms != null and spare > 0.0 and float(a.cash) > use_day * 30.0 * (1.0 + float(tr.cash)) and int(a.get("invested_day", -1)) != _day:
 		var pick := m.firms.pick_for(f, m)
-		if not pick.is_empty(): cands.append({"kind": "invest", "firm": pick, "amt": float(a.cash) * 0.05, "score": 0.35 * (1.0 - float(tr.cash))})
+		if not pick.is_empty(): cands.append({"kind": "invest", "firm": pick, "amt": spare * 0.05, "score": 0.35 * (1.0 - float(tr.cash))})
 	for c in cands:
 		var afford := 1.0
 		if str(c.kind) in ["buy", "hoard", "harass"]: afford = clampf(float(a.cash) / maxf(absf(float(c.amt)) * m.index(str(c.m)), 1.0), 0.0, 1.0)
@@ -293,9 +328,14 @@ func _decide_faction(m: MarketState, f: String) -> void:
 		if str(c.kind) == str(a.last): c.score = float(c.score) + INERTIA
 	cands.sort_custom(func(x, y): return float(x.score) > float(y.score))
 	var done := 0
+	var sold_on := {}
 	for c in cands:
 		if done >= 2 or float(c.score) < THRESHOLD: break
-		if _act(m, f, c): done += 1
+		# Not buying back, to harass, what it just sold on that book (the two cancelled out).
+		if str(c.kind) == "harass" and sold_on.has(str(c.m)): continue
+		if _act(m, f, c):
+			done += 1
+			if str(c.kind) == "sell": sold_on[str(c.m)] = true
 	a.last = str(cands[0].kind) if not cands.is_empty() and float(cands[0].score) >= THRESHOLD else ""
 
 ## §3.8.10: a running 7-day net by category (the 势力页 column).
@@ -322,7 +362,7 @@ func _act(m: MarketState, f: String, c: Dictionary) -> bool:
 			return true
 		"sell":
 			var have := float(a.inv.get(c.cat, 0.0))
-			var done := place(m, str(c.m), maxf(float(c.amt), -have), "faction:" + f)
+			var done := place(m, str(c.m), maxf(float(c.amt), -have), "faction:" + f, false, resale(f, str(c.cat)))
 			if done >= 0.0: return false
 			a.inv[c.cat] = have + done
 			a.cash = float(a.cash) - done * m.index(str(c.m)) * resale(f, str(c.cat))
@@ -331,17 +371,28 @@ func _act(m: MarketState, f: String, c: Dictionary) -> bool:
 			_friends_take(m, f, str(c.cat), -done)
 			return true
 		"borrow":
-			if m.credit != null and not m.credit.can_lend(float(c.amt)): return false
+			# 货币与资金流修订案 v0.2 F3: its home currency's pool, else 龙门币's at a cross cost.
+			var home := CreditPool.home_of_faction(f)
+			var from := m.credit.lender(float(c.amt), home) if m.credit != null else home
+			if from.is_empty(): return false
 			a.borrowed_day = _day
 			a.cash = float(a.cash) + float(c.amt)
+			MoneyAudit.note(m, "credit", float(c.amt), MarketMoney.cur_of_faction(f))
 			a.debt = float(a.debt) + float(c.amt)
-			if m.credit != null: m.credit.demand += float(c.amt)
+			if from != home: a.debt_lmd = float(a.get("debt_lmd", 0.0)) + float(c.amt)
+			if m.credit != null: m.credit.borrowed(float(c.amt), from)
 			return true
 		"repay":
 			var amt := minf(float(c.amt), float(a.debt))
 			a.cash = float(a.cash) - amt
+			MoneyAudit.note(m, "credit", -amt, MarketMoney.cur_of_faction(f))
 			a.debt = float(a.debt) - amt
-			if m.credit != null: m.credit.demand = maxf(0.0, m.credit.demand - amt)
+			# The dearer 龙门币 part first.
+			var cross := minf(amt, float(a.get("debt_lmd", 0.0)))
+			if cross > 0.0: a.debt_lmd = float(a.debt_lmd) - cross
+			if m.credit != null:
+				m.credit.repaid(cross, CreditPool.LMD)
+				m.credit.repaid(amt - cross, CreditPool.home_of_faction(f))
 			return amt > 0.0
 		"divest":
 			var firm := str(c.firm)
@@ -519,7 +570,7 @@ func _react_fill(m: MarketState, r: Dictionary, amount: float) -> float:
 	if amount > 0.0: amount = minf(amount, maxf(float(a.cash), 0.0) / maxf(price, 0.05))
 	else: amount = maxf(amount, -have)
 	if absf(amount) < 1e-6: return 0.0
-	var done := place(m, str(r.market), amount, "faction:" + str(r.faction))
+	var done := place(m, str(r.market), amount, "faction:" + str(r.faction), false, resale(str(r.faction), b.category))
 	a.cash = float(a.cash) - done * price * (resale(str(r.faction), b.category) if done < 0.0 else 1.0)
 	a.inv[b.category] = maxf(0.0, have + done)
 	return done
@@ -543,7 +594,13 @@ func rhodes_trade(m: MarketState, faction: String, market: String, lmd: float) -
 	var hostile := float(HOSTILE_TENDENCY[r]) * float(a.traits.revenge)
 	var friendly := float(FRIEND_TENDENCY[r])
 	if hostile > 0.0 and not market.is_empty(): m.add_pressure(market, -lmd * hostile * 0.5, "faction:" + faction)
-	if friendly > 0.0 and not market.is_empty(): place(m, market, -lmd * friendly * 0.5, "faction:" + faction)
+	if friendly > 0.0 and not market.is_empty():
+		var price := m.index(market)
+		var take := minf(-lmd * friendly * 0.5, maxf(0.0, float(a.cash)) / maxf(price, 0.05))
+		var done := place(m, market, take, "faction:" + faction)
+		a.cash = float(a.cash) - done * price
+		var bk: MarketState.Book = m.books.get(market)
+		if bk != null: MarketLedgers.add_inv(m, "f:" + faction, bk.category, done, price)
 	# Selling into its venue lowers what its stock is worth: that is held against Rhodes.
 	var b: MarketState.Book = m.books.get(market)
 	if b != null and float(a.inv.get(b.category, 0.0)) > 0.0: a.grudge = float(a.grudge) + (-lmd) * 0.1
@@ -646,6 +703,7 @@ func _rhodes_round(m: MarketState) -> void:
 				if per <= 1.0: break
 				var lmd := signf(float(o.size)) * minf(absf(float(o.size)), per)
 				var done := place(m, str(o.market), lmd, "hostile:" + str(f))
+				a.cash = float(a.cash) - done * m.index(str(o.market))
 				a.spent = float(a.spent) + absf(done)
 				per -= absf(done)
 		if friendly > 0.0 and hour == 7:
@@ -655,7 +713,10 @@ func _rhodes_round(m: MarketState) -> void:
 				var b: MarketState.Book = m.books.get(market)
 				if b == null: continue
 				if not (info.get("make", {}) as Dictionary).has(b.category): continue
-				place(m, str(market), -float(info.make[b.category]) * 0.1 * friendly, "friend:" + str(f))
+				var offer := minf(float(info.make[b.category]) * 0.1 * friendly, float(a.inv.get(b.category, 0.0)))
+				var done := place(m, str(market), -offer, "friend:" + str(f))
+				a.inv[b.category] = maxf(0.0, float(a.inv.get(b.category, 0.0)) + done)
+				a.cash = float(a.cash) - done * m.index(str(market))
 	# Many hostile trades make news (动作即事件).
 	for f in factions:
 		if float(factions[f].spent) > float(factions[f].cash) * 0.02 and _cool(m, "AE6:" + str(f)):
@@ -696,25 +757,79 @@ func _day_close(m: MarketState, day: int) -> void:
 		for cat in FactionAICatalog.info(str(f)).get("use", {}):
 			var seller := best_seller(m, str(f), str(cat))
 			use_total += float(FactionAICatalog.info(str(f)).use[cat]) * (m.index(seller) if not seller.is_empty() else cat_price(m, str(cat)))
-		a.cash = float(a.cash) + use_total * float(FactionAICatalog.info(str(f)).get("income", INCOME_SHARE))
+		# 经济模型策划案 v0.2 §2: its industries — gross less wages less its region's
+		# tax, the same as the old income at stability 50 and capacity 1.
+		var share := float(FactionAICatalog.info(str(f)).get("income", INCOME_SHARE))
+		# 资金闭环 H2 §6: its industries live on what they sell now; their output
+		# follows its cash (short of its start, they make more; flush, less), at
+		# most OUT_STEP a day, within OUT_RANGE.
+		var ratio := float(a.cash) / maxf(float(FactionAICatalog.info(str(f)).cash), 1.0)
+		a["out_k"] = clampf(float(a.get("out_k", 1.0)) + clampf(OUT_GAIN * (1.0 - ratio), -OUT_STEP, OUT_STEP), OUT_RANGE.x, OUT_RANGE.y)
+		a.cash = float(a.cash) + (m.regions.faction_income(str(f), use_total, share, m) if m.regions != null else use_total * share)
+		if not bool(FactionAICatalog.info(str(f)).get("carrier", false)): _army(m, str(f), use_total)
 		# Its home spends what piles up (§3.8.9 防止失控): cash over HOME_SPEND_ABOVE ×
 		# its start drains HOME_SPEND a day, so worth settles instead of compounding.
 		var over := float(a.cash) - float(FactionAICatalog.info(str(f)).cash) * HOME_SPEND_ABOVE
-		if over > 0.0: a.cash = float(a.cash) - over * HOME_SPEND
+		if over > 0.0:
+			a.cash = float(a.cash) - over * HOME_SPEND
+			if m.regions != null: m.regions.home_spend(str(f), over * HOME_SPEND, use_total, m)
 		# Interest on what it owes.
-		if float(a.debt) > 0.0 and m.credit != null: a.debt = float(a.debt) * (1.0 + m.credit.base_rate(m))
+		# 经济系统总策划案 G5 (压测: 乌萨斯's debt compounding, its pool pinned and
+		# its rate climbing with it): interest is paid out of cash; only what the
+		# cash cannot cover is added to the debt.
+		if float(a.debt) > 0.0 and m.credit != null:
+			var r := m.credit.debt_rate(m, CreditPool.home_of_faction(str(f)), float(a.debt), float(a.get("debt_lmd", 0.0)))
+			var interest := float(a.debt) * r
+			var paid := clampf(float(a.cash), 0.0, interest)
+			a.cash = float(a.cash) - paid
+			# 资金闭环 H3: into the lenders' pools (paid on to the depositors).
+			var cross := float(a.get("debt_lmd", 0.0)) / maxf(float(a.debt), 1e-9)
+			m.clearing.pay_interest(CreditPool.LMD, paid * cross)
+			m.clearing.pay_interest(CreditPool.home_of_faction(str(f)), paid * (1.0 - cross))
+			var unpaid := interest - paid
+			if unpaid > 0.0:
+				var lmd_share := float(a.get("debt_lmd", 0.0)) / maxf(float(a.debt), 1e-9)
+				a.debt = float(a.debt) + unpaid
+				if lmd_share > 0.0: a.debt_lmd = float(a.debt_lmd) + unpaid * lmd_share
+		# 货币锚: short of a month's use, its central-bank bills are cashed in first.
+		if float(a.get("bills", 0.0)) > 0.0 and float(a.cash) < use_total * 30.0: MarketMoney.cash_in(m, a, MarketMoney.cur_of_faction(str(f)))
 		# 势力不会破产 (§3.8.9): a little help from home when the cash runs out.
 		var start := float(FactionAICatalog.info(str(f)).cash)
 		var liquid := float(a.cash) - float(a.debt)
 		if m.firms != null:
 			for firm in a.shares: liquid += float(a.shares[firm]) * m.firms.share_price_lmd(str(firm), m)
 		if float(a.cash) < 0.0 or liquid < start * HOME_HELP_BELOW:
+			# 资金闭环 H2: its region's treasury pays (into debt if it must); abroad without one.
+			var help := maxf(float(a.cash), 0.0) + start * HOME_HELP - float(a.cash)
+			var hr := RegionCatalog.of_faction(str(f))
+			if m.regions != null and m.regions.state.has(hr): m.regions.state[hr].treasury = float(m.regions.state[hr].treasury) - help
+			else: m.clearing.world_pays(m, MarketClearing.TERRA, help, "home_help")
 			a.cash = maxf(float(a.cash), 0.0) + start * HOME_HELP
 	_crowd_day(m)
 
+func _army(m: MarketState, f: String, use_total: float) -> void:
+	var a: Dictionary = factions[f]
+	var cost := use_total * MIL_SHARE * (1.0 + MIL_PER_FOE * enemies_of(f).size())
+	# The pay to the soldiers (the households' wage bill), the kit bought on the
+	# books: only what was placed is paid (资金闭环 H2, L10).
+	var paid := cost * 0.5
+	var r := RegionCatalog.of_faction(f)
+	if m.regions != null and m.regions.state.has(r):
+		var today: Dictionary = m.regions.state[r].today
+		today["wages"] = float(today.get("wages", 0.0)) + cost * 0.5
+	else: MoneyAudit.note(m, "army", -cost * 0.5)
+	for cat in ["weapon", "armor"]:
+		var market := best_seller(m, f, cat)
+		if market.is_empty(): continue
+		var price := maxf(m.index(market), 0.05)
+		var done := place(m, market, cost * 0.25 / price, "army:" + f)
+		paid += done * price
+	a.cash = float(a.cash) - paid
+	a["army"] = paid
+
 func worth(m: MarketState, f: String) -> float:
 	var a: Dictionary = factions[f]
-	var v := float(a.cash) - float(a.debt)
+	var v := float(a.cash) + float(a.get("bills", 0.0)) - float(a.debt)
 	for cat in a.inv:
 		var market := best_seller(m, f, str(cat))
 		v += float(a.inv[cat]) * (m.index(market) if not market.is_empty() else 1.0)
@@ -766,28 +881,56 @@ func _crowd_day(m: MarketState) -> void:
 		if grp.worth.size() > 8: grp.worth = grp.worth.slice(grp.worth.size() - 8)
 		rets[g] = w / maxf(float(grp.worth[0]), 1.0) - 1.0
 		total += w
-	# The crowds as a whole lost everything: new money comes in at the start's size.
+	# The crowds as a whole lost everything: new money comes in at the start's size
+	# (资金闭环 H1: from abroad, the world account).
 	if total < CROWD_CASH * 0.2:
 		for g in groups:
 			groups[g].pos = {}
+			var before := float(groups[g].cash)
 			groups[g].cash = CROWD_CASH * float(START_SHARE[g])
+			m.clearing.households_fund(m, float(groups[g].cash) - before)
 			groups[g].worth = []
 		return
+	# Q3: money comes in or goes out abroad while the crowds' cash is past ±50% of the start.
+	var flow := 0.0
+	var cash_now := 0.0
+	for g in groups: cash_now += float(groups[g].cash)
+	if cash_now > CROWD_CASH * (1.0 + CROWD_BAND): flow = -(cash_now - CROWD_CASH * (1.0 + CROWD_BAND)) * CROWD_RETURN
+	elif cash_now < CROWD_CASH * (1.0 - CROWD_BAND): flow = (CROWD_CASH * (1.0 - CROWD_BAND) - cash_now) * CROWD_RETURN
 	var weights := {}
 	var wsum := 0.0
 	for g in groups:
 		weights[g] = exp(clampf(float(rets[g]) * 20.0, -3.0, 3.0)) * float(START_SHARE[g])
 		wsum += float(weights[g])
+	# The money moves between the crowds; the moves sum to nothing (scaled so).
+	var moves := {}
+	var give := 0.0
+	var take := 0.0
 	for g in groups:
 		var want := total * float(weights[g]) / wsum
-		var have := crowd_worth(m, g)
-		groups[g].cash = maxf(0.0, float(groups[g].cash) + (want - have) * 0.1)
+		var mv := maxf(-float(groups[g].cash), (want - crowd_worth(m, g)) * 0.1)
+		moves[g] = mv
+		if mv > 0.0: take += mv
+		else: give -= mv
+	var k_take := minf(1.0, give / maxf(take, 1e-9))
+	var k_give := minf(1.0, take / maxf(give, 1e-9))
+	for g in groups:
+		var mv := float(moves[g])
+		groups[g].cash = maxf(0.0, float(groups[g].cash) + mv * (k_take if mv > 0.0 else k_give))
+	if flow != 0.0:
+		var cash_total := 0.0
+		for g in groups: cash_total += float(groups[g].cash)
+		if flow < 0.0: flow = maxf(flow, -cash_total)
+		for g in groups:
+			var part := flow * (float(groups[g].cash) / maxf(cash_total, 1.0) if cash_total > 0.0 else float(START_SHARE[g]))
+			groups[g].cash = float(groups[g].cash) + part
+		m.clearing.households_fund(m, flow)
 
 # --- Saving ----------------------------------------------------------------------------------
 
 func to_data() -> Dictionary:
 	return {"factions": factions.duplicate(true), "groups": groups.duplicate(true), "pending": pending.duplicate(true), "reactions": reactions.duplicate(true),
-		"cooldowns": cooldowns.duplicate(), "upkeep_today": upkeep_today.duplicate(), "round": _round, "day": _day, "maker_share": maker_share}
+		"cooldowns": cooldowns.duplicate(), "upkeep_today": upkeep_today.duplicate(), "round": _round, "day": _day, "maker_share": maker_share, "crowds_due": _crowds_due}
 
 func load_data(d: Dictionary) -> void:
 	factions = (d.get("factions", {}) as Dictionary).duplicate(true) if d.get("factions") is Dictionary else {}
@@ -799,6 +942,7 @@ func load_data(d: Dictionary) -> void:
 	_round = int(d.get("round", -1))
 	_day = int(d.get("day", -1))
 	maker_share = float(d.get("maker_share", 0.2))
+	_crowds_due = bool(d.get("crowds_due", false))
 	# A faction added since the save starts fresh.
 	for f in FactionAICatalog.FACTIONS:
 		if not factions.has(f): factions.clear()

@@ -46,14 +46,40 @@ const REGIMES := [
 	{"name": "trend", "noise": 0.0012, "trend": 0.00004, "secs": [180, 480], "odds": 0.30},
 	{"name": "wild", "noise": 0.0040, "trend": 0.0, "secs": [60, 180], "odds": 0.15},
 ]
-const FX_NOISE := 0.6
+## 用户 2026-11-26 (汇率应该波动很小 / 按真实世界货币浮动值设定): a
+## currency moves at its real-world model's volatility (Currencies.vol, a
+## year's). For a currency at FX_REF_VOL: the minute-scale randomness (noise,
+## trend, the common shock, order flow, herding) is FX_CALM of a goods line's,
+## the drifting day mean FX_DAY, news jumps and event targets FX_JUMP; others
+## scale by vol / FX_REF_VOL. Tuned with tests/probe_fx_cal.gd (30 days, two
+## seeds): 8% a year ≈ 0.5% a day, about 0.01–0.03% a minute.
+const FX_CALM := 0.022
+const FX_DAY := 0.15
+const FX_JUMP := 0.1
+const FX_REF_VOL := 0.08
+const PEG_FLOAT_VOL := 0.18
+## 用户 2026-11-26 (但要保留强平的可能，一些显性或隐形的超事件会大幅拉动K线):
+## a black swan reaches a currency at FX_SWAN of its size (not FX_JUMP), and
+## now and then, with no headline, a currency flashes a few percent (英镑 2016、
+## 日元 2019) and fades back over SHOCK_HALF: once every FX_FLASH_DAYS on
+## average per currency, FX_FLASH × vol / FX_REF_VOL in size, either way.
+const FX_SWAN := 0.4
+const FX_FLASH_DAYS := 10.0
+const FX_FLASH := Vector2(0.015, 0.04)
 const OFF_HOURS := {"spread": 2.0, "depth": 0.5, "vol": 0.7}
 const SWITCH_VOL := 1.3
 ## Rate limit (§5.5): a market moves at most this much per window.
 const LIMIT := 0.10
 const LIMIT_WINDOW := 300
 ## Base depth (龙门币 of base price) against which selling pushes the index.
-const DEPTH_LMD := 200000.0
+## 用户 2026-11-26 (把整个市场的量级都提高 … K=1000或更高，博士资金起来后可以做到
+## 有效的影响市场): every quantity of the world (depths, the factions' use, make
+## and cash, the crowds, the firms' books, public buying) is this many times
+## what it was tuned at, so the market moves as before among its own and
+## Rhodes' trades weigh 1/WORLD_SCALE as much. Rhodes' money, pack faces and
+## prices are not scaled.
+const WORLD_SCALE := 1000000.0
+const DEPTH_LMD := 200000.0 * WORLD_SCALE
 const PRESSURE_HALF := 300.0
 ## A news jump fades back over this half-life (seconds).
 const SHOCK_HALF := 7200.0
@@ -105,6 +131,7 @@ class Book:
 	var va := 0.0      # gross traded this step: the candle's volume
 	var fe := 0.0      # lasting flow (decaying sum of fl / depth, half-life a day): where fair leans
 	var bs := 0.0      # 统一行情: a faction book's basis on its pack line (fraction)
+	var lq := 1.0      # 地区本币计价 v0.2: quoted in its faction's currency, its move since (fades over MarketMoney.LQ_HALF)
 	var is_line := false
 	var c1 := PackedFloat32Array()
 	var c15 := PackedFloat32Array()
@@ -118,6 +145,10 @@ class Book:
 	var cur := ""      # the currency of a rate book (Currencies), "" for goods
 	var switches: Array = []
 	var active_kind := "all"
+	## 交易包报价与实物合约谈判修订案 v0.2 §8.1: a book the faction keeps only so
+	## Rhodes can trade every pack there (no preference): the AI and the
+	## composites leave it out, so the world goes on as calibrated.
+	var thin := false
 
 	func setup(market: String) -> void:
 		id = market
@@ -126,8 +157,9 @@ class Book:
 		category = parts[1]
 		cur = Currencies.of_book(market)
 		fx = not cur.is_empty()
+		thin = not fx and not category.is_empty() and FactionCatalog.preference(faction, category) <= 0.0
 		var info := FactionCatalog.info(faction)
-		noise = float(Currencies.info(cur).get("noise", 1.0)) if fx else float(info.get("noise", 1.0))
+		noise = float(Currencies.info(cur).get("vol", FX_REF_VOL)) / FX_REF_VOL if fx else float(info.get("noise", 1.0))
 		active_kind = str(info.get("active", "all"))
 		switches = FactionCatalog.switch_hours(faction)
 
@@ -197,7 +229,7 @@ class Book:
 
 	func to_data() -> Dictionary:
 		trim()
-		return {"id": id, "i": i, "mu": mu, "lt": lt, "rg": rg, "rl": rl, "tr": tr, "p": p, "pj": pj, "sh": sh, "ew": ew, "mo": mo, "w0": w0, "wp": wp, "fl": fl, "va": va, "fe": fe, "bs": bs,
+		return {"id": id, "i": i, "mu": mu, "lt": lt, "rg": rg, "rl": rl, "tr": tr, "p": p, "pj": pj, "sh": sh, "ew": ew, "mo": mo, "w0": w0, "wp": wp, "fl": fl, "va": va, "fe": fe, "bs": bs, "lq": lq,
 			"c1": c1, "c15": c15, "cd": cd, "b1": b1, "b15": b15, "bd": bd}
 
 	func load(d: Dictionary) -> void:
@@ -206,7 +238,7 @@ class Book:
 		p = float(d.get("p", 0.0)); pj = float(d.get("pj", 0.0)); sh = float(d.get("sh", 0.0)); ew = float(d.get("ew", 0.0)); mo = float(d.get("mo", 0.0)); w0 = int(d.get("w0", 0)); wp = float(d.get("wp", i))
 		c1 = d.get("c1", PackedFloat32Array()); c15 = d.get("c15", PackedFloat32Array()); cd = d.get("cd", PackedFloat32Array())
 		b1 = int(d.get("b1", -1)); b15 = int(d.get("b15", -1)); bd = int(d.get("bd", -1))
-		fl = float(d.get("fl", 0.0)); va = float(d.get("va", 0.0)); fe = float(d.get("fe", 0.0)); bs = float(d.get("bs", 0.0))
+		fl = float(d.get("fl", 0.0)); va = float(d.get("va", 0.0)); fe = float(d.get("fe", 0.0)); bs = float(d.get("bs", 0.0)); lq = float(d.get("lq", 1.0))
 
 var t := 0
 var rng := RandomNumberGenerator.new()
@@ -260,6 +292,24 @@ var actors: MarketActors
 var econ: EconomyCycle
 var credit: CreditPool
 var firms: Firms
+## 势力与企业经济模型策划案 v0.2 E1: the regions' ledgers.
+var regions: MarketRegions
+## 货币与资金流修订案 v0.2 F1: money between the currencies and 赤金.
+var fxflows := MarketFxFlows.new()
+## 货币与资金流修订案 v0.2 F2: the regions' trade.
+var trade := MarketTrade.new()
+## 事件与模拟对接修订案 v0.2: what events write into the systems, and the news odds.
+var hooks := MarketEventHooks.new()
+## 经济系统总策划案 v0.1 G2: the households, three classes a region.
+var households := MarketHouseholds.new()
+## G4: credit ratings.
+var ratings := MarketRatings.new()
+## 资金闭环与帧数策划案 v0.1 H1: every order's counterparty paid; the world accounts.
+var clearing := MarketClearing.new()
+## 地区本币计价修订案 v0.2: each holder's own currency; exchange on the books.
+var money := MarketMoney.new()
+## H0: the money audit (tests and probes only: MoneyAudit.enabled).
+var audit: MoneyAudit = null
 var stocks := {}           # firm id -> Book
 var rhodes: Object = null
 ## Off: the old random market only.
@@ -279,12 +329,15 @@ func _init() -> void:
 	actors = MarketActors.new()
 	econ = EconomyCycle.new()
 	credit = CreditPool.new()
+	credit.hooks = hooks
 	firms = Firms.new()
+	regions = MarketRegions.new()
 	influence = MarketInfluence.new()
 	plans = MarketPlans.new()
 
 ## A fresh market at `now`, with two hours of history behind it.
 func start(now: int, seed_value: int = 0) -> void:
+	_by_cat.clear()
 	if seed_value != 0: rng.seed = seed_value
 	books.clear()
 	policy.clear()
@@ -292,6 +345,10 @@ func start(now: int, seed_value: int = 0) -> void:
 	caps.clear()
 	ripples.clear()
 	field.clear()
+	hooks.load_data({})
+	clearing.load_data({})
+	money.load_data({})
+	audit = MoneyAudit.new() if MoneyAudit.enabled else null
 	_init_currencies()
 	lines.clear()
 	for cat in FactionCatalog.line_ids():
@@ -338,6 +395,10 @@ func _start_world() -> void:
 	econ.start(t, rng)
 	firms.start(self)
 	actors.start(self)
+	regions.start(self)
+	households.start()
+	fxflows.start(self)
+	trade.start(self)
 	credit.rebuild(actors, firms, 0.0, 0.0)
 	influence.start(self)
 	_mods_dirty = true
@@ -421,7 +482,11 @@ func _step(dt: int) -> void:
 	if actors_on:
 		for b: Book in stocks.values(): _move_stock(b, dt, lt)
 	_events(dt)
-	if actors_on: _world_step(dt)
+	if actors_on:
+		money.begin(self)
+		_world_step(dt)
+		money.end(self, dt)
+	if audit != null: audit.close(self)
 	_news_due()
 	if fx_rate_before != fx_rate(): Economy.fx = fx_rate()
 	_publish_rates()
@@ -435,7 +500,7 @@ func _move(b: Book, dt: int, hour: int, minute_of_day: int, lt: int) -> void:
 	if b.rl <= 0.0: _new_regime(b)
 	var regime: Dictionary = REGIMES[b.rg]
 	var vol := float(regime.noise) * float(m.get("vol", 1.0))
-	if b.fx: vol *= FX_NOISE * b.noise
+	if b.fx: pass
 	elif b.is_line: vol *= b.noise
 	else:
 		vol *= b.noise
@@ -444,14 +509,24 @@ func _move(b: Book, dt: int, hour: int, minute_of_day: int, lt: int) -> void:
 			var gap := absi(minute_of_day - int(h) * 60)
 			if mini(gap, 1440 - gap) <= 30: vol *= SWITCH_VOL
 	var root := sqrt(ticks)
+	var calm := FX_CALM * b.noise if b.fx else 1.0
+	# A broken peg floats like an emerging currency until it is reset.
+	if b.fx and pegs.has(b.id) and not pegged(b.id): calm = FX_CALM * PEG_FLOAT_VOL / FX_REF_VOL
 	# Volatility clusters: after big moves, bigger moves.
 	vol *= clampf(b.ew / CLUSTER_BASE, 0.7, CLUSTER_MAX) if b.ew > 0.0 else 1.0
 	# Fat tails: now and then a move several times the usual.
 	if rng.randf() < TAIL_CHANCE * ticks: vol *= TAIL_SIZE
+	# A currency's hidden flash: no news, a few percent, fading back.
+	if b.fx and rng.randf() < float(dt) / (FX_FLASH_DAYS * DAY):
+		var size := rng.randf_range(FX_FLASH.x, FX_FLASH.y) * b.noise * (1.0 if rng.randf() < 0.5 else -1.0)
+		b.pj += log(1.0 + size)
+		b.sh += log(1.0 + size)
 	# The day's mean wanders back to 1, slowly.
-	b.mu = exp(log(b.mu) * (1.0 - K_MEAN * dt) + rng.randfn(0.0, MEAN_NOISE) * root)
+	b.mu = exp(log(b.mu) * (1.0 - K_MEAN * dt) + rng.randfn(0.0, MEAN_NOISE * (FX_DAY * b.noise if b.fx else 1.0)) * root)
 	if absf(b.sh) > 0.0001: b.sh *= pow(0.5, dt / SHOCK_HALF)
-	var target := b.mu * b.lt * float(m.get("mult", 1.0)) * exp(b.sh) * (exp(clampf(FAIR_LEVEL * b.fe, -FAIR_RANGE, FAIR_RANGE)) if actors_on else 1.0)
+	var mult := float(m.get("mult", 1.0))
+	if b.fx: mult = 1.0 + (mult - 1.0) * FX_JUMP * b.noise
+	var target := b.mu * b.lt * mult * exp(b.sh) * (exp(clampf(FAIR_LEVEL * b.fe, -FAIR_RANGE, FAIR_RANGE)) if actors_on else 1.0)
 	var x := log(b.i)
 	# A running market forgets where "normal" is (bubbles): momentum weakens the pull back.
 	var pull := K_INTRADAY / (1.0 + absf(b.mo) / MOMENTUM_REF)
@@ -463,8 +538,10 @@ func _move(b: Book, dt: int, hour: int, minute_of_day: int, lt: int) -> void:
 		vol *= NOISE_SCALE
 		if b.fl != 0.0: flow = b.fl / _depth_cached(b.id)
 		# Lasting buying or selling leans fair value, within bounds, and is forgotten over days.
-		b.fe = b.fe * pow(0.5, dt / FAIR_HALF) + flow
-	var move := (log(target) - x) * minf(1.0, pull * dt) + b.tr * ticks + HERDING * b.mo * dt + rng.randfn(0.0, vol) * root + beta * (_common - _crash) + IMPACT * flow
+		# A rate book's lean goes as its volatility, like the rest of its move
+		# (货币与资金流修订案 v0.2: else money flows push a currency like goods).
+		b.fe = b.fe * pow(0.5, dt / FAIR_HALF) + flow * calm
+	var move := (log(target) - x) * minf(1.0, pull * dt) + calm * (b.tr * ticks + HERDING * b.mo * dt + rng.randfn(0.0, vol) * root + beta * (_common - _crash) + IMPACT * flow)
 	# 里拉 weakens day by day (§1.4).
 	if b.fx: move += float(Currencies.info(b.cur).get("drift", 0.0)) * dt / DAY
 	x += move
@@ -496,8 +573,14 @@ func _move(b: Book, dt: int, hour: int, minute_of_day: int, lt: int) -> void:
 ## 统一行情 §4.3: a faction book follows its pack line; its basis fades back
 ## over BASIS_HALF and wanders a little (more on a black market).
 func _move_quote(b: Book, dt: int) -> void:
+	# A thin book (v0.2 §8.1) is its line, no basis of its own.
+	if b.thin:
+		if b.lq != 1.0: b.lq = 1.0 + (b.lq - 1.0) * pow(0.5, dt / MarketMoney.LQ_HALF)
+		_derive(b)
+		return
 	b.bs = clampf(b.bs * pow(0.5, dt / BASIS_HALF) + rng.randfn(0.0, BASIS_NOISE * maxf(b.noise, 1.0)) * sqrt(float(dt)), -BASIS_CAP, BASIS_CAP)
 	if b.p > 0.0001: b.p *= pow(0.5, dt / PRESSURE_HALF)
+	if b.lq != 1.0: b.lq = 1.0 + (b.lq - 1.0) * pow(0.5, dt / MarketMoney.LQ_HALF)
 	_derive(b)
 
 ## A faction book's index: its line × (1 + basis), the news basis included.
@@ -505,15 +588,21 @@ func _derive(b: Book) -> void:
 	var line: Book = lines.get(b.category)
 	if line == null: return
 	var off := clampf(b.bs + float(_basis_mods.get(b.id, 0.0)), -BASIS_CAP, BASIS_CAP)
-	b.i = clampf(line.i * (1.0 + off), 0.05, 20.0)
+	b.i = clampf(line.i * (1.0 + off) * b.lq, 0.05, 20.0)
 	b.ew = line.ew
 	b.mo = line.mo
 
 func _index_quotes() -> void:
 	_quotes.clear()
+	_quotes_all.clear()
+	_by_cat.clear()
 	for id in books:
 		var b: Book = books[id]
 		if b.fx or b.category.is_empty(): continue
+		if not _quotes_all.has(b.category): _quotes_all[b.category] = []
+		_quotes_all[b.category].append(id)
+		# A thin book (v0.2 §8.1) follows its line but weighs nothing in it.
+		if b.thin: continue
 		if not _quotes.has(b.category): _quotes[b.category] = []
 		_quotes[b.category].append(id)
 
@@ -540,20 +629,29 @@ func _move_stock(b: Book, dt: int, lt: int) -> void:
 func _world_step(dt: int) -> void:
 	var day := day_key(t)
 	if day != _world_day:
-		if _world_day >= 0: econ.day_close(self, _world_day)
+		if _world_day >= 0:
+			econ.day_close(self, _world_day)
+			clearing.day_close(self)
 		_world_day = day
 	actors.step(self, dt)
 	firms.step(self, dt)
+	regions.step(self, dt)
+	fxflows.step(self, dt)
+	trade.step(self)
 	econ.step(self)
 	influence.step(self, dt)
 	plans.step(self, dt)
 	if t % MarketActors.ROUND < dt:
+		# 外部世界注资修订案: abroad gives back a share of what it holds.
+		clearing.unwind(self, maxi(1, dt / MarketActors.ROUND))
 		var debt := 0.0
 		var deposits := 0.0
 		if rhodes != null:
 			debt = float(rhodes.loan)
 			deposits = rhodes.fin.deposits_lmd()
 		credit.rebuild(actors, firms, debt, deposits)
+		# G2: the households' deposits lend; G4: the regions' bonds borrow, each in its currency.
+		credit.add_pools(households.deposits(), regions.borrowing())
 
 var _world_day := -1
 var _depth_cache := {}
@@ -575,25 +673,43 @@ func _depth_cached(market: String) -> float:
 ## 统一行情 §4.4: a faction book's flow goes to its pack line; Rhodes' own
 ## trades half to the line and half to that venue's basis; an arbitrage
 ## ("arb:…") only to the basis.
+## 用户 2026-11-26 (玩家买入的市场反应过高了，买10个就有很大的增幅): Rhodes'
+## own trades meet a market this many times deeper than the factions' depth
+## (a pack is worth 8,000–42,000 龙门币 now, the depth was set for less); the
+## factions' own flows keep the depth they were tuned on.
+const RHODES_DEPTH := 1.0
+
 func add_flow(market: String, lmd: float, who: String = "") -> void:
 	var b: Book = books.get(market)
 	if b == null:
 		b = lines.get(market)
 		if b == null: return
+	var volume := absf(lmd)
+	if who == "rhodes": lmd /= RHODES_DEPTH
 	if not b.fx and not b.is_line:
 		var line: Book = lines.get(b.category)
 		var to_line := lmd
 		if who.begins_with("arb:"): to_line = 0.0
 		elif who == "rhodes": to_line = lmd * RHODES_LINE_SHARE
-		if to_line != lmd: _push_basis(b, IMPACT * (lmd - to_line) / maxf(_depth_cached(b.id), 1000.0))
+		if to_line != lmd: _push_basis(b, IMPACT * (lmd - to_line) / maxf(_depth_cached(b.id), 1000.0 * WORLD_SCALE))
 		if line != null:
 			line.fl += to_line
-			line.va += absf(lmd)
+			line.va += volume
 	else:
 		b.fl += lmd
-		b.va += absf(lmd)
+		b.va += volume
 	if who == "rhodes_upkeep": actors.saw_upkeep(market)
+	if (who == "rhodes" or who == "rhodes_upkeep") and actors_on: clearing.settle_rhodes(self, market, volume * signf(lmd))
 	version += 1
+
+## A rate book moved by `fraction` whole (an emergency intervention), released
+## under the rate limit like any jump, not scaled as news is.
+func jump_book(market: String, fraction: float) -> void:
+	var b: Book = books.get(market)
+	if b == null: return
+	var x := log(maxf(0.05, 1.0 + fraction))
+	b.pj += x
+	b.sh += x
 
 func _push_basis(b: Book, x: float) -> void:
 	b.bs = clampf(b.bs + x, -BASIS_CAP, BASIS_CAP)
@@ -609,9 +725,9 @@ func add_stock_flow(firm: String, lmd: float, _who: String = "") -> void:
 func stock_depth(firm: String) -> float:
 	var b: Book = stocks.get(firm)
 	var cap := firms.base_lmd(firm) * (b.i if b != null else 1.0) * float(firms.f_of(firm).get("shares", 1.0))
-	return maxf(20000.0, cap * 0.02 * (1.0 + clampf(actors.maker_share, 0.0, 0.6)))
+	return maxf(20000.0 * WORLD_SCALE, cap * 0.02 * (1.0 + clampf(actors.maker_share, 0.0, 0.6)))
 
-## Price of a share in its firm's currency.
+## Price of a share in 龙门币.
 func stock_price(firm: String) -> float:
 	var b: Book = stocks.get(firm)
 	return firms.price_from_index(firm, b.i if b != null else 1.0)
@@ -644,10 +760,10 @@ const BLACK_BETA := 1.3
 const HAVEN_BETA := 0.6
 const RISKY_BETA := -1.6
 
-static func _fx_beta(cur: String) -> float:
-	if bool(Currencies.info(cur).get("haven", false)): return HAVEN_BETA
-	if cur in Currencies.RISKY: return RISKY_BETA
-	return FX_BETA
+## 货币与资金流修订案 v0.2 Q3: no written-in havens any more; who gains in a
+## panic is the money's call (MarketFxFlows). The constants stay for reference.
+static func _fx_beta(_cur: String) -> float:
+	return 0.0
 var _common := 0.0
 var _crash := 0.0
 
@@ -735,16 +851,21 @@ func _cross_candles(cur: String, period: String, limit: int) -> Array:
 func cross_rate(cur: String) -> float:
 	return fx_rate() / maxf(rate_of(cur), 1e-9)
 
-## Shares ("stock:<firm>") show their price in the firm's currency.
+## Shares ("stock:<firm>") show their price in 龙门币 (用户 2026-11-26).
 static func display_scale_any(market: String, m: MarketState) -> float:
 	if market.begins_with("stock:") and m != null:
-		var firm := market.substr(6)
-		return m.firms.base_lmd(firm) / Currencies.lmd_per_unit(FirmCatalog.currency(firm))
+		return m.firms.base_lmd(market.substr(6))
 	return display_scale(market)
 
 static func display_scale(market: String) -> float:
+	# A regional index shows 1000 × its level (v0.2 §5.5).
+	if market.begins_with("reg:"): return 1000.0
+	# A faction composite shows 100 × its level (Exchange.cfd_price).
+	if market.begins_with("comp:"): return 100.0
 	var cur := Currencies.of_book(market)
-	return Currencies.base(cur) if not cur.is_empty() else 100.0
+	if not cur.is_empty(): return Currencies.base(cur)
+	# A pack line or a faction book ("<faction>:<category>") draws at its pack's quote.
+	return Packs.quote_base(market.get_slice(":", 1) if ":" in market else market)
 
 # --- Quotes ----------------------------------------------------------------------------
 
@@ -757,6 +878,8 @@ func active(faction: String, hour: int = -1) -> bool:
 func index(market: String) -> float:
 	var b: Book = books.get(market)
 	if b == null: b = lines.get(market)
+	if b == null and (market.begins_with("reg:") or market.begins_with("comp:")) and regions != null: b = regions.books.get(market)
+	if b == null and market.begins_with("comp:"): return composite(market.substr(5))
 	return b.i if b != null else 1.0
 
 ## The book whose candles show `market`: a faction book shows its pack line.
@@ -764,6 +887,7 @@ func shown_book(market: String) -> Book:
 	var b: Book = books.get(market)
 	if b == null: b = lines.get(market)
 	if b == null and market.begins_with("stock:"): b = stocks.get(market.substr(6))
+	if b == null and (market.begins_with("reg:") or market.begins_with("comp:")) and regions != null: b = regions.books.get(market)
 	if b != null and not b.fx and not b.is_line and lines.has(b.category): b = lines[b.category]
 	return b
 
@@ -789,7 +913,7 @@ func pin(market: String, value: float) -> void:
 		b.lock = 0
 		b = lines.get(b.category)
 		if _mods_dirty: _rebuild_mods()
-		value /= 1.0 + clampf(float(_basis_mods.get(market, 0.0)), -BASIS_CAP, BASIS_CAP)
+		value /= (1.0 + clampf(float(_basis_mods.get(market, 0.0)), -BASIS_CAP, BASIS_CAP)) * maxf((books[market] as Book).lq, 0.01)
 	b.i = value
 	b.wp = value
 	b.mu = value
@@ -800,11 +924,17 @@ func pin(market: String, value: float) -> void:
 	b.mo = 0.0
 	b.tr = 0.0
 	if b.is_line:
-		for q in quotes_of(b.id): _derive(books[q])
+		for q in quotes_all(b.id): _derive(books[q])
 
-## The faction books on a pack line.
+## The faction books on a pack line that make it (thin ones left out).
 func quotes_of(cat: String) -> Array:
 	return _quotes.get(cat, [])
+
+## Every faction book quoting a pack, thin ones too (what Rhodes can trade at).
+var _quotes_all := {}
+
+func quotes_all(cat: String) -> Array:
+	return _quotes_all.get(cat, [])
 
 ## A faction book's basis now (news included), fraction.
 func basis(market: String) -> float:
@@ -847,14 +977,15 @@ func depth(market: String) -> float:
 		# 统一行情 §4.1: a line is as deep as its faction books together.
 		if lines.has(market):
 			var sum := 0.0
-			for q in quotes_of(market): sum += depth(str(q))
-			return maxf(sum, 1000.0)
+			for q in quotes_of(market):
+				if not (books[q] as Book).thin: sum += depth(str(q))
+			return maxf(sum, 1000.0 * WORLD_SCALE)
 		return DEPTH_LMD
 	var d := DEPTH_LMD * float(FactionCatalog.info(b.faction).get("depth", 1.0)) * float(mods(market).get("depth", 1.0))
 	if not active(b.faction): d *= OFF_HOURS.depth
 	# The makers' money deepens every book (§3.8.5).
 	if actors_on: d *= 1.0 + clampf(actors.maker_share, 0.0, 0.6)
-	return maxf(d, 1000.0)
+	return maxf(d, 1000.0 * WORLD_SCALE)
 
 ## What the faction pays, as a multiple of base price before preference.
 func bid(market: String) -> float:
@@ -890,25 +1021,40 @@ func quota_mult(faction: String) -> float:
 func add_pressure(market: String, value: float, who: String = "rhodes") -> void:
 	var b: Book = books.get(market)
 	if b == null: return
+	var shown_value := value
+	if who == "rhodes": value /= RHODES_DEPTH
 	b.p = clampf(b.p + value / depth(market), 0.0, PRESSURE_CAP)
 	var shown: Book = lines.get(b.category, b) if not b.fx else b
-	if shown.c1.size() >= FIELDS: shown.c1[shown.c1.size() - 1] += absf(value)
+	if shown.c1.size() >= FIELDS: shown.c1[shown.c1.size() - 1] += absf(shown_value)
 	if actors_on and value > 0.0:
 		if b.fx: b.fl -= value
 		else:
 			var share := RHODES_LINE_SHARE if who == "rhodes" else 1.0
 			shown.fl -= value * share
-			if share < 1.0: _push_basis(b, -IMPACT * value * (1.0 - share) / maxf(depth(market), 1000.0))
+			if share < 1.0: _push_basis(b, -IMPACT * value * (1.0 - share) / maxf(depth(market), 1000.0 * WORLD_SCALE))
 		if who == "rhodes" and rhodes != null:
-			actors.rhodes_trade(self, b.faction, market, -value)
+			actors.rhodes_trade(self, b.faction, market, -shown_value)
+		if who == "rhodes": clearing.settle_rhodes(self, market, -shown_value)
 	version += 1
+
+## The books of a category the factions really trade (no thin ones), built
+## once: the book set never changes after start or load.
+var _by_cat := {}
+
+func books_of_cat(category: String) -> Array:
+	if _by_cat.is_empty():
+		for b: Book in books.values():
+			if b.fx or b.thin or b.category.is_empty(): continue
+			if not _by_cat.has(b.category): _by_cat[b.category] = []
+			_by_cat[b.category].append(b)
+	return _by_cat.get(category, [])
 
 ## The faction's composite index: the mean of its markets.
 func composite(faction: String) -> float:
 	var total := 0.0
 	var n := 0
 	for b: Book in books.values():
-		if b.faction == faction:
+		if b.faction == faction and not b.thin:
 			total += b.i
 			n += 1
 	return total / maxf(n, 1)
@@ -980,9 +1126,20 @@ func _peg_step(dt: int) -> void:
 			peg.center = float(peg.next)
 			peg.broken_until = 0
 			peg.pressure = 0.0
-			fire("F11")
-		elif broken == 0 and float(peg.pressure) >= 1.0 and rng.randf() < dt / PEG_BREAK_SECS:
-			fire("F12")
+			# 经济系统总策划案 G5 (压测: a peg broken every fortnight): the new parity is
+			# the currency's anchor, or the macro fund keeps valuing it at the old one
+			# and the bank spends its reserves holding a band nobody believes in.
+			if books.has(id): (books[id] as Book).lt = float(peg.center)
+			fire("F11", {}, "", 0, PEG_NEWS)
+		# §3.8: the band breaks once the bank's reserves are spent.
+		elif broken == 0 and float(peg.pressure) >= 1.0 and float(fxflows.reserves.get(Currencies.of_book(str(id)), 0.0)) <= 0.0 and rng.randf() < dt / PEG_BREAK_SECS:
+			fire("F12", {}, "", 0, PEG_NEWS)
+
+## 事件与模拟对接修订案 v0.2 §3.11: a band broken or set again by the systems.
+const PEG_NEWS := 0.7
+## G5: an intervention, a peg broken or a cap set moves a currency at most this much at once.
+const REGIME_MAX := 0.35
+const INTERVENE_NEWS := 0.7
 
 func _break_peg(market: String) -> void:
 	var peg: Dictionary = pegs.get(market, {})
@@ -996,7 +1153,7 @@ func pegged(market: String) -> bool:
 
 func _intervene_step(dt: int) -> void:
 	if t % 3600 >= dt: return
-	if absf(index(FactionCatalog.FX) - 1.0) > INTERVENE_AT and rng.randf() < INTERVENE_ODDS: fire("F0")
+	if absf(index(FactionCatalog.FX) - 1.0) > INTERVENE_AT and rng.randf() < INTERVENE_ODDS: fire("F0", {}, "", 0, INTERVENE_NEWS)
 
 ## A currency's event jump `x` (index) carried to its ties after a delay.
 func _ripple(cur: String, x: float) -> void:
@@ -1190,7 +1347,10 @@ func _resolve(sel: String, region_factions: Array, picked: String) -> Array:
 ## Fires event `id` now; a rumor moves at RUMOR_FIRST until it is verified.
 ## `cause` is the headline it follows from (MarketLinks), "" for none;
 ## `depth` its generation down a chain (CHAIN_DAMP).
-func fire(id: String, picks: Dictionary = {}, cause: String = "", depth: int = 0) -> Dictionary:
+## `news_p` ≥ 0: the systems set it off (事件与模拟对接修订案 v0.2 §3.11) and
+## its headline is shown with those odds; `market` false: news and its field
+## and system effects only, the books moved by the systems that set it off.
+func fire(id: String, picks: Dictionary = {}, cause: String = "", depth: int = 0, news_p: float = -1.0, market: bool = true) -> Dictionary:
 	picks = picks.duplicate()
 	var ev: Dictionary = MarketEvents.EVENTS.get(id, {})
 	if ev.is_empty(): return {}
@@ -1201,11 +1361,12 @@ func fire(id: String, picks: Dictionary = {}, cause: String = "", depth: int = 0
 	if ev.get("pick_region", false):
 		var region: String = picks.get("region", "")
 		if region.is_empty():
-			var regions := MarketEvents.regions()
-			region = regions[rng.randi() % regions.size()]
+			var event_regions := MarketEvents.regions()
+			region = event_regions[rng.randi() % event_regions.size()]
 		region_factions = MarketEvents.factions_in(region)
 		title = title % region
 		picks["region"] = region
+		if regions != null: regions.on_event(id, region)
 	if ev.get("pick_maps", false):
 		var maps: Array = MarketEvents.MAP_REGIONS.keys()
 		var first: String = picks.get("map", maps[rng.randi() % maps.size()])
@@ -1229,7 +1390,8 @@ func fire(id: String, picks: Dictionary = {}, cause: String = "", depth: int = 0
 	if ev.get("pick_firm", false):
 		var firm := str(picks.get("firm", ""))
 		if firm.is_empty():
-			var pool: Array = ev.get("firms", FirmCatalog.ORDER)
+			var pool: Array = (ev.get("firms", firms.listed_ids()) as Array).filter(func(x): return firms.is_listed(str(x)))
+			if pool.is_empty(): pool = firms.listed_ids()
 			firm = str(pool[rng.randi() % pool.size()])
 			picks["firm"] = firm
 		title = title % FirmCatalog.name_of(firm)
@@ -1243,7 +1405,7 @@ func fire(id: String, picks: Dictionary = {}, cause: String = "", depth: int = 0
 	var until := t + int(float(ev.hours) * MarketEvents.HOUR)
 	var rumor := str(ev.kind) == "rumor"
 	var scale := RUMOR_FIRST if rumor else 1.0
-	for spec in ev.effects:
+	for spec in (ev.effects if market else []):
 		var sel := str(spec.sel)
 		if sel.contains("%s"): sel = sel % pick_cat
 		var markets := _resolve(sel, region_factions, picked)
@@ -1272,6 +1434,17 @@ func fire(id: String, picks: Dictionary = {}, cause: String = "", depth: int = 0
 		if spec.has("jump_range"): jump = sign * rng.randf_range(float(spec.jump_range[0]), float(spec.jump_range[1]))
 		# 龙门方面入市干预: back toward 1000 by this share of the gap (§1.4).
 		if spec.has("revert") and not markets.is_empty(): jump = pow(1.0 / maxf(index(markets[0]), 0.05), float(spec.revert)) - 1.0
+		# An intervention pulls back by its share, and a peg or cap set, broken
+		# or lifted moves the whole way (瑞郎 2015, 泰铢 1997), whatever FX_JUMP
+		# does to the news.
+		var regime_move: bool = spec.has("revert") or str(spec.get("peg", "")) == "break" or spec.has("cap")
+		if regime_move and not markets.is_empty() and books.has(markets[0]) and (books[markets[0]] as Book).fx:
+			jump /= FX_JUMP * (books[markets[0]] as Book).noise
+			# G5: a pegged currency barely moves day to day; its break is a step, not the rails (≤ REGIME_MAX).
+			jump = clampf(jump, -REGIME_MAX, REGIME_MAX)
+			# A peg broken or a ceiling lifted is a new level, not a shock that fades: the anchor moves with it.
+			if not spec.has("revert"): (books[markets[0]] as Book).lt *= 1.0 + jump
+		elif str(ev.kind) == "swan" and not markets.is_empty() and books.has(markets[0]) and (books[markets[0]] as Book).fx: jump *= FX_SWAN / FX_JUMP
 		if jump != 0.0:
 			item["jump"] = jump
 			_jump_item(item, jump * scale)
@@ -1287,7 +1460,7 @@ func fire(id: String, picks: Dictionary = {}, cause: String = "", depth: int = 0
 				for m in markets:
 					var b: Book = books.get(m)
 					if b == null: continue
-					if b.fx: b.lt *= float(spec.longterm)
+					if b.fx: b.lt *= 1.0 + (float(spec.longterm) - 1.0) * FX_JUMP * b.noise
 					elif lines.has(b.category): (lines[b.category] as Book).lt *= 1.0 + (float(spec.longterm) - 1.0) * influence.quote_share(self, str(m))
 		for m in markets:
 			var b: Book = books.get(m)
@@ -1302,6 +1475,7 @@ func fire(id: String, picks: Dictionary = {}, cause: String = "", depth: int = 0
 	effects.append(entry)
 	_mods_dirty = true
 	version += 1
+	hooks.on_fire(self, id, ev, picks)
 	# A rumor reaches the field only once it is confirmed (§2.2).
 	_add_field(ev, id, title, until, rumor, picks)
 	# Event-level extras.
@@ -1329,9 +1503,12 @@ func fire(id: String, picks: Dictionary = {}, cause: String = "", depth: int = 0
 		region_label = str(FirmCatalog.info(str(picks.get("firm", ""))).get("region", "")) if picks.has("firm") else str(FactionCatalog.info(str(picks.get("faction", ""))).get("region", ""))
 	var headline := {"t": t, "id": id, "kind": ev.kind, "title": title, "region": region_label, "cred": shown_cred,
 		"status": "待证实" if rumor else "", "unread": true, "markets": touched, "moves": moves, "cause": cause, "picks": picks}
-	news.append(headline)
-	if news.size() > NEWS_KEEP: news = news.slice(news.size() - NEWS_KEEP)
-	if on_news.is_valid(): on_news.call(headline, ev)
+	# §3.11: set off by the systems, it reaches the news only by its odds; the world reacts either way.
+	var shown := news_p < 0.0 or hooks.news_roll(self, "event:" + id, news_p, 1.0)
+	if shown:
+		news.append(headline)
+		if news.size() > NEWS_KEEP: news = news.slice(news.size() - NEWS_KEEP)
+		if on_news.is_valid(): on_news.call(headline, ev)
 	if actors_on:
 		actors.on_news(self, headline, ev)
 		plans.on_news(self, headline, ev)
@@ -1401,6 +1578,8 @@ func _follow(id: String, title: String, picks: Dictionary, phase: String, depth:
 		if rng.randf() >= float(link.p) * pow(CHAIN_DAMP, depth): continue
 		var at := t + int(rng.randf_range(float(link.h[0]), float(link.h[1])) * 3600.0)
 		var to := str(link.f)
+		# §3.10: not again so soon, nor twice on the way (the six two-way pairs).
+		if to in MarketEventHooks.NO_DRAW or hooks.fired_lately(to, t) or chain.any(func(c): return str(c.id) == to) or calendar.any(func(c): return str(c.id) == to and c.get("linked", false)): continue
 		var entry := {"at": at, "id": to, "cause": title, "picks": picks.duplicate(), "depth": depth + 1}
 		# A follow-up announcement is on the calendar; anything else comes unannounced.
 		if str(MarketEvents.EVENTS.get(to, {}).get("kind", "")) == "announce":
@@ -1428,7 +1607,7 @@ func _jump(market: String, fraction: float) -> void:
 		_jump(b.category, fraction * s)
 		_push_basis(b, fraction * (1.0 - s))
 		return
-	var x := log(maxf(0.05, 1.0 + fraction))
+	var x := log(maxf(0.05, 1.0 + fraction * (FX_JUMP * b.noise if b.fx else 1.0)))
 	b.pj += x
 	b.sh += x
 
@@ -1449,6 +1628,7 @@ func _verify(e: Dictionary) -> void:
 	for n in news:
 		if n.id == e.id and n.status == "待证实": headline = n
 	if r.truth:
+		hooks.on_fire(self, str(e.id), MarketEvents.EVENTS.get(str(e.id), {}), e.get("picks", {}), "true")
 		e.scale = 1.0
 		for item in e.items:
 			if item.has("jump"): _jump_item(item, float(item.jump) * (1.0 - RUMOR_FIRST))
@@ -1475,6 +1655,7 @@ func _verify(e: Dictionary) -> void:
 
 func _events(dt: int) -> void:
 	_expire_effects()
+	hooks.prune(t)
 	for e in effects:
 		if e.has("rumor") and not e.rumor.get("verified", false) and int(e.rumor.verify_at) <= t: _verify(e)
 	# §6.4 拍板 6: so many a real day, ÷ scale a Rhodes day.
@@ -1610,7 +1791,7 @@ func to_data() -> Dictionary:
 		"post_boost": post_boost, "penguin": penguin, "cfd_halt": cfd_halt, "seasonal_scanned": seasonal_scanned,
 		"barter_seed": barter_seed, "next_flash": _next_flash_id, "chain": chain, "boosts": boosts, "factors": factors,
 		"policy": policy, "pegs": pegs, "caps": caps, "ripples": ripples, "field": field, "consign": consign, "custody": custody,
-		"actors": actors.to_data(), "econ": econ.to_data(), "credit": credit.to_data(), "firms": firms.to_data(), "stocks": _stocks_data(), "world_day": _world_day}
+		"world_scale": WORLD_SCALE, "fx_flows": fxflows.to_data(), "trade": trade.to_data(), "hooks": hooks.to_data(), "households": households.to_data(), "ratings": ratings.to_data(), "clearing": clearing.to_data(), "money": money.to_data(), "actors": actors.to_data(), "econ": econ.to_data(), "credit": credit.to_data(), "firms": firms.to_data(), "regions": regions.to_data(), "stocks": _stocks_data(), "world_day": _world_day}
 
 func _stocks_data() -> Dictionary:
 	var out := {}
@@ -1618,6 +1799,7 @@ func _stocks_data() -> Dictionary:
 	return out
 
 func load_data(d: Dictionary) -> void:
+	_by_cat.clear()
 	t = int(d.get("t", 0))
 	rng.seed = int(d.get("seed", rng.seed))
 	rng.state = int(d.get("state", rng.state))
@@ -1686,26 +1868,42 @@ func load_data(d: Dictionary) -> void:
 	factors = d.get("factors", {})
 	# The world (§3.8): a save from before it starts one at its own time.
 	_world_day = int(d.get("world_day", -1))
-	if d.get("actors") is Dictionary and not (d.actors as Dictionary).is_empty():
+	# A world saved at another scale starts again at this one (the prices, the
+	# lines and Rhodes' own positions are kept; the factions, firms and regions
+	# begin anew, 用户 2026-11-26).
+	var same_scale := is_equal_approx(float(d.get("world_scale", 1.0)), WORLD_SCALE)
+	if same_scale and d.get("actors") is Dictionary and not (d.actors as Dictionary).is_empty():
 		econ.load_data(d.get("econ", {}))
 		if legacy_clock: econ.rescale_wave(t, BaseState.time_scale)
 		credit.load_data(d.get("credit", {}))
 		firms.load_data(d.get("firms", {}))
+		# A save from before the regions starts their ledgers now (MarketRegions.step).
+		regions.load_data(d.get("regions", {}) if d.get("regions") is Dictionary else {})
 		actors.load_data(d.actors)
 		stocks.clear()
 		var saved_stocks: Dictionary = d.get("stocks", {})
-		for id in FirmCatalog.ORDER:
+		for id in firms.listed_ids():
 			var sb := Book.new()
 			sb.setup_stock(id)
 			if saved_stocks.has(id): sb.load(saved_stocks[id])
 			stocks[id] = sb
 		if actors.factions.is_empty() or firms.firms.is_empty(): _start_world()
 	else: _start_world()
-	if d.get("influence") is Dictionary and not (d.influence as Dictionary).is_empty():
+	if same_scale and d.get("influence") is Dictionary and not (d.influence as Dictionary).is_empty():
 		influence.load_data(d.influence)
 		if influence.empty(): influence.recompute(self)
 	else: influence.start(self)
-	plans.load_data(d.get("plans", {}) if unified_save else {})
+	plans.load_data(d.get("plans", {}) if unified_save and same_scale else {})
+	if same_scale and d.get("fx_flows") is Dictionary and not (d.fx_flows as Dictionary).is_empty(): fxflows.load_data(d.fx_flows)
+	else: fxflows.start(self)
+	if same_scale and d.get("trade") is Dictionary and not (d.trade as Dictionary).is_empty(): trade.load_data(d.trade)
+	else: trade.start(self)
+	hooks.load_data(d.get("hooks", {}) if d.get("hooks") is Dictionary else {})
+	if same_scale and d.get("households") is Dictionary and not (d.households as Dictionary).is_empty(): households.load_data(d.households)
+	else: households.start()
+	ratings.load_data(d.get("ratings", {}) if d.get("ratings") is Dictionary else {})
+	clearing.load_data(d.get("clearing", {}) if d.get("clearing") is Dictionary else {})
+	money.load_data(d.get("money", {}) if d.get("money") is Dictionary else {})
 	if not unified_save: _migrate_unified()
 	_mods_dirty = true
 	for b in books.values():
@@ -1752,6 +1950,13 @@ func _migrate_unified() -> void:
 
 ## 统一行情 §4.3: a headline that is only news (an exposed plan, a production
 ## change, an ally's aid): shown and kept, no effect on any book.
+## 事件与模拟对接修订案 v0.2 §3.11: what the systems work out makes the news by
+## odds (`base` × `size`, one a day per `subject`); true if it was shown.
+func post_computed(subject: String, base: float, size: float, title: String, region: String = "", markets: Array = [], moves: Dictionary = {}) -> bool:
+	if not hooks.news_roll(self, subject, base, size): return false
+	post_news(title, region, markets, moves)
+	return true
+
 func post_news(title: String, region: String = "", markets: Array = [], moves: Dictionary = {}) -> void:
 	var headline := {"t": t, "id": "", "kind": "breaking", "title": title, "region": region, "cred": "", "status": "", "unread": true, "markets": markets, "moves": moves, "cause": "", "picks": {}}
 	news.append(headline)
@@ -1771,11 +1976,7 @@ func _news_due() -> void:
 		post_news(str(n.title), str(n.get("region", "")), n.get("markets", []), n.get("moves", {}))
 
 func save_file(path: String) -> void:
-	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
-	if file == null: return
-	file.store_var(to_data(), false)
-	file.close()
-	DirAccess.rename_absolute(path + ".tmp", path)
+	SaveSlots.write_var(path, to_data())
 
 func load_file(path: String) -> bool:
 	if not FileAccess.file_exists(path): return false

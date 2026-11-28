@@ -100,6 +100,10 @@ func _ready() -> void:
 	var system_layer := CanvasLayer.new()
 	system_layer.layer = 30
 	add_child(system_layer)
+	# The real game (用户 2026-11-25): saves wait for the autosave, and closing
+	# the window asks 保存/不保存 first (SystemScreens.ask_save).
+	GmSave.deferred = true
+	get_tree().auto_accept_quit = false
 	var screens := SystemScreens.new()
 	screens.game = game
 	system_layer.add_child(screens)

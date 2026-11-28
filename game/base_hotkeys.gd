@@ -46,6 +46,8 @@ static func refusal(game: GameManager, id: String) -> String:
 ## What a locked station waits for, each condition the code checks (empty when open).
 static func needs_of(game: GameManager, id: String) -> Array[String]:
 	var out: Array[String] = []
+	# 玩法选择策划案 v0.2: a finance save opens only the exchange.
+	if game.base.finance() and not game.finance_open(id): return ["仅开放交易所"]
 	match id:
 		"exchange":
 			if not game.exchange.unlocked(): out = _build_needs(game, "exchange", 1)

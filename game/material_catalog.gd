@@ -107,19 +107,19 @@ const MATERIALS := {
 	# trade goods, turned into packs when a save loads (§7.3).
 	"建材包": {"star": 3, "kind": "base", "source": "pack", "stack": 5, "size": Vector2i(2, 2), "value": 100, "text": "加工部封装的标准建材包，交易所按包报价。"},
 	"电子包": {"star": 3, "kind": "base", "source": "pack", "stack": 5, "size": Vector2i(2, 2), "value": 120, "text": "加工部封装的标准电子包，交易所按包报价。"},
-	"医疗包": {"star": 3, "kind": "base", "source": "pack", "stack": 5, "size": Vector2i(2, 2), "value": 100, "text": "加工部封装的标准医疗包，交易所按包报价。"},
-	"作物包": {"star": 3, "kind": "base", "source": "pack", "stack": 5, "size": Vector2i(2, 2), "value": 100, "text": "加工部封装的农业部作物，加了封条，拆不开。"},
+	"医疗包": {"star": 3, "kind": "base", "source": "pack", "stack": 5, "size": Vector2i(2, 2), "value": 110, "text": "加工部封装的标准医疗包，交易所按包报价。"},
+	"作物包": {"star": 3, "kind": "base", "source": "pack", "stack": 5, "size": Vector2i(2, 2), "value": 80, "text": "加工部封装的农业部作物，加了封条，拆不开。"},
 	# Gone (燃料储备修订案 v0.6 §3): kept so a save's packs load, then pour into the reserve.
 	"燃料包": {"star": 3, "kind": "base", "source": "pack", "stack": 5, "size": Vector2i(2, 2), "value": 100, "text": "加工部封装的标准燃料包，交易所按包报价。"},
 	# The exchange's fuel lot: 480 units (Fuel.BARREL_UNITS × 2/3). Never an item.
 	"燃料桶": {"star": 4, "kind": "base", "source": "pack", "stack": 999, "size": Vector2i(2, 3), "value": 320, "text": "交易所燃料盘的报价单位，一桶 480 单位燃料。"},
-	"寒地物资包": {"star": 3, "kind": "base", "source": "pack", "stack": 5, "size": Vector2i(2, 2), "value": 100, "text": "加工部封装的标准寒地物资包，交易所按包报价。"},
-	"源石包": {"star": 3, "kind": "base", "source": "pack", "stack": 5, "size": Vector2i(2, 2), "value": 120, "text": "加工部封装的标准源石包，交易所按包报价。"},
+	"寒地物资包": {"star": 3, "kind": "base", "source": "pack", "stack": 5, "size": Vector2i(2, 2), "value": 90, "text": "加工部封装的标准寒地物资包，交易所按包报价。"},
+	"源石包": {"star": 3, "kind": "base", "source": "pack", "stack": 5, "size": Vector2i(2, 2), "value": 130, "text": "加工部封装的标准源石包，交易所按包报价。"},
 	"养成材料包": {"star": 4, "kind": "base", "source": "pack", "stack": 5, "size": Vector2i(2, 2), "value": 300, "text": "加工部封装的标准养成材料包，交易所按包报价。"},
 	"违禁品包": {"star": 4, "kind": "base", "source": "pack", "stack": 5, "size": Vector2i(2, 2), "value": 200, "text": "来路不明的货封在一起，只有黑市收。拆不开。"},
 	"武器包": {"star": 4, "kind": "base", "source": "pack", "stack": 5, "size": Vector2i(2, 2), "value": 400, "text": "按价值封装的一箱武器，加了封条，拆不开。"},
-	"防具包": {"star": 4, "kind": "base", "source": "pack", "stack": 5, "size": Vector2i(2, 2), "value": 400, "text": "按价值封装的一箱防具，加了封条，拆不开。"},
-	"饰品包": {"star": 4, "kind": "base", "source": "pack", "stack": 5, "size": Vector2i(2, 2), "value": 400, "text": "按价值封装的一箱饰品，加了封条，拆不开。"},
+	"防具包": {"star": 4, "kind": "base", "source": "pack", "stack": 5, "size": Vector2i(2, 2), "value": 380, "text": "按价值封装的一箱防具，加了封条，拆不开。"},
+	"饰品包": {"star": 4, "kind": "base", "source": "pack", "stack": 5, "size": Vector2i(2, 2), "value": 420, "text": "按价值封装的一箱饰品，加了封条，拆不开。"},
 	# 萨米林地部族's goods (交易所事件表 §0.1: 萨米出口医药原材料).
 	"林地草药": {"star": 2, "kind": "base", "source": "sami", "stack": 20, "text": "萨米林地人采集晾干的草药，是医药原材料。"},
 	"鞣制兽皮": {"star": 3, "kind": "base", "source": "sami", "stack": 5, "size": Vector2i(2, 1), "text": "岩角兽的皮，鞣制后防寒耐磨。"},

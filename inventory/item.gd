@@ -307,6 +307,8 @@ static func from_data(data: Dictionary) -> Item:
 		item.item_name = item.material_id
 	item.max_stack = maxi(1, int(data.get("max_stack", 1)))
 	item.unit_value = int(data.get("unit_value", 0))
+	# A pack is worth its face as it is now (面值改开, 用户 2026-11-25).
+	if Packs.is_pack(item.material_id): item.unit_value = Packs.face(item.material_id)
 	item.potion_type = str(data.get("potion", ""))
 	# Flasks saved one per cell stack now (用户 2026-10-17).
 	if item.is_potion() and item.max_stack < BaseCatalog.POTION_STACK:

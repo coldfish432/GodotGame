@@ -134,6 +134,9 @@ func run() -> void:
 	if not seller.is_empty():
 		for i in range(8): shelve(MaterialCatalog.create(Economy.GOLD_ID, 10))
 		var ok := ex.buy_material(seller, Fuel.BARREL, 1)
+		# 企鹅物流 (交易包报价与实物合约谈判修订案 v0.2 §8.2): it lands, then pours in.
+		for sh in ex.shipments: sh.due = 0
+		ex._tick_shipments()
 		var barrel_items := game.stash.filter(func(it): return it.material_id == Fuel.BARREL).size()
 		check("a bought barrel goes into the reserve, nothing to the warehouse", ok and fin.fuel_reserve() == 480 and barrel_items == 0 and game.base.mail_count() == mail_before,
 			[ok, seller, fin.fuel_reserve(), game.base.shelf.size(), shelf_before, game.base.mail_count(), mail_before, ex.quote_buy(seller, Fuel.BARREL)])

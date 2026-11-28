@@ -20,10 +20,9 @@ const RANK_AT := [0, 150, 500, 1000, 2500, 5000]
 ## What each rank is called (用户 2026-11-02: 声望等级改为具体名称).
 const RANK_NAMES := ["冷漠", "中立", "友好", "尊敬", "崇敬", "崇拜"]
 ## 势力声望解锁策划案 v0.1 (用户 2026-11-02 拍板). §2.1: what each rank pays
-## and fetches; a shelf never sells below what the same faction pays for it × 1.01.
+## and fetches (用户 2026-11-25: no floor, buying low and selling high is allowed).
 const RANK_BUY := [1.05, 1.0, 0.97, 0.94, 0.91, 0.88]
 const RANK_SELL := [0.95, 1.0, 1.01, 1.02, 1.03, 1.05]
-const BUY_FLOOR := 1.01
 ## §2.2: a special one rank above its door −10%, two and more −20%.
 const SPECIAL_OFF := [1.0, 0.9, 0.8]
 const RELATION_MAX := 5000
@@ -72,8 +71,13 @@ const CUT_RATIO := 0.5
 const DEFAULT_RELATION := -40
 const DEFAULT_MIN_COOLDOWN := 6 * 3600
 const DELIVERY_RELATION := 10
+const DEAL_RELATION_MIN := 2
+const DEAL_RELATION_MAX := 20
 ## CFDs (§9).
 const CFD_FEE := 0.0005
+## A currency CFD: no fee, the cost is in its spread (half of it, each way).
+const FX_CFD_HALF := 0.00005
+const FX_CFD_HALF_MIN := 0.00002
 ## A day on goods and composites (≈7% a year, §9.4); rate books pay or charge
 ## the swap of their currency's policy rate instead.
 const CFD_OVERNIGHT := 0.0002
@@ -84,7 +88,6 @@ const ORDER_TERMS := {"session": -1, "1d": 1, "3d": 3, "7d": 7, "settle": 0}
 ## Loans (§10, 先照用).
 const LOAN_STEP := 56000
 const LOAN_CAP := 560000
-const LOAN_TIERS := [[28000, 0.01], [140000, 0.02], [280000, 0.03], [INF, 0.04]]
 const LOAN_OVERDUE := 1.5
 ## 企鹅物流 (§11).
 const SHIP_FEE := 0.10
@@ -304,8 +307,10 @@ func home_bars() -> int:
 	return n
 
 ## Funds free for margin: 龙门币 less what is owed (贷款不能当保证金).
+## 赤金 margin: the bars held, then what the free 龙门币 buys at the exchange's
+## rate (用户 2026-11-25: 用龙门币补).
 func free_for_margin(currency: String) -> float:
-	if currency == "gold": return balance("gold")
+	if currency == "gold": return balance("gold") + float(lmd_bars(game.gold - loan))
 	return float(game.gold - loan) / (1.0 if currency == "lmd" else maxf(Currencies.live_lmd_per_unit(currency), 1e-9))
 
 ## What paying `amount` of `currency` takes: whole bars for 赤金, else 龙门币.
@@ -329,6 +334,30 @@ func pay(currency: String, amount: float) -> bool:
 	if game.gold < whole: return false
 	game.gold -= whole
 	return true
+
+## Whole bars `lmd` 龙门币 buys at the exchange (its 换汇价差 included).
+func lmd_bars(lmd: int) -> int:
+	if lmd <= 0: return 0
+	return int(floor(float(lmd) / (Economy.fx * (1.0 + Economy.EXCHANGE_FX_SPREAD)) + 1e-9))
+
+## Margin and its fees: 赤金 from the bars held first, the rest bought with
+## 龙门币 at the exchange (convert_lmd); other currencies as pay().
+func pay_margin(currency: String, amount: float) -> bool:
+	if currency != "gold": return pay(currency, amount)
+	var whole := pay_whole("gold", amount)
+	if whole <= 0: return true
+	var short := maxi(0, whole - home_bars())
+	var lmd := convert_lmd(true, short) if short > 0 else 0
+	if lmd > game.gold - loan: return false
+	if not pay("gold", whole - short): return false
+	game.gold -= lmd
+	return true
+
+## The 龙门币 opening this margin would take (0 when the bars cover it).
+func margin_lmd(currency: String, amount: float) -> int:
+	if currency != "gold": return 0
+	var short := maxi(0, pay_whole("gold", amount) - home_bars())
+	return convert_lmd(true, short) if short > 0 else 0
 
 func credit(currency: String, amount: float) -> void:
 	if amount <= 0.0: return
@@ -362,7 +391,7 @@ static func format_field(currency: String, amount: float, buying: bool = false) 
 func account_value() -> float:
 	var total := float(game.gold) + home_bars() * Economy.fx - loan
 	for f in forwards: total += live_lmd(str(f.currency), float(f.margin) + forward_pnl(f))
-	for c in cfds: total += live_lmd(str(c.currency), float(c.margin) + cfd_pnl(c))
+	for c in cfds: total += live_lmd(str(c.currency), float(c.margin) + cfd_net(c))
 	return total
 
 ## 龙门币 at the live rate.
@@ -378,15 +407,19 @@ func margin_total() -> float:
 func floating() -> float:
 	var total := 0.0
 	for f in forwards: total += lmd_eq(f.currency, forward_pnl(f))
-	for c in cfds: total += lmd_eq(c.currency, cfd_pnl(c))
+	for c in cfds: total += lmd_eq(c.currency, cfd_net(c))
 	return total
 
 # --- Spot ---------------------------------------------------------------------------------
 
 func market_of(item: Item, faction: String) -> String:
 	var category := FactionCatalog.category_of(item)
-	if category.is_empty() or FactionCatalog.preference(faction, category) <= 0.0: return ""
-	return "%s:%s" % [faction, category]
+	if category.is_empty(): return ""
+	var m := "%s:%s" % [faction, category]
+	# 交易包报价与实物合约谈判修订案 v0.2 §8.1: a pack goes to any faction's book.
+	if Packs.is_pack(item.material_id): return m if market.books.has(m) else ""
+	if FactionCatalog.preference(faction, category) <= 0.0: return ""
+	return m
 
 ## Who would take this item, best first: [[faction, net in its currency, 龙门币 eq]].
 func offers_for(item: Item, remote: bool = true) -> Array:
@@ -415,7 +448,11 @@ func quote_sell(item: Item, faction: String, remote: bool = true, flash_mult: fl
 		out.why = "暂停收货"
 		return out
 	var category := FactionCatalog.category_of(item)
-	var value := float(Economy.price(item)) * FactionCatalog.preference(faction, category)
+	# 交易包报价与实物合约谈判修订案 v0.2 §3.1: at the terminal a pack is quoted
+	# on the same basis both ways, no preference; a post still pays by it.
+	var pack_remote := remote and Packs.is_pack(item.material_id)
+	var value := float(Economy.price(item)) * (1.0 if pack_remote else FactionCatalog.preference(faction, category))
+	if pack_remote: value *= contraband_mult(faction, category)
 	var slip := minf(SLIP_MAX, 0.5 * value / market.depth(m))
 	var gross := value * market.bid(m) * (1.0 - slip) * flash_mult * float(RANK_SELL[rank(faction)])
 	# 商会荣誉理事章: 龙门's posts pay more (势力声望解锁策划案 §三).
@@ -427,7 +464,39 @@ func quote_sell(item: Item, faction: String, remote: bool = true, flash_mult: fl
 	out.fee = fee
 	out.gross = from_lmd(out.currency, gross)
 	out.net = from_lmd(out.currency, gross * (1.0 - fee))
+	# §8.2: what leaves the terminal goes by 企鹅物流, its fare paid on loading.
+	out.fare = fare_of(gross * (1.0 - fee)) if remote else 0
+	if remote and game.gold < int(out.fare):
+		out.ok = false
+		out.why = "龙门币不足"
 	return out
+
+## 交易包报价与实物合约谈判修订案 v0.2 Q9 (保留风险): a 违禁品包 sold to a
+## faction that is not a black market fetches less, and may be seized on arrival.
+const CONTRA_MULT := 0.8
+const CONTRA_SEIZE := 0.05
+
+func contraband_mult(faction: String, category: String) -> float:
+	return CONTRA_MULT if category == "contraband" and not FactionCatalog.info(faction).get("black", false) else 1.0
+
+## 企鹅物流's fare on goods worth `lmd` 龙门币 (§8.2, 8.4): its rank lowers it;
+## 商务部 6 阶 carries for free.
+## A trade's fare is a freight rate, not the old 托运 service's 10%
+## (用户 2026-11-26: 运费改为0.5%吧): 0.5% of the goods' worth, flat.
+const FARE := 0.005
+const FARE_STEP := 0.0
+const FARE_MIN := 0.005
+
+func fare_of(lmd: float) -> int:
+	if game.base.researched("forward_dock"): return 0
+	var rate := maxf(FARE_MIN, FARE - FARE_STEP * rank("penguin")) * market.penguin_fee()
+	return ceili(maxf(0.0, lmd) * rate)
+
+## 用户 2026-11-26 (设为10分钟): a trade on the road 10 real minutes.
+const TRADE_SHIP_SECONDS := 600
+
+func _ship_due() -> int:
+	return BaseState.real_now() + TRADE_SHIP_SECONDS
 
 ## Sells `item` to `faction`. remote = at the terminal; false at a post or camp.
 func sell_item(item: Item, faction: String, remote: bool = true, flash: Dictionary = {}) -> bool:
@@ -437,8 +506,60 @@ func sell_item(item: Item, faction: String, remote: bool = true, flash: Dictiona
 	_settle_sale(item, faction, q, remote)
 	return true
 
+## `count` units out of `items` (the stacks she holds): whole stacks as they are,
+## the last one split (用户 2026-11-25: 现货改为可自填数字). {ok, why, net, currency}.
+func quote_sell_count(items: Array[Item], faction: String, count: int, remote: bool = true, flash_mult: float = 1.0) -> Dictionary:
+	var out := {"ok": false, "why": "", "currency": FactionCatalog.currency(faction), "net": 0.0}
+	var left := count
+	for item in items:
+		if left <= 0: break
+		var n := mini(left, item.quantity)
+		var q := quote_sell(item if n == item.quantity else MaterialCatalog.create(item.material_id, n), faction, remote, flash_mult)
+		if not q.ok:
+			out.why = q.why
+			return out
+		out.net = float(out.net) + float(q.net)
+		left -= n
+	if left > 0 or count <= 0:
+		out.why = "数量不足"
+		return out
+	out.ok = true
+	return out
+
+## Sells `count` units out of `items` to `faction`; how many were sold.
+func sell_count(items: Array[Item], faction: String, count: int, remote: bool = true, flash: Dictionary = {}) -> int:
+	var mult := float(flash.get("mult", 1.0))
+	if blocked() or not quote_sell_count(items, faction, count, remote, mult).ok: return 0
+	var sold := 0
+	for item in items:
+		if sold >= count: break
+		var n := mini(count - sold, item.quantity)
+		if n == item.quantity:
+			if not sell_item(item, faction, remote, flash): break
+		else:
+			var lot := MaterialCatalog.create(item.material_id, n)
+			var q := quote_sell(lot, faction, remote, mult)
+			if not q.ok: break
+			item.set_quantity(item.quantity - n)
+			_settle_sale(lot, faction, q, remote)
+		sold += n
+	return sold
+
 ## After a sale: the money, the book's pressure, relations and the log.
 func _settle_sale(item: Item, faction: String, q: Dictionary, remote: bool) -> void:
+	# 交易包报价与实物合约谈判修订案 v0.2 §8.2: from the terminal it goes by
+	# 企鹅物流: the fare now, the money, the relation and the log on arrival.
+	if remote:
+		var fare := int(q.get("fare", fare_of(lmd_eq(str(q.currency), float(q.net)))))
+		if fare > 0: pay("lmd", fare)
+		market.firms.freight_income(market, "penguin", fare)
+		var worth := float(Economy.price(item))
+		market.add_pressure(q.market, worth)
+		recent_sales[faction] = float(recent_sales.get(faction, 0.0)) + worth
+		shipments.append({"id": _id(), "faction": faction, "sale": true, "net": float(q.net), "currency": str(q.currency), "value": worth,
+			"category": FactionCatalog.category_of(item), "what": item.display_name() + item.stack_suffix(), "due": _ship_due()})
+		add_relation("penguin", 1)
+		return
 	# Face to face in the field she is paid in bars, into the pack.
 	var field: bool = not remote and q.currency == "gold" and not game.in_base
 	if field: game.give_gold_bars(field_bars(q.net))
@@ -501,15 +622,15 @@ func quote_buy(faction: String, material: String) -> Dictionary:
 	if not market.books.has(m):
 		# Shelves outside its buying categories still follow its composite.
 		m = ""
+	if not m.is_empty() and market.halted(m):
+		out.why = "暂停出货"
+		return out
 	var unit_lmd := float(MaterialCatalog.create(material, 1).unit_value * Economy.LMD_PER_VALUE)
 	var mult := market.ask(m) if not m.is_empty() else market.composite(faction) * 1.04
 	var base_price := unit_lmd * mult * special_mult(faction, material)
+	# 用户 2026-11-25: 都可以低买高卖 — the rank's discount has no floor at
+	# what the faction pays for the same pack any more.
 	var price := base_price * float(RANK_BUY[rank(faction)])
-	# The rank's discount stops at what this faction pays for the same unit × 1.01
-	# (§2.1); it never lifts a price above the one it had without the discount.
-	if not m.is_empty() and FactionCatalog.preference(faction, category) > 0.0:
-		var floor_price := unit_lmd * FactionCatalog.preference(faction, category) * market.bid(m) * float(RANK_SELL[rank(faction)]) * BUY_FLOOR
-		price = maxf(price, minf(base_price, floor_price))
 	out.ok = true
 	out.market = m
 	out.unit = from_lmd(out.currency, price)
@@ -528,16 +649,29 @@ func buy_material(faction: String, material: String, count: int, remote: bool = 
 	var cost := unit * count * (1.0 + fee)
 	# No buy quota (用户 2026-11-24: 取消额度): whatever she can pay for.
 	var eq := lmd_eq(q.currency, cost)
+	# §8.2: bought at the terminal, it comes by 企鹅物流 (the fare paid now).
+	var fare := fare_of(eq) if remote and Packs.is_pack(material) else 0
+	if fare > 0 and game.gold < fare + (ceili(cost) if q.currency == "lmd" else 0): return false
 	if not pay(q.currency, cost): return false
+	if fare > 0: pay("lmd", fare)
+	market.firms.freight_income(market, "penguin", fare)
 	if not str(q.market).is_empty():
 		var value := float(MaterialCatalog.create(material, 1).unit_value * Economy.LMD_PER_VALUE) * count
 		market.add_flow(str(q.market), value, "rhodes")
 		market.actors.rhodes_trade(market, faction, str(q.market), value)
-	_deliver_goods(material, count)
+	# Only packs travel by 企鹅物流; 势力特供 come straight in (sold at 可露希尔).
+	if remote and Packs.is_pack(material): _ship_in(faction, material, count)
+	else: _deliver_goods(material, count)
 	add_relation(faction, clampi(roundi(eq / 5000.0), 1, 10))
 	special_bought(material)
 	_log({"kind": "buy", "what": "%s ×%d" % [material, count], "faction": faction, "amount": cost, "currency": q.currency})
 	return true
+
+## Goods on their way to Rhodes by 企鹅物流 (§8.2): not in the warehouse, not
+## to be opened, sold or delivered until they arrive.
+func _ship_in(faction: String, material: String, count: int) -> void:
+	shipments.append({"id": _id(), "faction": faction, "buy": material, "count": count, "what": "%s ×%d" % [material, count], "due": _ship_due()})
+	add_relation("penguin", 1)
 
 ## 下城区耳目 is the rat king's: 龙门商会 hears of every one bought (§二).
 func special_bought(material: String) -> void:
@@ -575,6 +709,25 @@ func sell_to_flash(id: int, item: Item, at_post: bool = false) -> bool:
 	if not sell_item(item, faction, not at_post, offer): return false
 	offer.left = int(offer.left) - roundi(value)
 	return true
+
+## `count` units out of `items` into a 限时收购, within what it still takes (用户 2026-11-25).
+func sell_count_to_flash(id: int, items: Array[Item], count: int) -> int:
+	if blocked() or items.is_empty() or count <= 0: return 0
+	var offer := flash_offer(id)
+	if offer.is_empty() or offer.kind != "buy" or FactionCatalog.category_of(items[0]) != str(offer.category): return 0
+	var faction := str(offer.faction)
+	if cold(faction) or FactionCatalog.info(faction).get("field_only", false): return 0
+	var value := float(Economy.price(MaterialCatalog.create(items[0].material_id, 1))) * count
+	if value > float(offer.left): return 0
+	var sold := sell_count(items, faction, count, true, offer)
+	offer.left = int(offer.left) - roundi(float(Economy.price(MaterialCatalog.create(items[0].material_id, 1))) * sold)
+	return sold
+
+## How many units of `material` a 限时收购 still takes.
+func flash_room(id: int, material: String) -> int:
+	var offer := flash_offer(id)
+	if offer.is_empty(): return 0
+	return int(float(offer.left) / maxf(1.0, float(Economy.price(MaterialCatalog.create(material, 1)))))
 
 func buy_from_flash(id: int, count: int, at_post: bool = false) -> bool:
 	if blocked(): return false
@@ -709,8 +862,8 @@ func forward_materials(faction: String) -> Array[String]:
 ## she delivers what the faction buys, receives only what it sells (§3.3).
 static func forward_side_refusal(faction: String, pack: String, deliver: bool) -> String:
 	if not Packs.is_pack(pack): return "只做交易包"
-	if deliver: return "" if FactionCatalog.preference(faction, Packs.category_of(pack)) > 0.0 else "不收这类货"
-	return "" if FactionCatalog.packs_sold(faction).has(pack) else "只能交货"
+	# 交易包报价与实物合约谈判修订案 v0.2 §8.1: every faction, both ways.
+	return "" if FactionCatalog.packs_sold(faction).has(pack) else "不签合约"
 
 ## Unit spot of a material at a faction: what it pays (deliver) or asks (receive).
 func material_spot(faction: String, material: String, deliver: bool) -> float:
@@ -719,7 +872,8 @@ func material_spot(faction: String, material: String, deliver: bool) -> float:
 	var category := FactionCatalog.material_category(material)
 	var m := "%s:%s" % [faction, category]
 	if not market.books.has(m): return from_lmd(currency, unit_lmd * market.composite(faction))
-	if deliver: return from_lmd(currency, unit_lmd * FactionCatalog.preference(faction, category) * market.bid(m))
+	# §3.1: the same basis both ways, no preference (a 违禁品包 less at a lawful faction).
+	if deliver: return from_lmd(currency, unit_lmd * contraband_mult(faction, category) * market.bid(m))
 	return from_lmd(currency, unit_lmd * market.ask(m))
 
 ## The contract price for a term: below spot to deliver, above it to receive.
@@ -731,7 +885,7 @@ func forward_price(faction: String, material: String, term: int, deliver: bool) 
 
 static func leverage_kind(underlying: String) -> String:
 	if Currencies.is_money(underlying): return "fx"
-	if underlying.begins_with("comp:"): return "index"
+	if underlying.begins_with("comp:") or underlying.begins_with("reg:"): return "index"
 	return "goods"
 
 static func leverage_steps(underlying: String) -> Array:
@@ -756,26 +910,101 @@ func forward_refusal(faction: String, lev: int) -> String:
 	if cold(faction): return "需要关系 %s" % rank_name(1)
 	var need := rank_for("goods", lev)
 	if need < 0: return "杠杆不可用"
-	if rank(faction) < need: return "需要关系 %s" % rank_name(need)
+	# Q5: no rank for leverage any more; the faction's 倾向 weighs it (§4.3).
 	if forwards.filter(func(f): return f.faction == faction).size() >= FORWARD_SLOTS + rank(faction): return "合约已满"
 	return ""
 
 ## Opens a forward: `deliver` (交货合约) or receive (收货合约).
-func open_forward(faction: String, material: String, count: int, term: int, deliver: bool, lev: int) -> bool:
+func open_forward(faction: String, material: String, count: int, term: int, deliver: bool, lev: int, price := -1.0) -> bool:
 	if blocked(): return false
 	if count <= 0 or term < 0 or term >= TERMS.size() or rank_for("goods", lev) < 0: return false
 	if not forward_refusal(faction, lev).is_empty() or not forward_side_refusal(faction, material, deliver).is_empty(): return false
 	var currency := FactionCatalog.currency(faction)
-	var k := forward_price(faction, material, term, deliver)
+	var fair := forward_price(faction, material, term, deliver)
+	var k := fair if price <= 0.0 else clampf(price, fair * (1.0 - PRICE_RANGE), fair * (1.0 + PRICE_RANGE))
+	# §4.2: only when the faction's 倾向 is above 0.
+	if int(forward_terms(faction, material, count, term, deliver, lev, k).total) <= 0: return false
 	var notional := k * count
 	var margin := notional / lev
 	var fee := notional * FORWARD_FEE
 	if free_for_margin(currency) < margin + fee: return false
-	if not pay(currency, margin + fee): return false
+	if not pay_margin(currency, margin + fee): return false
 	forwards.append({"id": _id(), "dir": "deliver" if deliver else "receive", "faction": faction, "material": material, "count": count,
 		"k": k, "margin": margin, "opening": margin, "lev": lev, "cap": leverage_cap("goods"), "currency": currency, "expires": market.t + TERMS[term] * BaseState.time_scale, "opened": market.t, "warned": false, "auto": 0.0})
 	_log({"kind": "forward", "what": "%s %s ×%d" % ["交货" if deliver else "收货", material, count], "faction": faction, "amount": margin, "currency": currency})
 	return true
+
+# --- 谈判 (交易包报价与实物合约谈判修订案 v0.2 §4, after 十字军之王3 / 战锤3) ---
+
+## The faction's 倾向 is these added up; a contract is signed only above 0.
+const NEGOTIATE_BASE := 10
+const ATTITUDE_SCORE := [-30, -10, 0, 10, 20, 30]
+const TERM_SCORE := [0, -2, -5, -10]
+const LEV_SCORE := {1: 5, 3: 0, 5: -3, 10: -8, 15: -12, 20: -16}
+const PRICE_SCORE := 400.0
+const PRICE_RANGE := 0.2
+const CREDIT_DONE := 2
+const CREDIT_DONE_MAX := 20
+const CREDIT_DEFAULT := 15
+const CREDIT_DAYS := 7.0
+## faction -> {"done": count, "defaults": [times]}: its record with Rhodes.
+var contract_record := {}
+
+func _record(faction: String, done: bool) -> void:
+	var r: Dictionary = contract_record.get(faction, {"done": 0, "defaults": []})
+	if done: r.done = int(r.get("done", 0)) + 1
+	else: (r.defaults as Array).append(market.t)
+	contract_record[faction] = r
+
+## 信誉: +2 a contract done (at most +20), −15 a default fading over 7 days.
+func credit_score(faction: String) -> int:
+	var r: Dictionary = contract_record.get(faction, {})
+	var score := float(mini(CREDIT_DONE_MAX, int(r.get("done", 0)) * CREDIT_DONE))
+	for at in r.get("defaults", []):
+		var days := float(market.t - int(at)) / (86400.0 * BaseState.time_scale)
+		score -= CREDIT_DEFAULT * clampf(1.0 - days / CREDIT_DAYS, 0.0, 1.0)
+	return roundi(score)
+
+## The terms on the table: the faction's fair price, each 倾向 factor
+## [name, value], their sum, and 企鹅物流's fare on them.
+func forward_terms(faction: String, material: String, count: int, term: int, deliver: bool, lev: int, k: float) -> Dictionary:
+	var fair := forward_price(faction, material, term, deliver)
+	var currency := FactionCatalog.currency(faction)
+	var category := Packs.category_of(material)
+	var book := "%s:%s" % [faction, category]
+	var factors: Array = [["合作意向", NEGOTIATE_BASE]]
+	var gap := ((fair - k) if deliver else (k - fair)) / maxf(fair, 1e-6)
+	factors.append(["价格", roundi(gap * PRICE_SCORE)])
+	factors.append(["态度", int(ATTITUDE_SCORE[clampi(rank(faction), 0, ATTITUDE_SCORE.size() - 1)])])
+	var pref := FactionCatalog.preference(faction, category)
+	factors.append(["需求", clampi(roundi((pref - 1.0) * 50.0 * (1.0 if deliver else -1.0)), -20, 20)])
+	var notional := lmd_eq(currency, k * count)
+	factors.append(["规模", -clampi(roundi(notional / maxf(market.depth(book), 1.0) * 10.0), 0, 25)])
+	factors.append(["期限", int(TERM_SCORE[clampi(term, 0, TERM_SCORE.size() - 1)])])
+	factors.append(["信誉", credit_score(faction)])
+	factors.append(["保证金", int(LEV_SCORE.get(lev, -20))])
+	var rival_trade := 0.0
+	for rival in FactionCatalog.RIVALS.get(faction, []): rival_trade += float(recent_sales.get(rival, 0.0))
+	factors.append(["敌对", -clampi(roundi(rival_trade / 50000.0), 0, 15)])
+	var mult := float(market.mods(book).get("mult", 1.0))
+	factors.append(["时事", clampi(roundi((mult - 1.0) * 100.0 * (1.0 if deliver else -1.0)), -15, 15)])
+	var total := 0
+	for f in factors: total += int(f[1])
+	return {"fair": fair, "factors": factors, "total": total, "fare": fare_of(notional), "price": k}
+
+## 让对方开价: the price the faction just takes (倾向 +1), within ±20% of fair.
+func asking_price(faction: String, material: String, count: int, term: int, deliver: bool, lev: int) -> float:
+	var fair := forward_price(faction, material, term, deliver)
+	var t := forward_terms(faction, material, count, term, deliver, lev, fair)
+	var rest := int(t.total)
+	var gap := (1.0 - rest) / PRICE_SCORE
+	gap = clampf(gap, -PRICE_RANGE, PRICE_RANGE)
+	var k := fair * (1.0 - gap) if deliver else fair * (1.0 + gap)
+	# The rounding of the price score: step until it is just positive.
+	for i in range(20):
+		if int(forward_terms(faction, material, count, term, deliver, lev, k).total) > 0: break
+		k *= 0.999 if deliver else 1.001
+	return k
 
 func forward_pnl(f: Dictionary) -> float:
 	var spot := material_spot(str(f.faction), str(f.material), f.dir == "deliver")
@@ -797,20 +1026,8 @@ func position_notional(position: Dictionary) -> float:
 ## (`warehouse_only` when it settles by itself while she is out in the field).
 func deliver_forward(id: int, warehouse_only: bool = false) -> bool:
 	if blocked(): return false
-	for f in forwards:
-		if int(f.id) != id or f.dir != "deliver": continue
-		if Packs.is_barrel(str(f.material)):
-			if not _take_barrels(int(f.count)): return false
-		elif warehouse_only:
-			if not _consume_stash(str(f.material), int(f.count)): return false
-		elif not game.consume_materials({str(f.material): int(f.count)}): return false
-		forwards.erase(f)
-		credit(str(f.currency), float(f.k) * int(f.count) + float(f.margin))
-		add_relation(str(f.faction), DELIVERY_RELATION)
-		_log({"kind": "delivered", "what": "%s ×%d" % [f.material, f.count], "faction": f.faction, "amount": float(f.k) * int(f.count), "currency": f.currency})
-		_say("交割完成：%s ×%d → %s" % [f.material, int(f.count), FactionCatalog.name_of(str(f.faction))], "delivery")
-		return true
-	return false
+	# 交易包报价与实物合约谈判修订案 v0.2 §8.2: every delivery goes by 企鹅物流.
+	return ship_forward(id)
 
 ## Pays the rest of a 收货合约 now and takes the goods.
 func take_forward(id: int) -> bool:
@@ -820,12 +1037,74 @@ func take_forward(id: int) -> bool:
 		var rest := float(f.k) * int(f.count) - float(f.margin)
 		if not pay(str(f.currency), rest): return false
 		forwards.erase(f)
-		_deliver_goods(str(f.material), int(f.count))
-		add_relation(str(f.faction), DELIVERY_RELATION)
+		var fare := fare_of(lmd_eq(str(f.currency), float(f.k) * int(f.count)))
+		if fare > 0 and pay("lmd", fare): market.firms.freight_income(market, "penguin", fare)
+		_ship_in(str(f.faction), str(f.material), int(f.count))
+		add_relation(str(f.faction), deal_relation(f))
+		_record(str(f.faction), true)
 		_log({"kind": "delivered", "what": "%s ×%d" % [f.material, f.count], "faction": f.faction, "amount": rest, "currency": f.currency})
 		_say("收货完成：%s ×%d 已入库" % [f.material, int(f.count)], "delivery")
 		return true
 	return false
+
+## 玩法选择策划案 v0.2 Q7: a settled forward lifts the relation by its size,
+## +1 a 5,000 龙门币 (as 企鹅物流 and spot sales do), +2 to +20.
+static func deal_relation(f: Dictionary) -> int:
+	return clampi(roundi(lmd_eq(str(f.currency), float(f.k) * int(f.count)) / 5000.0), DEAL_RELATION_MIN, DEAL_RELATION_MAX)
+
+## 企鹅物流交货 (玩法选择策划案 v0.2 §3.4, Q8–Q10): the goods leave the
+## warehouse now (the bags too, at the base), the fare is paid, and the
+## delivery is locked in: nothing can call or default it on the road, and on
+## arrival it settles at the contract's price. Nothing is lost on the way.
+func ship_forward_refusal(id: int) -> String:
+	if blocked(): return "交易暂停"
+	for f in forwards:
+		if int(f.id) != id or f.dir != "deliver": continue
+		if f.has("shipping"): return "运输中"
+		if not _have_goods(str(f.material), int(f.count)): return "货不够"
+		if game.gold < forward_ship_fee(f): return "龙门币不足"
+		return ""
+	return "无效"
+
+func forward_ship_fee(f: Dictionary) -> int:
+	return fare_of(lmd_eq(str(f.currency), float(f.k) * int(f.count)))
+
+func ship_forward(id: int) -> bool:
+	if not ship_forward_refusal(id).is_empty(): return false
+	for f in forwards:
+		if int(f.id) != id: continue
+		var taken := game.consume_materials({str(f.material): int(f.count)}) if game.in_base and not Packs.is_barrel(str(f.material)) else _consume_stash(str(f.material), int(f.count))
+		if not taken: return false
+		var fee := forward_ship_fee(f)
+		if not pay("lmd", fee): return false
+		market.firms.freight_income(market, "penguin", fee)
+		var due := _ship_due()
+		f.shipping = due
+		shipments.append({"id": _id(), "faction": f.faction, "forward": int(f.id), "due": due, "what": "%s ×%d" % [f.material, int(f.count)]})
+		add_relation("penguin", 2)
+		_say("企鹅物流已装车：%s ×%d → %s" % [f.material, int(f.count), FactionCatalog.name_of(str(f.faction))], "delivery")
+		return true
+	return false
+
+func _have_goods(material: String, count: int) -> bool:
+	if Packs.is_barrel(material): return barrels_held() >= count
+	if game.in_base: return game.material_count(material) >= count
+	var have := 0
+	for item in game.stash:
+		if item.material_id == material: have += item.quantity
+	return have >= count
+
+## A shipped forward arrives: settled at its price, the margin back.
+func _arrive_forward(s: Dictionary) -> void:
+	for f in forwards:
+		if int(f.id) != int(s.forward): continue
+		forwards.erase(f)
+		credit(str(f.currency), float(f.k) * int(f.count) + float(f.margin))
+		add_relation(str(f.faction), deal_relation(f))
+		_record(str(f.faction), true)
+		_log({"kind": "delivered", "what": "%s ×%d" % [f.material, f.count], "faction": f.faction, "amount": float(f.k) * int(f.count), "currency": f.currency})
+		_say("企鹅物流交货完成：%s ×%d → %s" % [f.material, int(f.count), FactionCatalog.name_of(str(f.faction))], "delivery")
+		return
 
 func _consume_stash(material: String, count: int) -> bool:
 	if Packs.is_barrel(material): return _take_barrels(count)
@@ -843,12 +1122,20 @@ func _consume_stash(material: String, count: int) -> bool:
 		else: game.base.take_from_shelf(item)
 	return true
 
+## The least margin that brings `p` back to 100% maintenance (0 when it is there).
+func min_top_up(p: Dictionary, pnl: float = NAN) -> float:
+	if is_nan(pnl): pnl = cfd_pnl(p) if cfds.has(p) else forward_pnl(p)
+	var need := position_notional(p) / float(p.cap) if p.has("cap") else float(p.margin)
+	var short := need * CALL_RATIO - (float(p.margin) + pnl)
+	# A hair over, so rounding does not leave it at 99.99%.
+	return short * 1.0001 + 0.01 if short > 0.0 else 0.0
+
 func add_margin(id: int, amount: float) -> bool:
 	if blocked(): return false
 	for list in [forwards, cfds]:
 		for p in list:
 			if int(p.id) != id: continue
-			if free_for_margin(str(p.currency)) < amount or not pay(str(p.currency), amount): return false
+			if free_for_margin(str(p.currency)) < amount or not pay_margin(str(p.currency), amount): return false
 			p.margin = float(p.margin) + amount
 			p.warned = false
 			return true
@@ -865,6 +1152,7 @@ func set_auto_margin(id: int, ratio: float) -> void:
 func _default(f: Dictionary) -> void:
 	forwards.erase(f)
 	var faction := str(f.faction)
+	_record(faction, false)
 	add_relation(faction, DEFAULT_RELATION)
 	forward_cooldown[faction] = maxi(MarketState.next_day_start(market.t), market.t + DEFAULT_MIN_COOLDOWN)
 	_log({"kind": "default", "what": "%s ×%d" % [f.material, f.count], "faction": faction, "amount": f.margin, "currency": f.currency})
@@ -872,6 +1160,8 @@ func _default(f: Dictionary) -> void:
 
 func _tick_forwards() -> void:
 	for f in forwards.duplicate():
+		# On the road with 企鹅物流: locked in, nothing to watch (Q10).
+		if f.has("shipping"): continue
 		var pnl := forward_pnl(f)
 		_watch_margin(f, pnl, "合约")
 		if not forwards.has(f): continue
@@ -892,8 +1182,9 @@ func _watch_margin(p: Dictionary, pnl: float, what: String) -> void:
 		return
 	var ratio := margin_ratio(p, pnl)
 	if float(p.get("auto", 0.0)) > 0.0 and ratio < CALL_RATIO:
-		var need := float(p.get("opening", p.margin)) - (float(p.margin) + pnl)
-		if need > 0.0 and free_for_margin(str(p.currency)) >= need and pay(str(p.currency), need):
+		# 用户 2026-11-26 (自动追加是追加最小需追加数): just back to 100%.
+		var need := min_top_up(p, pnl)
+		if need > 0.0 and free_for_margin(str(p.currency)) >= need and pay_margin(str(p.currency), need):
 			p.margin = float(p.margin) + need
 			ratio = margin_ratio(p, pnl)
 	var call_due := int(p.get("call_until", 0)) > 0 and market.t >= int(p.call_until)
@@ -913,7 +1204,7 @@ func _watch_margin(p: Dictionary, pnl: float, what: String) -> void:
 func _force_close(p: Dictionary, pnl: float, what: String) -> void:
 	var back := maxf(0.0, float(p.margin) + pnl)
 	if cfds.has(p):
-		back = maxf(0.0, back - float(p.notional) * CFD_FEE)
+		back = maxf(0.0, back - float(p.notional) * cfd_fee(str(p.underlying)))
 		cfds.erase(p)
 	if forwards.has(p): forwards.erase(p)
 	credit(str(p.currency), back)
@@ -924,7 +1215,7 @@ func _watch_old_margin(p: Dictionary, pnl: float, what: String) -> void:
 	var ratio := margin_ratio(p, pnl)
 	if float(p.get("auto", 0.0)) > 0.0 and ratio < float(p.auto):
 		var need := float(p.get("opening", p.margin)) - (float(p.margin) + pnl)
-		if need > 0.0 and free_for_margin(str(p.currency)) >= need and pay(str(p.currency), need):
+		if need > 0.0 and free_for_margin(str(p.currency)) >= need and pay_margin(str(p.currency), need):
 			p.margin = float(p.margin) + need
 			ratio = margin_ratio(p, pnl)
 	if ratio <= 0.0:
@@ -947,10 +1238,12 @@ func cfd_underlyings() -> Array[String]:
 	for id in FactionCatalog.trading():
 		if FactionCatalog.info(id).get("field_only", false): continue
 		out.append("comp:" + id)
+	# v0.2 §5.5: the regional indices.
+	for r in RegionCatalog.ORDER: out.append(MarketRegions.index_id(r))
 	# 统一行情: one underlying a pack, its line.
 	for cat in market.lines: out.append(str(cat))
 	# 运营策划案 §4.1: shares too.
-	for id in FirmCatalog.ORDER: out.append("stock:" + id)
+	for id in market.firms.listed_ids(): out.append("stock:" + id)
 	return out
 
 static func cfd_issuer(underlying: String) -> String:
@@ -971,22 +1264,51 @@ static func cfd_currency(underlying: String) -> String:
 static func cfd_name(underlying: String) -> String:
 	if underlying.begins_with("stock:"): return "%s股份" % FirmCatalog.name_of(underlying.substr(6))
 	if underlying.begins_with("comp:"): return "%s综合指数" % FactionCatalog.name_of(underlying.substr(5))
+	if underlying.begins_with("reg:"): return "%s指数" % RegionCatalog.index_name(underlying.substr(4))
 	return FactionCatalog.market_name(underlying)
 
 func cfd_price(underlying: String) -> float:
 	if underlying.begins_with("stock:"): return market.stock_price(underlying.substr(6))
-	if underlying.begins_with("comp:"): return market.composite(underlying.substr(5)) * 100.0
+	if underlying.begins_with("comp:"): return market.index(underlying) * 100.0
 	return market.price(underlying)
 
 func _cfd_half_spread(underlying: String) -> float:
 	# CFDs trade on the book's level, not its goods: a thin slice of its spread.
-	if Currencies.is_money(underlying) or underlying.begins_with("comp:"): return 0.001
+	# 用户 2026-11-26 (两处都改): a currency at a real FX broker's spread, about
+	# half a pip on a major, wider for the volatile ones (FX_CFD_HALF × vol / 8%).
+	if Currencies.is_money(underlying):
+		var cur := Currencies.cross_cur(underlying) if Currencies.is_cross(underlying) else Currencies.of_book(underlying)
+		var vol := float(Currencies.info(cur).get("vol", MarketState.FX_REF_VOL))
+		return maxf(FX_CFD_HALF_MIN, FX_CFD_HALF * vol / MarketState.FX_REF_VOL)
+	if underlying.begins_with("comp:") or underlying.begins_with("reg:"): return 0.001
 	if underlying.begins_with("stock:"): return 0.002
 	return 0.001 + market.spread(underlying) * 0.05
 
-func cfd_pnl(c: Dictionary) -> float:
-	var exit := cfd_price(str(c.underlying)) * (1.0 - float(c.dir) * _cfd_half_spread(str(c.underlying)))
-	return float(c.dir) * (exit / float(c.entry) - 1.0) * float(c.notional)
+## 用户 2026-11-25 (×888 几乎立刻强平): a position opened since is marked at the
+## mid ("mid": its entry has no spread in it); the spread both ways is paid only
+## when it is closed (`closing`). Before, the round trip was counted from the
+## first second, more than a 888× margin holds.
+func cfd_pnl(c: Dictionary, closing := false) -> float:
+	var u := str(c.underlying)
+	var dir := float(c.dir)
+	if not c.get("mid", false):
+		var old_exit := cfd_price(u) * (1.0 - dir * _cfd_half_spread(u))
+		return dir * (old_exit / float(c.entry) - 1.0) * float(c.notional)
+	var exit := cfd_price(u)
+	var entry := float(c.entry)
+	if closing:
+		exit *= 1.0 - dir * _cfd_half_spread(u)
+		entry *= 1.0 + dir * float(c.get("hs", 0.0))
+	return dir * (exit / entry - 1.0) * float(c.notional)
+
+## 用户 2026-11-26 (浮动盈亏按平仓可得): what closing now would add to or take from
+## the margin: both spreads and the fee, never more than the margin lost.
+func cfd_net(c: Dictionary) -> float:
+	return maxf(-float(c.margin), cfd_pnl(c, true) - float(c.notional) * cfd_fee(str(c.underlying)))
+
+## What closing now costs over the mid: both spreads and the fee (用户 2026-11-26: 持仓界面显示手续费).
+func cfd_close_cost(c: Dictionary) -> float:
+	return maxf(0.0, cfd_pnl(c) - (cfd_pnl(c, true) - float(c.notional) * cfd_fee(str(c.underlying))))
 
 func cfd_notional_used(issuer: String) -> float:
 	var total := 0.0
@@ -1005,7 +1327,7 @@ func cfd_refusal(underlying: String, lev: int, margin: float) -> String:
 	if market.cfd_halted(issuer): return "暂停开新仓"
 	if lev < 1 or lev > CFD_LEVERAGE_MAX: return "杠杆不可用"
 	var currency := cfd_currency(underlying)
-	if free_for_margin(currency) < margin * (1.0 + cfd_fee() * lev): return "保证金不足"
+	if free_for_margin(currency) < margin * (1.0 + cfd_fee(underlying) * lev): return "保证金不足"
 	return ""
 
 func open_cfd(underlying: String, dir: int, lev: int, margin: float) -> bool:
@@ -1014,10 +1336,10 @@ func open_cfd(underlying: String, dir: int, lev: int, margin: float) -> bool:
 	if not cfd_refusal(underlying, lev, margin).is_empty(): return false
 	var currency := cfd_currency(underlying)
 	var notional := margin * lev
-	if not pay(currency, margin + notional * cfd_fee()): return false
-	var entry := cfd_price(underlying) * (1.0 + dir * _cfd_half_spread(underlying))
+	if not pay_margin(currency, margin + notional * cfd_fee(underlying)): return false
+	var entry := cfd_price(underlying)
 	cfds.append({"id": _id(), "underlying": underlying, "issuer": cfd_issuer(underlying), "dir": dir, "lev": lev, "margin": margin,
-		"opening": margin, "notional": notional, "cap": cfd_cap(underlying, lev), "entry": entry, "currency": currency, "opened": market.t, "tp": 0.0, "sl": 0.0, "warned": false, "auto": 0.0})
+		"opening": margin, "notional": notional, "cap": cfd_cap(underlying, lev), "entry": entry, "mid": true, "hs": _cfd_half_spread(underlying), "currency": currency, "opened": market.t, "tp": 0.0, "sl": 0.0, "warned": false, "auto": 0.0})
 	_log({"kind": "cfd", "what": "%s %s %d×" % [cfd_name(underlying), "做多" if dir > 0 else "做空", lev], "faction": cfd_issuer(underlying), "amount": margin, "currency": currency})
 	return true
 
@@ -1035,8 +1357,8 @@ func close_cfd(id: int, reason: String = "") -> bool:
 	for c in cfds:
 		if int(c.id) != id: continue
 		cfds.erase(c)
-		var pnl := cfd_pnl(c)
-		var fee := float(c.notional) * CFD_FEE
+		var pnl := cfd_pnl(c, true)
+		var fee := float(c.notional) * cfd_fee(str(c.underlying))
 		var currency := str(c.currency)
 		var profit := pnl - fee
 		var paid := float(c.margin) + minf(profit, 0.0)
@@ -1139,7 +1461,9 @@ func loan_rate_now(debt: int) -> float:
 	return fin.loan_rate(debt)
 
 ## 骑士竞技场赞助证 halves what opening a 差价合约 costs (势力声望解锁策划案 §三).
-func cfd_fee() -> float:
+## The fee each way on a CFD's notional: none on a currency (its spread is the cost).
+func cfd_fee(underlying: String = "") -> float:
+	if Currencies.is_money(underlying): return 0.0
 	return CFD_FEE * (FactionRewards.ARENA_CFD if FactionRewards.badge_on(game, "kazimierz") else 1.0)
 
 func loan_locked() -> bool:
@@ -1150,11 +1474,6 @@ func borrow(amount: int) -> bool:
 
 func repay(amount: int) -> bool:
 	return fin.repay(amount)
-
-static func loan_rate(debt: int) -> float:
-	for tier in LOAN_TIERS:
-		if debt <= float(tier[0]): return float(tier[1])
-	return 0.04
 
 ## Settlement: interest once, quotas back, an overdue loan takes the reward first,
 ## "settle"-term orders cancelled.
@@ -1215,11 +1534,12 @@ func ship_fee(item: Item) -> int:
 	return ceili(Economy.price(item) * rate)
 
 func ship(item: Item, faction: String) -> bool:
-	market.firms.freight += ship_fee(item)
 	if blocked(): return false
 	if not Packs.is_pack(item.material_id) or market_of(item, faction).is_empty() or FactionCatalog.info(faction).get("transport", false): return false
 	var fee := ship_fee(item)
 	if not pay("lmd", fee): return false
+	# Booked once paid (it used to count before the checks).
+	market.firms.freight_income(market, "penguin", fee)
 	# Real time (时间缩放策划案 v0.2 §4.1, 拍板 5).
 	var due := BaseState.real_now() + game.rng_base.randi_range(SHIP_HOURS.x, SHIP_HOURS.y)
 	shipments.append({"id": _id(), "faction": faction, "item": _escrow(item), "due": due})
@@ -1230,6 +1550,16 @@ func _tick_shipments() -> void:
 	for s in shipments.duplicate():
 		if BaseState.real_now() < int(s.due): continue
 		shipments.erase(s)
+		if s.has("forward"):
+			_arrive_forward(s)
+			continue
+		if s.has("sale"):
+			_arrive_sale(s)
+			continue
+		if s.has("buy"):
+			_deliver_goods(str(s.buy), int(s.count))
+			_say("企鹅物流送达：%s 已入库" % str(s.what), "arrival")
+			continue
 		var item := Item.from_data(s.item)
 		var faction := str(s.faction)
 		var q := quote_sell(item, faction, false)
@@ -1237,15 +1567,31 @@ func _tick_shipments() -> void:
 			_return_item(s.item)
 			_say("企鹅物流：%s暂停收货，货物退回" % FactionCatalog.name_of(faction), "arrival")
 			continue
+		# 交易包报价与实物合约谈判修订案 v0.2 Q10 (不要货物损失): nothing is lost on the road.
 		var net := float(q.net)
-		var risk := maxf(0.0, SHIP_RISK - 0.01 * rank("penguin") + market.penguin_risk())
-		var lost := game.rng_base.randf() < risk
-		if lost: net *= 1.0 - game.rng_base.randf_range(0.2, 0.5)
+		var lost := false
 		credit(str(q.currency), net)
 		market.add_pressure(str(q.market), float(Economy.price(item)))
 		add_relation(faction, clampi(roundi(float(Economy.price(item)) / 5000.0), 1, 10))
 		_log({"kind": "arrived", "what": item.display_name(), "faction": faction, "amount": net, "currency": q.currency})
 		_say("企鹅物流送达：%s → %s，%s%s" % [item.display_name(), FactionCatalog.name_of(faction), format_money(str(q.currency), net), "（途中遇险，部分损失）" if lost else ""], "arrival")
+
+## A sale shipped from the terminal arrives: paid, the relation, the log; a
+## 违禁品包 at a faction that is not a black market may be seized (Q9).
+func _arrive_sale(s: Dictionary) -> void:
+	var faction := str(s.faction)
+	var category := str(s.get("category", ""))
+	if category == "contraband" and not FactionCatalog.info(faction).get("black", false) and game.rng_base.randf() < CONTRA_SEIZE:
+		_log({"kind": "seized", "what": str(s.what), "faction": faction, "amount": 0.0, "currency": str(s.currency)})
+		_say("企鹅物流：%s 被查扣（%s）" % [str(s.what), FactionCatalog.name_of(faction)], "arrival")
+		return
+	credit(str(s.currency), float(s.net))
+	var value := float(s.get("value", 0.0))
+	add_relation(faction, clampi(roundi(value / 5000.0), 1, 10))
+	if category == "contraband" and not (faction == "rat" and FactionRewards.badge_on(game, "rat")):
+		for rival in FactionCatalog.RIVALS.get(faction, []): add_relation(rival, -5)
+	_log({"kind": "sell", "what": str(s.what), "faction": faction, "amount": float(s.net), "currency": str(s.currency)})
+	_say("企鹅物流送达：%s → %s，%s" % [str(s.what), FactionCatalog.name_of(faction), format_money(str(s.currency), float(s.net))], "arrival")
 
 # --- Watching -------------------------------------------------------------------------------
 
@@ -1340,14 +1686,14 @@ func migrate_packs() -> void:
 		credit("lmd", fee)
 	for c in cfds.duplicate():
 		var u := str(c.underlying)
-		if Currencies.is_money(u) or u.begins_with("comp:") or market.books.has(u): continue
+		if Currencies.is_money(u) or u.begins_with("comp:") or u.begins_with("reg:") or market.books.has(u): continue
 		cfds.erase(c)
 		credit(str(c.currency), float(c.margin))
 	var moved: Array[String] = []
 	for w in watch:
-		if (Currencies.is_money(w) or w.begins_with("comp:") or market.books.has(w)) and not moved.has(w): moved.append(w)
+		if (Currencies.is_money(w) or w.begins_with("comp:") or w.begins_with("reg:") or market.books.has(w)) and not moved.has(w): moved.append(w)
 	watch = moved
-	alerts = alerts.filter(func(a): return Currencies.is_fx(str(a.market)) or str(a.market).begins_with("comp:") or market.books.has(str(a.market)))
+	alerts = alerts.filter(func(a): return Currencies.is_fx(str(a.market)) or str(a.market).begins_with("comp:") or str(a.market).begins_with("reg:") or market.books.has(str(a.market)))
 	_auto = false
 
 ## Once, on a save from before 货币精简与取整修订案 v1.0 (§3.5): the foreign
@@ -1389,13 +1735,58 @@ func migrate_money() -> void:
 	if lmd > 0 or whole > 0:
 		game.broadcast("PRTS：货币精简——外币账户折合龙门币 %s，赤金账户与存款折合赤金 ×%d 已入仓库。" % [Economy.format(lmd), whole])
 
+# --- Listings (势力与企业经济模型策划案 v0.2 §3.5–§3.6) ------------------------------------
+
+## A firm delisted: its CFDs closed at the last price, alerts on it gone, Rhodes' shares paid.
+func on_delist(firm: String, per: float) -> void:
+	var u := "stock:" + firm
+	for c in cfds.duplicate():
+		if str(c.underlying) == u: close_cfd(int(c.id), "退市平仓")
+	alerts = alerts.filter(func(a): return str(a.market) != u)
+	watch.erase(u)
+	securities.on_delist(firm, per)
+
+## Consolidated or split (shares × r): every price a share Rhodes left on it × 1 / r.
+func on_stock_ratio(firm: String, r: float) -> void:
+	var u := "stock:" + firm
+	for c in cfds:
+		if str(c.underlying) != u: continue
+		for key in ["entry", "tp", "sl"]: c[key] = float(c.get(key, 0.0)) / r
+	for a in alerts:
+		if str(a.market) == u: a.price = float(a.price) / r
+	securities.on_ratio(firm, r)
+
 # --- Saving ---------------------------------------------------------------------------------
 
 func to_data() -> Dictionary:
 	return {"money_version": money_version, "relations": relations, "orders": orders, "forwards": forwards,
 		"cfds": cfds, "forward_cooldown": forward_cooldown, "loan": loan, "shipments": shipments, "history": history,
-		"watch": watch, "alerts": alerts, "cfd_day": cfd_day, "recent_sales": recent_sales, "next_id": _next_id, "relation_scale": RELATION_SCALE, "rank_gifts": rank_gifts, "start_attitude": start_attitude,
-		"packs_version": packs_version, "fuel_version": fuel_version, "finance": fin.to_data(), "securities": securities.to_data(), "strategies": strategies.to_data(), "relation_mods": relation_mods.duplicate(true), "relation_days": _relation_days}
+		"watch": watch, "alerts": alerts, "cfd_day": cfd_day, "recent_sales": recent_sales, "contract_record": contract_record, "next_id": _next_id, "relation_scale": RELATION_SCALE, "rank_gifts": rank_gifts, "start_attitude": start_attitude,
+		"packs_version": packs_version, "fuel_version": fuel_version, "quote_version": QUOTE_VERSION, "finance": fin.to_data(), "securities": securities.to_data(), "strategies": strategies.to_data(), "relation_mods": relation_mods.duplicate(true), "relation_days": _relation_days}
+
+## 1: pack lines drew at Packs.OLD_QUOTES; 2: at one pack's 龙门币 price.
+## 3: shares quote in 龙门币, not their firm's currency (用户 2026-11-26).
+const QUOTE_VERSION := 3
+var _quote_from := 0
+
+## How much a pack market's displayed price moved since the save's version.
+func quote_factor(m: String) -> float:
+	if m.begins_with("stock:"): return Currencies.lmd_per_unit(FirmCatalog.currency(m.substr(6))) if _quote_from < 3 else 1.0
+	if _quote_from >= 2: return 1.0
+	if m.is_empty() or m.begins_with("comp:") or m.begins_with("reg:") or Currencies.is_fx(m) or Currencies.is_cross(m): return 1.0
+	var cat := m.get_slice(":", 1) if ":" in m else m
+	var was := 100.0 if _quote_from < 1 else float(Packs.OLD_QUOTES.get(Packs.pack_for(cat), 100))
+	return MarketState.display_scale(m) / was
+
+## Orders, alerts and CFDs saved at the old ×100 levels move to the new quotes.
+func _migrate_quotes() -> void:
+	for o in orders:
+		var k := quote_factor(str(o.watch)) if str(o.get("type", "")) == "cond" else quote_factor(str(o.get("market", "")))
+		o.price = float(o.get("price", 0.0)) * k
+	for a in alerts: a.price = float(a.get("price", 0.0)) * quote_factor(str(a.get("market", "")))
+	for c in cfds:
+		var k := quote_factor(str(c.get("underlying", "")))
+		for key in ["entry", "tp", "sl"]: c[key] = float(c.get(key, 0.0)) * k
 
 func load_data(d: Dictionary) -> void:
 	# A save from before the two monies: what its accounts held waits for migrate_money.
@@ -1415,6 +1806,11 @@ func load_data(d: Dictionary) -> void:
 	forward_cooldown = d.get("forward_cooldown", {})
 	loan = int(d.get("loan", 0))
 	shipments = d.get("shipments", [])
+	# A trade loaded from before the 10-minute road (用户 2026-11-26) arrives within it.
+	for sh in shipments:
+		if sh.has("sale") or sh.has("buy") or sh.has("forward"): sh.due = mini(int(sh.due), BaseState.real_now() + TRADE_SHIP_SECONDS)
+	for f in forwards:
+		if f.has("shipping"): f.shipping = mini(int(f.shipping), BaseState.real_now() + TRADE_SHIP_SECONDS)
 	# 时间缩放策划案 v0.2 §6.5: a one-to-one save's parcels go on the real
 	# clock; a forward keeps its real time left (its Rhodes time left × scale).
 	if BaseState.legacy_stall >= 0:
@@ -1424,8 +1820,11 @@ func load_data(d: Dictionary) -> void:
 	history = d.get("history", [])
 	watch.assign(d.get("watch", []))
 	alerts = d.get("alerts", [])
+	_quote_from = int(d.get("quote_version", 0))
+	if not d.is_empty() and _quote_from < QUOTE_VERSION: _migrate_quotes()
 	cfd_day = d.get("cfd_day", cfd_day)
 	recent_sales = d.get("recent_sales", {})
+	contract_record = (d.get("contract_record", {}) as Dictionary).duplicate(true) if d.get("contract_record") is Dictionary else {}
 	_next_id = int(d.get("next_id", 1))
 	# A fresh account starts on packs; an old one migrates once (migrate_packs).
 	packs_version = int(d.get("packs_version", 0 if not d.is_empty() else 1))

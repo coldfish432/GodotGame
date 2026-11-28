@@ -64,25 +64,32 @@ func run() -> void:
 	quit(1 if failures > 0 else 0)
 
 func _upkeep(ex: Exchange, fin: RhodesFinance) -> void:
-	check("tier 0 eats 异铁碎片, three tiers up 异铁", RhodesFinance.material_for("workshop", 0) == "异铁碎片" and RhodesFinance.material_for("workshop", 3) == "异铁" and RhodesFinance.material_for("workshop", 9) == "异铁组")
+	# 用户 2026-11-25 消耗换成包: each facility eats one pack at every tier.
+	check("the bills eat packs: 加工部 养成材料包, 科研部 电子包, 仓储部 建材包", RhodesFinance.material_for("workshop", 0) == "养成材料包" and RhodesFinance.material_for("workshop", 9) == "养成材料包"
+		and RhodesFinance.material_for("lab") == "电子包" and RhodesFinance.material_for("warehouse") == "建材包" and RhodesFinance.material_for("outfit") == "养成材料包")
+	check("农业部 and 食堂 both eat 作物包", RhodesFinance.material_for("farm") == "作物包" and RhodesFinance.material_for("canteen") == "作物包" and RhodesFinance.eaters("作物包") == ["farm", "canteen"])
 	check("each facility level costs base × the tier's index", is_equal_approx(fin.need_lmd("workshop"), RhodesFinance.UPKEEP_LMD * RhodesFinance.upkeep_index(fin.tier())))
 	# From the 罗德岛库存 first; the personal warehouse is never touched.
 	var need := fin.need_units("workshop")
-	stock_add("异铁碎片", 50)
-	var personal := game.material_count("异铁碎片")
-	fin.stock["异铁碎片"] = need * 3
-	var seller := fin.cheapest("异铁碎片")
+	stock_add("养成材料包", 50)
+	var personal := game.material_count("养成材料包")
+	fin.stock["养成材料包"] = need * 3
+	var seller := fin.cheapest("养成材料包")
 	ex._new_day()
 	var bill: Dictionary = fin.bills[-1]
 	var shop: Dictionary = bill.items.filter(func(i): return i.facility == "workshop")[0]
-	check("the workshop's day comes out of the stock: %d of %d" % [int(shop.from_stock.get("异铁碎片", 0)), need], int(shop.from_stock.get("异铁碎片", 0)) == need and int(shop.bought) == 0 and fin.stock_count("异铁碎片") == need * 2, shop)
-	check("the personal warehouse is untouched", game.material_count("异铁碎片") == personal)
+	check("the workshop's day comes out of the stock: %d of %d 养成材料包" % [int(shop.from_stock.get("养成材料包", 0)), need], int(shop.from_stock.get("养成材料包", 0)) == need and int(shop.bought) == 0
+		and fin.stock_count("养成材料包") == need * 3 - need - int(bill.items.filter(func(i): return i.facility == "outfit")[0].from_stock.get("养成材料包", 0)), shop)
+	check("the personal warehouse is untouched", game.material_count("养成材料包") == personal)
 	# What is short is bought at the cheapest live ask.
 	var hub: Dictionary = bill.items.filter(func(i): return i.facility == "hub")[0]
 	# The hub burns fuel units: the cheapest unit of barrel, can or 固体燃料 (燃料储备修订案 §4).
 	var fuel := fin.cheapest_fuel()
 	check("short: bought at the cheapest seller (%s)" % str(fuel.get("faction", "")), int(hub.bought) > 0 and absi(int(hub.cost) - roundi(float(fuel.unit_lmd) * int(hub.bought))) <= 2 + int(hub.bought), [hub, fuel])
-	check("the 异铁 seller is 乌萨斯西北矿场", str(seller.get("faction", "")) == "ursus")
+	check("养成材料包 has a seller (%s)" % str(seller.get("faction", "")), not seller.is_empty())
+	var pack_seller := fin.cheapest("建材包")
+	var wh: Dictionary = bill.items.filter(func(i): return i.facility == "warehouse")[0]
+	check("仓储部 short: 建材包 bought (%s)" % str(pack_seller.get("faction", "")), str(wh.material) == "建材包" and (int(wh.bought) > 0 or not (wh.from_stock as Dictionary).is_empty()), wh)
 	# MarketState.add_flow: this step's flow on the book (a faction's pending
 	# order there would be someone else's).
 	# 统一行情: a faction book's flow is its pack line's.
@@ -100,18 +107,21 @@ func _upkeep(ex: Exchange, fin: RhodesFinance) -> void:
 	check("the bill goes to PRTS as numbers", bill.total > 0 and bill.has("salary"))
 
 func _stock(ex: Exchange, fin: RhodesFinance) -> void:
+	stock_add("建材包", 30)
 	stock_add("钉子", 30)
-	var before := game.material_count("钉子")
-	check("transfer in: off the warehouse into the stock", fin.transfer_in("钉子", 12) and game.material_count("钉子") == before - 12 and fin.stock_count("钉子") == 12)
+	var before := game.material_count("建材包")
+	check("transfer in: off the warehouse into the stock", fin.transfer_in("建材包", 12) and game.material_count("建材包") == before - 12 and fin.stock_count("建材包") >= 12)
 	check("one way: nothing takes it back out", not fin.has_method("transfer_out") and not fin.has_method("take_out") and not ex.has_method("withdraw_stock"))
-	check("only what the base eats goes in", fin.transfer_refusal("源岩", 1) == "不消耗" and fin.transfer_refusal("钉子", 999) == "数量不足")
+	check("only the packs go in now: not 钉子, not 源岩", fin.transfer_refusal("钉子", 1) == "不消耗" and fin.transfer_refusal("源岩", 1) == "不消耗" and fin.transfer_refusal("建材包", 999) == "数量不足")
 	fin.harvest_to_stock = false
 	check("the harvest switch off: crops stay in the warehouse", not fin.harvest_in("舰载麦", 6))
 	fin.harvest_to_stock = true
 	var wheat := fin.stock_count("舰载麦")
 	check("on: they go straight in", fin.harvest_in("舰载麦", 6) and fin.stock_count("舰载麦") == wheat + 6)
 	check("glowing crops are no rations", not RhodesFinance.can_stock("闪耀作物"))
-	check("the stock is worth its base price", absf(fin.stock_value() - fin.stock_count("钉子") * RhodesFinance.unit_lmd("钉子") - fin.stock_count("舰载麦") * RhodesFinance.unit_lmd("舰载麦") - fin.stock_count("异铁碎片") * RhodesFinance.unit_lmd("异铁碎片")) < 1.0)
+	var worth := 0.0
+	for m in fin.stock: worth += fin.stock_count(str(m)) * RhodesFinance.unit_lmd(str(m))
+	check("the stock is worth its base price", absf(fin.stock_value() - worth) < 1.0 and RhodesFinance.unit_lmd("建材包") > 0.0)
 	check("days left read the family's value against the day's need", fin.days_left("warehouse") > 0.0)
 
 func _hot_meal(ex: Exchange, fin: RhodesFinance) -> void:

@@ -17,14 +17,16 @@ const UPKEEP_LMD := 2500.0
 ## The bill grows a little faster than income's index: income per run rises
 ## within a tier while the bill does not, so the share would fall off otherwise.
 const UPKEEP_EXP := 1.6
-## facility -> the family it eats, lowest tier first; one tier up every 3 tiers.
+## facility -> what it eats from the 罗德岛库存, in order: the materials of the
+## old bills (stock moved in before, used up first), then its 交易包, the only
+## thing bought and moved in now (用户 2026-11-25: 消耗换成包; 农业部、食堂都吃作物包).
 const UPKEEP := {
-	"workshop": ["异铁碎片", "异铁", "异铁组"],
-	"lab": ["破损装置", "装置", "全新装置"],
-	"farm": ["酯原料", "聚酸酯"],
-	"canteen": ["代糖", "糖"],
-	"warehouse": ["螺栓", "螺母", "钉子", "金属板"],
-	"outfit": ["研磨石", "化合切削液"],
+	"workshop": ["异铁碎片", "异铁", "异铁组", "养成材料包"],
+	"lab": ["破损装置", "装置", "全新装置", "电子包"],
+	"farm": ["酯原料", "聚酸酯", "作物包"],
+	"canteen": ["代糖", "糖", "作物包"],
+	"warehouse": ["螺栓", "螺母", "钉子", "金属板", "建材包"],
+	"outfit": ["研磨石", "化合切削液", "养成材料包"],
 	# 燃料储备修订案 v0.6: the hub burns fuel units, from the 燃料储备 (stock["燃料"]),
 	# then the warehouse's cans, then bought by the cheapest unit (_pay_fuel).
 	"hub": ["燃料"],
@@ -53,6 +55,9 @@ const LOAN_FACTOR := 0.5
 const LOAN_FLOOR := 20000
 const LOAN_BASE_RATE := 0.001
 const LOAN_DEBT_PREMIUM := 0.002
+## 阶梯利率 (用户 2026-11-25: 贷款三档的利率按当前设置阶梯上涨): each slice of the
+## debt pays base + premium × its share; above the last bound the whole premium.
+const LOAN_STEPS := [[10000, 0.0], [50000, 1.0 / 3.0], [200000, 2.0 / 3.0]]
 const LOAN_RESEARCH := 0.8
 const OVERDUE := 1.5
 const SEVERE := 2.0
@@ -108,11 +113,18 @@ func tier() -> int:
 static func upkeep_index(t: int) -> float:
 	return pow(Economy.income_index(t), UPKEEP_EXP)
 
-## The family member a facility eats at tier `t`.
-static func material_for(facility: String, t: int) -> String:
+## What a facility buys and eats now: its pack (the hub: fuel units). `t` is
+## kept for the callers; the pack no longer changes with the tier.
+static func material_for(facility: String, _t: int = 0) -> String:
 	var fam: Array = UPKEEP.get(facility, [])
-	if fam.is_empty(): return ""
-	return str(fam[mini(t / TIERS_PER_STEP, fam.size() - 1)])
+	return "" if fam.is_empty() else str(fam[-1])
+
+## Facilities that eat `pack` (作物包 feeds both 农业部 and 食堂).
+static func eaters(pack: String) -> Array[String]:
+	var out: Array[String] = []
+	for f in UPKEEP_ORDER:
+		if material_for(f) == pack: out.append(f)
+	return out
 
 static func unit_lmd(material: String) -> float:
 	if material == Fuel.RESERVE: return Fuel.unit_lmd()
@@ -162,8 +174,9 @@ static func can_stock(material: String) -> bool:
 	if material in RATION_CROPS: return true
 	# Fuel is poured in (pour_in), not moved as goods.
 	if material == Fuel.RESERVE: return false
+	# Only the packs go in now; old materials already in are still eaten.
 	for f in UPKEEP:
-		if material in UPKEEP[f]: return true
+		if material == material_for(f): return true
 	return false
 
 ## One way: off the warehouse (and pack in the base) into the 罗德岛库存.
@@ -185,10 +198,16 @@ func days_left(facility: String) -> float:
 	if need <= 0.0: return INF
 	return family_value(facility) / need
 
+## Its old materials, and its share of the pack it shares by today's needs.
 func family_value(facility: String) -> float:
 	var v := 0.0
-	for m in UPKEEP.get(facility, []): v += stock_count(str(m)) * unit_lmd(str(m))
-	return v
+	var pack := material_for(facility)
+	for m in UPKEEP.get(facility, []):
+		if str(m) != pack: v += stock_count(str(m)) * unit_lmd(str(m))
+	var all := 0.0
+	for f in eaters(pack): all += need_lmd(f)
+	var share := need_lmd(facility) / all if all > 0.0 else 1.0 / maxf(1.0, eaters(pack).size())
+	return v + stock_count(pack) * unit_lmd(pack) * share
 
 func rations() -> int:
 	if _game().base.facility_level("canteen") <= 0: return 0
@@ -288,13 +307,8 @@ func _pay_family(facility: String, out: Dictionary) -> float:
 	var cost := 0.0
 	var material := material_for(facility, tier())
 	if need > 0.0:
+		# Only the pack is bought (交易包修订案: the exchange trades packs).
 		var seller := cheapest(material)
-		if seller.is_empty():
-			for m in fam:
-				seller = cheapest(str(m))
-				if not seller.is_empty():
-					material = str(m)
-					break
 		if not seller.is_empty():
 			bought = ceili(need / unit_lmd(material))
 			cost = float(seller.unit_lmd) * bought
@@ -600,11 +614,32 @@ func loan_limit() -> int:
 	var limit := maxi(LOAN_FLOOR, roundi(base))
 	return roundi(limit * 1.5) if _game().base.researched("loan_terms") else limit
 
-## The day's rate: the credit pool's base plus a premium near the limit.
+## The day's rate on `debt`: the credit pool's base plus the premium of each
+## slice it reaches (LOAN_STEPS), blended over the whole debt.
 func loan_rate(debt: int = -1) -> float:
 	if debt < 0: debt = ex.loan
 	var base: float = ex.market.credit.base_rate(ex.market) if ex.market.credit != null and ex.market.actors_on else LOAN_BASE_RATE
-	var r := base + LOAN_DEBT_PREMIUM * clampf(float(debt) / maxf(1.0, loan_limit()), 0.0, 1.0)
+	var r := base + LOAN_DEBT_PREMIUM * step_share(debt)
+	if _game().base.researched("loan_terms"): r *= LOAN_RESEARCH
+	return r * BaseState.day_share()
+
+## The premium's share on `debt`: each slice at its step's share, averaged (0 when nothing owed).
+static func step_share(debt: int) -> float:
+	if debt <= 0: return 0.0
+	var paid := 0.0
+	var below := 0
+	for st in LOAN_STEPS:
+		var top := int(st[0])
+		paid += float(clampi(debt, below, top) - below) * float(st[1])
+		below = top
+	paid += float(maxi(0, debt - below))
+	return paid / float(debt)
+
+## The day's rate one slice pays: step `i` of LOAN_STEPS, or past them all.
+func step_rate(i: int) -> float:
+	var base: float = ex.market.credit.base_rate(ex.market) if ex.market.credit != null and ex.market.actors_on else LOAN_BASE_RATE
+	var share := float(LOAN_STEPS[i][1]) if i < LOAN_STEPS.size() else 1.0
+	var r := base + LOAN_DEBT_PREMIUM * share
 	if _game().base.researched("loan_terms"): r *= LOAN_RESEARCH
 	return r * BaseState.day_share()
 

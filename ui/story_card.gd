@@ -124,7 +124,7 @@ func _active() -> bool:
 	return is_instance_valid(game) and is_instance_valid(game.player) and (forced or is_instance_valid(game.system_screens))
 
 func _process(delta: float) -> void:
-	if not _active() or not Story.is_on():
+	if not _active() or not Story.is_on() or game.base.finance():
 		_card.visible = false
 		if not speaking.is_empty(): _end_talk()
 		return
@@ -194,7 +194,7 @@ func start_talk(b: Dictionary) -> void:
 ## In the field, when the Doctor reaches a missing operator (失散干员 §5.2):
 ## her line, then PRTS's pickup. Nothing is saved here (the run is on).
 func talk_lost(id: String) -> void:
-	if not _active() or not Story.is_on() or not speaking.is_empty(): return
+	if not _active() or not Story.is_on() or game.base.finance() or not speaking.is_empty(): return
 	_lines = [[LostCatalog.name_of(id), LostCatalog.FIELD_LINES.get(id, "")], ["PRTS", "罗德岛小队已接应%s。" % LostCatalog.name_of(id)]]
 	speaking = "lost_" + id
 	line_index = 0

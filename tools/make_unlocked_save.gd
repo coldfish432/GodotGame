@@ -20,6 +20,7 @@ func run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--slot="): slot = clampi(int(a.substr(7)), 1, 3)
 		if a == "--force": force = true
+	SaveSlots.configure()
 	var path := SaveSlots.path(slot - 1)
 	if SaveSlots.used(slot - 1) and not force:
 		printerr("存档 %d 已有存档，加 -- --force 覆盖" % slot)

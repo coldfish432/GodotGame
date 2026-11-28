@@ -110,13 +110,63 @@ func on_dividend(firm: String, per_share_lmd: float) -> void:
 	dividends.append([today(), firm, roundi(total), kind])
 	if dividends.size() > 30: dividends = dividends.slice(dividends.size() - 30)
 
+# --- Listings (势力与企业经济模型策划案 v0.2 §3.4–§3.6) ------------------------------------
+
+## 打新: 龙门币 held against a listing on the calendar until its day.
+func ipo_refusal(firm: String, lmd: float) -> String:
+	var e: Dictionary = m().firms.ipo_of(firm)
+	if e.is_empty(): return "无效"
+	if lmd < 1000.0: return "最少 1,000"
+	if ex.game.gold < ceili(lmd): return "龙门币不足"
+	return ""
+
+func subscribe(firm: String, lmd: float) -> bool:
+	if ex.blocked() or not ipo_refusal(firm, lmd).is_empty(): return false
+	ex.game.gold -= ceili(lmd)
+	var e: Dictionary = m().firms.ipo_of(firm)
+	e.rhodes = float(e.rhodes) + ceili(lmd)
+	ex._log({"kind": "buy", "what": "申购 %s" % FirmCatalog.name_of(firm), "faction": "", "amount": ceili(lmd), "currency": "lmd"})
+	return true
+
+## The lot drawn: `n` shares for `cost`, `refund` back.
+func on_ipo(firm: String, n: float, cost: float, refund: float) -> void:
+	if n > 0.0:
+		var h: Dictionary = shares.get(firm, {"n": 0.0, "cost": 0.0})
+		h.n = float(h.n) + n
+		h.cost = float(h.cost) + cost
+		shares[firm] = h
+		ex._say("%s 中签 %.1f 股" % [FirmCatalog.name_of(firm), n], "fill")
+	if refund > 0.5: ex.credit("lmd", refund)
+
+## Delisted: what Rhodes held paid out at `per` 龙门币 a share.
+func on_delist(firm: String, per: float) -> void:
+	var n := held(firm)
+	shares.erase(firm)
+	if n <= 0.0: return
+	ex.credit("lmd", n * per)
+	ex._log({"kind": "sell", "what": "%s 退市清算 ×%.1f 股" % [FirmCatalog.name_of(firm), n], "faction": "", "amount": n * per, "currency": "lmd"})
+	ex._say("%s 退市清算 %s 龙门币" % [FirmCatalog.name_of(firm), Economy.format(roundi(n * per))], "fill")
+
+## G4 要约收购: Rhodes tendered its shares at `per` 龙门币 a share (accepted in full).
+func on_tender(firm: String, per: float) -> void:
+	var n := held(firm)
+	if n <= 0.0: return
+	shares.erase(firm)
+	ex.credit("lmd", n * per)
+	ex._log({"kind": "sell", "what": "%s 要约收购 ×%.1f 股" % [FirmCatalog.name_of(firm), n], "faction": "", "amount": n * per, "currency": "lmd"})
+	ex._say("%s 要约收购成交 %s 龙门币" % [FirmCatalog.name_of(firm), Economy.format(roundi(n * per))], "fill")
+
+## Consolidated or split: Rhodes' shares × r.
+func on_ratio(firm: String, r: float) -> void:
+	if shares.has(firm): shares[firm].n = float(shares[firm].n) * r
+
 # --- Bonds --------------------------------------------------------------------------------
 
 ## The bonds on offer: every currency's sovereign, every firm's corporate.
 func bond_issuers() -> Array:
 	var out: Array = ["lmd"]
 	out.append_array(Currencies.foreign())
-	for f in FirmCatalog.ORDER: out.append("firm:" + f)
+	for f in m().firms.listed_ids(): out.append("firm:" + f)
 	return out
 
 func bond_currency(issuer: String) -> String:
@@ -124,7 +174,12 @@ func bond_currency(issuer: String) -> String:
 
 func bond_coupon(issuer: String) -> float:
 	var cur := bond_currency(issuer)
-	return maxf(0.0, m().policy_rate(cur) + BOND_PREMIUM + (CORP_SPREAD if issuer.begins_with("firm:") else 0.0))
+	# 经济系统总策划案 v0.1 G1: a region's own bonds carry its debt and unrest premium.
+	var region := MarketRegions.of_currency(cur) if not issuer.begins_with("firm:") else ""
+	var prem := m().regions.premium(region) if not region.is_empty() and m().regions != null else 0.0
+	# G4: a firm's bonds carry its grade's spread.
+	if issuer.begins_with("firm:"): prem = MarketRatings.firm_spread(m(), issuer.substr(5))
+	return maxf(0.0, m().policy_rate(cur) + BOND_PREMIUM + prem + (CORP_SPREAD if issuer.begins_with("firm:") else 0.0))
 
 ## Price per 1 of face: down as the rate rises since it was bought (duration 3 years).
 func bond_price(b: Dictionary) -> float:
@@ -137,7 +192,7 @@ func buy_bond(issuer: String, lmd: float, days: int) -> bool:
 	if ex.game.gold < ceili(lmd * _fx_cost(cur)): return false
 	ex.game.gold -= ceili(lmd * _fx_cost(cur))
 	bonds.append({"id": _next_id, "issuer": issuer, "cur": cur, "face": Exchange.from_lmd(cur, lmd), "coupon": bond_coupon(issuer), "rate0": m().policy_rate(cur),
-		"due": today() + days, "corp": issuer.begins_with("firm:")})
+		"due": today() + days, "corp": issuer.begins_with("firm:"), "t0": m().t})
 	_next_id += 1
 	return true
 
@@ -219,12 +274,20 @@ func new_day() -> void:
 		ex.credit(cur, float(b.face) * float(b.coupon) / 365.0 * BaseState.day_share())
 		if bool(b.corp):
 			var firm := str(b.issuer).substr(5)
-			if m().firms.equity(firm) < 0.0:
+			if m().firms.equity(firm) < 0.0 or int(m().firms.f_of(firm).get("defaulted", 0)) > int(b.get("t0", 0)):
 				_default(b)
 				continue
-		elif m().policy_rate(cur) > SOVEREIGN_DEFAULT_RATE and m().rng.randf() < SOVEREIGN_DEFAULT_ODDS * BaseState.day_share():
-			_default(b)
-			continue
+		else:
+			# G1: a region with a ledger defaults when its finances do (MarketRegions._default);
+			# a currency without one (第纳尔, 杜卡特) keeps the old odds.
+			var region := MarketRegions.of_currency(cur)
+			if not region.is_empty() and m().regions != null:
+				if int(m().regions.state.get(region, {}).get("defaulted", 0)) > int(b.get("t0", 0)):
+					_default(b)
+					continue
+			elif m().policy_rate(cur) > SOVEREIGN_DEFAULT_RATE and m().rng.randf() < SOVEREIGN_DEFAULT_ODDS * BaseState.day_share():
+				_default(b)
+				continue
 		if int(b.due) <= today():
 			bonds.erase(b)
 			ex.credit(cur, float(b.face))

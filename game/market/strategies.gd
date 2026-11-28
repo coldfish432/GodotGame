@@ -55,13 +55,13 @@ func universe(tpl: String) -> Array:
 	var out: Array = []
 	match str(StrategyCatalog.info(tpl).get("universe", "any")):
 		"stocks", "pair":
-			for id in FirmCatalog.ORDER: out.append("stock:" + id)
+			for id in m().firms.listed_ids(): out.append("stock:" + id)
 		"fx":
 			for c in Currencies.foreign(): out.append(Currencies.book(c))
 		_:
 			# 统一行情: one line a pack.
 			for id in m().lines: out.append(str(id))
-			for id in FirmCatalog.ORDER: out.append("stock:" + id)
+			for id in m().firms.listed_ids(): out.append("stock:" + id)
 			for c in Currencies.foreign(): out.append(Currencies.book(c))
 	return out
 
@@ -156,7 +156,8 @@ func _trade_to(st: Dictionary, market: String, target_lmd: float) -> void:
 	else: st.pos[market] = pos
 	# The order moves the book (base-price 龙门币 of flow).
 	var flow := delta / maxf(price(market), 0.01) / unit_lmd(market) * unit_lmd(market)
-	if market.begins_with("stock:"): m().actors.place(m(), market.substr(6), flow, "rhodes_strategy", true)
+	if market.begins_with("stock:") and m().firms != null: m().firms._place_share(m(), market.substr(6), flow, "rhodes_strategy")
+	elif market.begins_with("stock:"): m().actors.place(m(), market.substr(6), flow, "rhodes_strategy", true)
 	else: m().actors.place(m(), market, flow, "rhodes_strategy")
 	st.marks.append([m().t, market, delta])
 	if st.marks.size() > 60: st.marks = st.marks.slice(st.marks.size() - 60)

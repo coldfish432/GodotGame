@@ -81,7 +81,7 @@ const TIPS := {
 	"base_board": ["合同板", "各部门把需要的事挂在合同板上，最多同时接 3 份。回收和交付合同带回物资后，在右侧已接的合同上点交付，就能获得龙门币。", 60.0],
 	"base_report": ["医疗前台", "医疗前台会给出上一份合同的回收报告。倒下的干员带有重伤、生命上限降低，在这里支付龙门币治疗。", 60.0],
 	"base_pharmacy": ["药房窗口", "药房出售标准急救剂和缓释凝胶。每份合同出发时还会免费配发 3 瓶急救剂。", 56.0],
-	"base_store": ["可露希尔的商店", "可露希尔的商店用赤金出售特供药剂，每小时补货。这里还可以出售赤金、换汇、贷款，以及购买减缓地图特色的随队物资。", 60.0],
+	"base_store": ["可露希尔的商店", "可露希尔的商店用赤金出售特供药剂，每小时补货。这里还可以买势力特供、出售赤金、换汇、贷款，以及购买减缓地图特色的随队物资。", 60.0],
 	"base_exchange": ["交易所", "交易所终端可以买卖九大势力的商品，查看行情与新闻，下现货、挂单、远期和差价合约。交易所需要先建成才能使用。", 64.0],
 	"base_workshop": ["加工站", "加工站用材料和龙门币加工成品，按现实时间计时，完成后直接入库。", 60.0],
 	"base_personnel": ["人事部", "人事部记录各位干员的寻访进度：从发现踪迹到可以寻访、正式入职。", 56.0],
@@ -124,18 +124,18 @@ const TIPS := {
 	"ui_ex_positions": ["持仓", "远期合约、差价合约和挂单都列在这里，带浮动盈亏。保证金不足时可以追加保证金或平仓。", 0.0],
 	"ui_ex_news": ["新闻", "各地的行情新闻。新闻会推动相关商品和企业的价格，各势力也会据此买卖。", 0.0],
 	# 用户 2026-11-24: 远期、外汇差价、势力关系三处都加教程.
-	"ui_spot": ["现货", "按当前报价立即成交。上半部分卖出这一大类里背包和仓库中的物品，下半部分买入这家势力出售的交易包和特供商品。每家势力用自己的货币报价，卖出也会提升关系。", 0.0],
+	"ui_spot": ["现货", "按当前报价成交，货由企鹅物流运输：卖出的包装车后送到才收款，买入的包运到后才入库，在途中不能拆包或转卖。按钮上标着运费。每家势力用自己的货币报价，买卖都会提升关系。", 0.0],
 	"ui_order_kinds": ["挂单", "不想按现价成交，就挂单等价格到位。限价卖：价格涨到设定价时卖出；止损卖：价格跌到设定价时按市价卖出；限价买：价格跌到设定价时买入；条件卖：自选的另一个盘达到条件时卖出。", 0.0],
 	"ui_order_terms": ["挂单期限与费用", "挂单时物品先交给交易所托管，并付交付价 0.5% 的手续费。期限可选当日到 7 日；选“结算”则挂到下一次合同结算时撤销。每家势力能挂的单数是 3 加关系等级。", 0.0],
-	"ui_fwd_what": ["远期合约", "和一家势力约定好价格，到期时交货或收货。交货合约是到期把货交给对方，收货合约是到期付款收货。期限越长，约定价里的溢价越高。", 0.0],
+	"ui_fwd_what": ["远期合约", "远期合约要和对方谈判：调整约定价、数量、期限和杠杆，下方列出对方倾向的每一项加减，合计为正才能签约。“让对方开价”会把价格调到对方刚好接受的位置。", 0.0],
 	"ui_fwd_margin": ["保证金与杠杆", "签约时先付保证金（名义金额 ÷ 杠杆）和 0.5% 开仓费。价格朝不利方向走，维持率就会下降：低于 100% 要在次日 08:00 前追加保证金，低于 50% 立即强制平仓。", 0.0],
-	"ui_fwd_due": ["到期交割", "到期时自动交割：交货合约从仓库扣货，收货合约扣款、货物入库。货或钱不够就算违约：保证金没收，关系 −40，冷却期内不能再和这家签约。", 0.0],
+	"ui_fwd_due": ["到期交割", "交货合约要在到期前用企鹅物流装车，到期时仓库有货会自动装车；收货合约扣款后货物由企鹅物流运来。货或钱不够就算违约：保证金没收，关系 −40，冷却期内不能再和这家签约。", 0.0],
 	"ui_cfd_what": ["差价合约", "不交收实物，只按开仓价和平仓价的差额结算盈亏。看涨就做多，看跌就做空。杠杆把保证金放大成名义金额，盈亏也一起放大。", 0.0],
 	"ui_cfd_risk": ["杠杆与风险", "杠杆用滑条在 1× 到 888× 之间任选，不看关系，持仓也不设上限。开仓费和点差都按名义金额算，杠杆越高，开仓就吃掉越多保证金。持仓每天收名义金额 0.02% 的隔夜费。维持率规则和远期一样：低于 100% 追加，低于 50% 强平。可以在持仓页设止盈止损。", 0.0],
 	"ui_rel_ranks": ["势力关系", "九大势力各有一条关系，到 150 / 500 / 1000 / 2500 / 5000 依次升级。升级会送礼，高等级开放特供商品和更好的交易条件。交易、订单、礼物和医疗驻留都会提升关系。", 0.0],
 	"ui_rel_drift": ["关系修正", "每家势力对罗德岛都有一个期望关系，超过的部分每天会被慢慢修正回来，超得越多修正越快，“修正 −n/日”就是当天会扣的量。期望值以下不会下降；合约违约会直接扣关系。", 0.0],
 	"ui_penguin": ["企鹅物流", "企鹅物流关系够高后，可以买企鹅专递单：交给罗德岛小队或营地，多少东西都直接送回仓库。加急专递单放在仓库里，投保装备送回的时间减半，每件用一张。", 0.0],
-	"ui_ex_money": ["资金", "赤金实物可以存入赤金账户，账户里的赤金可以直接交易。下方是九大势力对罗德岛的关系，等级越高交易条件越好。", 0.0],
+	"ui_ex_money": ["关系", "这里是九大势力对罗德岛的关系：档位、距下一档还差多少、每日修正和宿敌。关系越高，交易条件越好，谈判时态度一项也越高。", 0.0],
 	# 经济系统教程：资产页第一次打开时依次出现.
 	"ui_econ_money": ["罗德岛的钱", "龙门币是罗德岛的资金：合同报酬、出库交付、卖货、分红和利息都进余额，建设、升级、日账和薪资也从余额扣。赤金是局内货币，可以存进赤金账户，或在可露希尔处卖成龙门币。余额本身不生息。", 0.0],
 	"ui_econ_worth": ["账户净值", "上方是账户总览。账户净值 = 龙门币 + 赤金与外币折算 + 存款 + 证券与策略 + 罗德岛库存 − 欠款，个人仓库里的物品不算。借款额度按净值计算。", 0.0],
@@ -148,6 +148,7 @@ const TIPS := {
 	"ui_econ_deposit": ["存款", "活期随存随取，按天计息。定存 1、3、7 天，期限越长利率越高，提前取出没收利息。存进去的钱会借给市场，信贷池也会因此变松。", 0.0],
 	"ui_econ_credit": ["信贷", "借款随借随还，没有到期日，按天复利。额度跟着净资产变，借得越接近额度利率越高。自动还款每天把超过 3 天日账的余额拿去还款。欠款超过额度 1.5 倍为逾期，龙门币收入先还债；超过 2 倍会依次变卖策略持仓、证券、定存和活期。", 0.0],
 	"ui_econ_securities": ["证券", "左侧是赤金产品：赤金存单按赤金计息，两只基金持有一篮子企业股份并定期派息。右侧是债券：期限 3 天或 7 天，票息高于定存，到期还本；提前卖出按市价，价格随利率涨跌。", 0.0],
+	"ui_ipo": ["新股日历", "小企业连续四季营收达标、近两季盈利、负债不高、所在地区稳定时会公告上市，三天后上市。公告期内可以申购，上市时按超额倍数抽签，没中签的钱退回。股价跌破 1 龙门币会自动并股；退市前先挂 *ST 一季，退市时按每股净资产的八成清算。", 0.0],
 	"ui_firm_list": ["上市企业", "左侧是上市企业。市盈率 = 股价 ÷ 每股收益；PEG = 市盈率 ÷ 利润增长率，低于 1 显示绿色，高于 2 显示橙色。", 0.0],
 	"ui_firm_detail": ["企业详情", "中间是选中企业的 K 线、关键比率、护城河 12 项（达标越多，经营越稳）和季报。企业按季度公布营收、净利和分红。", 0.0],
 	"ui_firm_order": ["买卖股份", "右侧买卖股份。持有股份可以拿分红；持股达到 5% 会公开，各势力都会知道。下方是主要持有人和 PRTS 研报。", 0.0],
@@ -172,6 +173,7 @@ const TIPS := {
 	"ui_store_fx": ["换汇", "按实时汇率在外币和龙门币之间兑换。", 0.0],
 	"ui_store_loan": ["贷款", "和交易所资产页的信贷是同一笔：随借随还，按天计息，额度跟着净资产变。", 0.0],
 	"ui_store_kits": ["随队物资", "减缓地图特色（污染、寒冷、血债）的随队物资，买下后下一份合同自动带上。", 0.0],
+	"ui_store_specials": ["势力特供", "九家势力各有只此一家的特供商品，关系到相应等级才能买，价格随该势力的行情浮动，按该势力的货币结算。", 0.0],
 	"ui_store_cases": ["整理箱", "整理箱在仓库里只算 1 件，里面可以装多件物品，可以原地升级到 4 级。", 0.0],
 	"ui_camp_deposit": ["寄存", "把背包里的普通材料交给可露希尔，付交付价 20% 的赤金，物品送回仓库。药剂和特殊材料不收。", 0.0],
 	"ui_camp_delivery": ["交割", "到期的远期交货合约在这里交割：背包里的材料够数就能交货。", 0.0],
@@ -220,7 +222,7 @@ const SCREENS := {
 	"交易所/外汇/换汇": [["ui_ex_changer", ORDER_PANEL]],  # i18n: skip
 	"交易所/持仓": [["ui_ex_positions", "button:持仓"]],  # i18n: skip
 	"交易所/新闻": [["ui_ex_news", "button:新闻"]],  # i18n: skip
-	"交易所/资金": [["ui_ex_money", "button:资金"], ["ui_rel_ranks", REL_LEFT], ["ui_rel_drift", REL_LEFT], ["ui_penguin", REL_RIGHT]],  # i18n: skip
+	"交易所/关系": [["ui_ex_money", "button:关系"], ["ui_rel_ranks", REL_LEFT], ["ui_rel_drift", REL_LEFT]],  # i18n: skip
 	"交易所/行情/现货": [["ui_spot", ORDER_PANEL]],  # i18n: skip
 	"交易所/行情/挂单": [["ui_order_kinds", ORDER_PANEL], ["ui_order_terms", ORDER_PANEL]],  # i18n: skip
 	"交易所/行情/远期": [["ui_fwd_what", ORDER_PANEL], ["ui_fwd_margin", ORDER_PANEL], ["ui_fwd_due", ORDER_PANEL]],  # i18n: skip
@@ -232,6 +234,7 @@ const SCREENS := {
 	"交易所/资产/信贷": [["ui_econ_credit", ASSET_RIGHT]],  # i18n: skip
 	"交易所/资产/证券": [["ui_econ_securities", ASSET_RIGHT]],  # i18n: skip
 	"交易所/企业": [["ui_firm_list", SIDE_LEFT], ["ui_firm_detail", SIDE_MID], ["ui_firm_order", SIDE_RIGHT]],  # i18n: skip
+	"交易所/企业/新股日历": [["ui_ipo", SIDE_LEFT]],  # i18n: skip
 	"交易所/策略": [["ui_strat_slots", SIDE_LEFT], ["ui_strat_new", SIDE_RIGHT], ["ui_strat_run", SIDE_MID]],  # i18n: skip
 	"仓管台/拆包": [["ui_stash_unpack", "button:拆包"]],  # i18n: skip
 	"仓管台/武器": [["ui_stash_filter", "button:武器"]],  # i18n: skip
@@ -252,6 +255,7 @@ const SCREENS := {
 	"科研部/课题": [["ui_lab_projects", "button:课题"]],  # i18n: skip
 	"科研部/基础研究": [["ui_lab_endless", "button:基础研究"]],  # i18n: skip
 	"沙盘/势力": [["ui_sand_factions", "button:势力"]],  # i18n: skip
+	"可露希尔的商店/势力特供": [["ui_store_specials", "button:势力特供"]],  # i18n: skip
 	"可露希尔的商店/代售": [["ui_store_consign", "button:代售"]],  # i18n: skip
 	"可露希尔的商店/出售赤金": [["ui_store_bars", "button:出售赤金"]],  # i18n: skip
 	"可露希尔的商店/换汇": [["ui_store_fx", "button:换汇"]],  # i18n: skip
@@ -453,6 +457,8 @@ func go_back() -> bool:
 ## screen is the one up (SCREENS).
 func request(id: String, at: Variant = null, screen := "") -> void:
 	if not TIPS.has(id) or seen(id) or not tips_on() or not _active(): return
+	# 玩法选择策划案 v0.2: a finance save keeps only the exchange's own cards.
+	if game.base.finance() and not screen.begins_with("交易所"): return
 	if _queue.any(func(q): return q[0] == id): return
 	_queue.append([id, at, screen])
 
@@ -512,7 +518,7 @@ func _process(delta: float) -> void:
 	# up mid-fight, nor over a screen the field keeps running under (a box's
 	# window): what is queued waits until she is out of combat.
 	if not hold_for_fight().is_empty(): return
-	if not seen("base_departure") and game.in_base and game.modal.is_empty() and game.base_walk_active() and TutorialCard.step() <= TutorialCard.index_of("contract") \
+	if not game.base.finance() and not seen("base_departure") and game.in_base and game.modal.is_empty() and game.base_walk_active() and TutorialCard.step() <= TutorialCard.index_of("contract") \
 			and (not Story.is_on() or "wake" in game.base.story.seen):
 		_show_departure()
 		return
@@ -526,7 +532,7 @@ func _process(delta: float) -> void:
 				show_tip(q[0], q[1])
 				_showing_screen = str(q[2]) if q.size() > 2 else ""
 			return
-	if game.simulation_active() and game.modal.is_empty():
+	if game.simulation_active() and game.modal.is_empty() and not game.base.finance():
 		var found := first_in_sight()
 		if not found.is_empty(): show_tip(found.id, found.at)
 

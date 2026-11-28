@@ -8,21 +8,23 @@ extends RefCounted
 ## their regions' factions still take 赤金.
 ##
 ## base: units per 赤金 at index 1. rate: policy rate a year (paid on balances
-## at the 08:00 turn, no interest-parity offset, 拍板 #8). noise: volatility
-## against the old FX book's. spread: the conversion spread to or from 赤金.
+## at the 08:00 turn, no interest-parity offset, 拍板 #8). vol: a year's
+## volatility against 赤金, from the real-world model (用户 2026-11-26: 按真实
+##世界货币浮动值设定): majors 7–10% (日元/欧元、美元、英镑、瑞郎), a peg about
+## 1% (沙特里亚尔), 丹麦克朗-like 5%, 兹罗提/克朗 10%, 里拉 12%, 卢布 18%. spread: the conversion spread to or from 赤金.
 ## peg: held in a band around its centre. haven: strengthens in a panic.
 ## drift: a steady weakening per day (index up).
 const LIST := {
-	"lmd": {"name": "龙门币", "unit": "龙门币", "book": "fx", "region": "龙门", "base": 1000.0, "rate": 0.02, "noise": 1.0, "spread": 0.005},
-	"col": {"name": "哥伦比亚金券", "unit": "金券", "book": "fx_col", "region": "哥伦比亚", "base": 400.0, "rate": 0.05, "noise": 1.2, "spread": 0.006},
-	"vic": {"name": "维多利亚镑", "unit": "镑", "book": "fx_vic", "region": "维多利亚", "base": 80.0, "rate": 0.04, "noise": 1.4, "spread": 0.006},
-	"sar": {"name": "萨尔贡第纳尔", "unit": "第纳尔", "book": "fx_sar", "region": "萨尔贡", "base": 1500.0, "rate": 0.07, "noise": 0.3, "spread": 0.008, "peg": 0.02},
-	"lei": {"name": "莱塔尼亚杜卡特金币", "unit": "杜卡特", "book": "fx_lei", "region": "莱塔尼亚", "base": 12.0, "rate": 0.01, "noise": 0.5, "spread": 0.006},
-	"urs": {"name": "乌萨斯卢布", "unit": "卢布", "book": "fx_urs", "region": "乌萨斯", "base": 9000.0, "rate": 0.09, "noise": 1.5, "spread": 0.012},
-	"kje": {"name": "谢拉格法郎", "unit": "法郎", "book": "fx_kje", "region": "谢拉格", "base": 90.0, "rate": 0.005, "noise": 0.6, "spread": 0.006, "haven": true},
-	"kaz": {"name": "卡西米尔兹罗提", "unit": "兹罗提", "book": "fx_kaz", "region": "卡西米尔", "base": 450.0, "rate": 0.05, "noise": 1.2, "spread": 0.008},
-	"sir": {"name": "叙拉古里拉", "unit": "里拉", "book": "fx_sir", "region": "叙拉古", "base": 25000.0, "rate": 0.10, "noise": 1.3, "spread": 0.01, "drift": 0.0003},
-	"sam": {"name": "萨米克朗", "unit": "克朗", "book": "fx_sam", "region": "萨米", "base": 1200.0, "rate": 0.03, "noise": 1.0, "spread": 0.02},
+	"lmd": {"name": "龙门币", "unit": "龙门币", "book": "fx", "region": "龙门", "base": 1000.0, "rate": 0.02, "vol": 0.08, "spread": 0.005},
+	"col": {"name": "哥伦比亚金券", "unit": "金券", "book": "fx_col", "region": "哥伦比亚", "base": 400.0, "rate": 0.05, "vol": 0.07, "spread": 0.006},
+	"vic": {"name": "维多利亚镑", "unit": "镑", "book": "fx_vic", "region": "维多利亚", "base": 80.0, "rate": 0.04, "vol": 0.08, "spread": 0.006},
+	"sar": {"name": "萨尔贡第纳尔", "unit": "第纳尔", "book": "fx_sar", "region": "萨尔贡", "base": 1500.0, "rate": 0.07, "vol": 0.01, "spread": 0.008, "peg": 0.02},
+	"lei": {"name": "莱塔尼亚杜卡特金币", "unit": "杜卡特", "book": "fx_lei", "region": "莱塔尼亚", "base": 12.0, "rate": 0.01, "vol": 0.05, "spread": 0.006},
+	"urs": {"name": "乌萨斯卢布", "unit": "卢布", "book": "fx_urs", "region": "乌萨斯", "base": 9000.0, "rate": 0.09, "vol": 0.18, "spread": 0.012},
+	"kje": {"name": "谢拉格法郎", "unit": "法郎", "book": "fx_kje", "region": "谢拉格", "base": 90.0, "rate": 0.005, "vol": 0.07, "spread": 0.006, "haven": true},
+	"kaz": {"name": "卡西米尔兹罗提", "unit": "兹罗提", "book": "fx_kaz", "region": "卡西米尔", "base": 450.0, "rate": 0.05, "vol": 0.10, "spread": 0.008},
+	"sir": {"name": "叙拉古里拉", "unit": "里拉", "book": "fx_sir", "region": "叙拉古", "base": 25000.0, "rate": 0.10, "vol": 0.12, "spread": 0.01, "drift": 0.0003},
+	"sam": {"name": "萨米克朗", "unit": "克朗", "book": "fx_sam", "region": "萨米", "base": 1200.0, "rate": 0.03, "vol": 0.10, "spread": 0.02},
 }
 const ORDER: Array[String] = ["lmd", "col", "vic", "sar", "lei", "urs", "kje", "kaz", "sir", "sam"]
 ## High-yield currencies a panic drags down (§1.4).

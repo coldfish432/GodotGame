@@ -88,7 +88,8 @@ class MarketList extends Control:
 		for k in range(ids.size()):
 			var id: String = ids[k]
 			var text := I18n.t(Exchange.cfd_name(id))
-			_rows.append({"price": KLineChart._fmt(game.exchange.cfd_price(id)), "change": MarketWidgets.change_of(game, id), "text": text,
+			var price := game.exchange.cfd_price(id)
+			_rows.append({"price": KLineChart.fx_quote(price) if KLineChart._is_money(id) else KLineChart._fmt(price), "change": MarketWidgets.change_of(game, id), "text": text,
 				"width": AK.cn().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x,
 				"sub": I18n.t(MarketWidgets.status_of(game, id)), "spark": MarketWidgets.spark_closes(game, id)})
 		return _rows
@@ -140,17 +141,8 @@ class MarketList extends Control:
 			draw_string(AK.en(), Vector2(size.x - 104, y + 36), "%+.2f%%" % (change * 100.0), HORIZONTAL_ALIGNMENT_RIGHT, 96, 11, col)
 			MarketWidgets.draw_spark(self, row.spark, Rect2(size.x - 170, y + 8, 60, ROW - 18), col)
 
-## Day change of a market, or of a faction composite.
+## Day change of a market (a faction composite and a regional index have books of their own).
 static func change_of(game: GameManager, id: String) -> float:
-	if id.begins_with("comp:"):
-		var faction := id.substr(5)
-		var total := 0.0
-		var n := 0
-		for m in game.market.books:
-			if (game.market.books[m] as MarketState.Book).faction == faction:
-				total += game.market.change(m)
-				n += 1
-		return total / maxf(n, 1)
 	return game.market.change(id)
 
 ## Currency and state under a market's name: 赤金计价 · 活跃 / 盘口薄 / 暂停收货.
@@ -168,7 +160,11 @@ static func status_of(game: GameManager, id: String) -> String:
 		if game.market.halted(id): tags.append("暂停换出")
 		return " · ".join(tags)
 	# 统一行情: a pack line shows how many books quote it.
-	if game.market.is_line(id): return "报价 %d 家" % game.market.quotes_of(id).size()
+	if game.market.is_line(id): return "报价 %d 家" % game.market.quotes_all(id).size()
+	# A regional index: its currency (v0.2 §5.5).
+	if id.begins_with("reg:"):
+		var region_cur := str(RegionCatalog.info(id.substr(4)).get("cur", ""))
+		return Currencies.name_of(region_cur) if region_cur != "gold" else "赤金"
 	var faction: String = id.substr(5) if id.begins_with("comp:") else FactionCatalog.split(id)[0]
 	var parts: Array[String] = [Currencies.name_of(FactionCatalog.currency(faction))]
 	if not id.begins_with("comp:") and game.market.halted(id): parts.append("暂停收货")
@@ -182,15 +178,8 @@ static func sparkline(canvas: CanvasItem, game: GameManager, id: String, rect: R
 
 ## The closes a sparkline draws: the last half hour of 1-minute candles.
 static func spark_closes(game: GameManager, id: String) -> Array:
-	var src := id
-	if id.begins_with("comp:"):
-		var faction := id.substr(5)
-		for m in game.market.books:
-			if (game.market.books[m] as MarketState.Book).faction == faction:
-				src = m
-				break
 	var closes: Array = []
-	for c in game.market.candles(src, "1m", 30): closes.append(float(c[3]))
+	for c in game.market.candles(id, "1m", 30): closes.append(float(c[3]))
 	return closes
 
 static func draw_spark(canvas: CanvasItem, closes: Array, rect: Rect2, col: Color) -> void:

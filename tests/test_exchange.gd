@@ -16,6 +16,11 @@ func stash_add(item: Item) -> Item:
 	game.base.shelf.append(item)
 	return item
 
+## 企鹅物流 lands everything on the road now (交易包报价与实物合约谈判修订案 v0.2 §8.2).
+func land() -> void:
+	for s in game.exchange.shipments: s.due = 0
+	game.exchange._tick_shipments()
+
 ## Moves the clock (and the market with it).
 func later(seconds: int) -> void:
 	BaseState.clock_offset += seconds
@@ -55,23 +60,40 @@ func run() -> void:
 	var armor := stash_add(MaterialCatalog.create("防具包", 1))
 	set_index("lungmen:armor", 1.0)
 	var q := ex.quote_sell(armor, "lungmen")
-	var expected := 40000.0 * 1.25 * market.bid("lungmen:armor") * (1.0 - minf(0.3, 0.5 * 50000.0 / market.depth("lungmen:armor"))) * (1.0 - 0.035)
-	check("龙门商会 quotes base × preference × bid − slippage − 3.5%% (中立): %.0f" % float(q.net), q.ok and absf(float(q.net) - expected) < 1.0 and q.currency == "lmd")
+	# v0.2 §3.1: no preference at the terminal; the same basis both ways.
+	var expected := Packs.face("防具包") * 100.0 * market.bid("lungmen:armor") * (1.0 - minf(0.3, 0.5 * Packs.face("防具包") * 100.0 / (market.depth("lungmen:armor") * MarketState.RHODES_DEPTH))) * (1.0 - 0.035)
+	check("龙门商会 quotes base × bid − slippage − 3.5%% (中立), no preference: %.0f" % float(q.net), q.ok and absf(float(q.net) - expected) < 1.0 and q.currency == "lmd")
 	var gold_before := game.gold
-	check("selling pays 龙门币, rounded", ex.sell_item(armor, "lungmen") and game.gold - gold_before == roundi(float(q.net)) and not game.stash.has(armor))
+	var fare := int(q.fare)
+	var penguin_rev := float(market.firms.f_of("penguin").today.get("freight", 0.0))
+	check("selling ships it by 企鹅物流: the fare now, nothing paid yet", fare > 0 and ex.sell_item(armor, "lungmen") and game.gold - gold_before == -fare and not game.stash.has(armor) and ex.shipments.size() == 1)
+	check("the fare is 企鹅物流's revenue (用户 2026-11-26)", is_equal_approx(float(market.firms.f_of("penguin").today.get("freight", 0.0)) - penguin_rev, float(fare)))
+	land()
+	check("selling pays 龙门币 on arrival, rounded", game.gold - gold_before == roundi(float(q.net)) - fare)
 	check("selling builds relation and pushes the market", ex.relation("lungmen") > 0 and market.books["lungmen:armor"].p > 0.0)
 	var cube := stash_add(MaterialCatalog.create("源石包", 1))
 	var rq := ex.quote_sell(cube, "rhine")
 	var lmd_before := game.gold
 	# 货币精简与取整修订案 v1.0: 金券 is a quote; 莱茵生命 pays 龙门币 at the live rate.
-	check("莱茵生命 quotes 金券 but pays 龙门币 at the live rate, rounded", rq.currency == "col" and ex.sell_item(cube, "rhine") and game.gold - lmd_before == roundi(Exchange.live_lmd("col", float(rq.net))))
+	var sold_cube := ex.sell_item(cube, "rhine")
+	land()
+	check("莱茵生命 quotes 金券 but pays 龙门币 at the live rate, rounded", rq.currency == "col" and sold_cube and game.gold - lmd_before == roundi(Exchange.live_lmd("col", float(rq.net))) - int(rq.fare))
+	# 现货可自填数字 (用户 2026-11-25): any count out of the stacks, the last one split.
+	var pa := stash_add(MaterialCatalog.create("源石包", 3))
+	var pb := stash_add(MaterialCatalog.create("源石包", 4))
+	var held: Array[Item] = [pa, pb]
+	var q5 := ex.quote_sell_count(held, "rhine", 5)
+	check("selling 5 of 3+4 packs: one whole stack, 2 split from the next", q5.ok and not ex.quote_sell_count(held, "rhine", 8).ok and ex.sell_count(held, "rhine", 5) == 5 and not game.stash.has(pa) and game.stash.has(pb) and pb.quantity == 2)
+	game.base.take_from_shelf(pb)
 	var acct := ex.home_bars()
 	var ore := FieldCatalog.exclusive("mine")
 	game.inventory.try_add(ore)
 	check("a field-only faction refuses remote trade", not ex.quote_sell(ore, "reunion").ok and ex.quote_sell(ore, "reunion", false).ok)
 	ex.relations["lungmen"] = 50
 	var dirty := stash_add(MaterialCatalog.create("违禁品包", 1))
-	check("contraband to 鼠王 costs 龙门商会 relation", ex.sell_item(dirty, "rat") and ex.relation("lungmen") == 45)
+	var sold_dirty := ex.sell_item(dirty, "rat")
+	land()
+	check("contraband to 鼠王 costs 龙门商会 relation", sold_dirty and ex.relation("lungmen") == 45)
 	ex.relations["karlan"] = Exchange.RANK_AT[1]
 	var fee_r1 := ex.remote_fee("karlan")
 	ex.relations["karlan"] = Exchange.RANK_AT[5]
@@ -80,18 +102,41 @@ func run() -> void:
 	var packs := game.material_count("建材包")
 	var lmd := game.gold
 	check("the terminal sells no loose goods", not ex.buy_material("lungmen", "螺栓", 5) and game.gold == lmd)
-	check("龙门商会 sells the packs of its shelf, never gear", FactionCatalog.packs_sold("lungmen").has("建材包") and not FactionCatalog.packs_sold("lungmen").has("武器包"))
-	check("buying a pack pays and goes straight into the warehouse (仓库修订)", ex.buy_material("lungmen", "建材包", 1) and game.gold < lmd and game.material_count("建材包") == packs + 1)
+	# 用户 2026-11-25: every pack on the spot, gear and contraband too.
+	check("龙门商会 sells every pack it buys, gear too", FactionCatalog.packs_sold("lungmen").has("建材包") and FactionCatalog.packs_sold("lungmen").has("武器包"))
+	check("every pack is sold somewhere", Packs.ORDER.all(func(p): return FactionCatalog.ORDER.any(func(f): return FactionCatalog.packs_sold(f).has(p))))
+	var bought := ex.buy_material("lungmen", "建材包", 1)
+	check("a bought pack is on the road, not in the warehouse yet", bought and game.gold < lmd and game.material_count("建材包") == packs)
+	land()
+	check("and lands in the warehouse (仓库修订)", game.material_count("建材包") == packs + 1)
+	# 用户 2026-11-26: 买入未到时不能卖出，卖出直接扣存储，钱到货后再按卖出那一刻的售价给.
+	var road_before := game.material_count("建材包")
+	ex.buy_material("lungmen", "建材包", 2)
+	check("bought packs on the road cannot be sold", game.material_count("建材包") == road_before and game.stash.filter(func(i): return i.material_id == "建材包").reduce(func(n, i): return n + i.quantity, 0) == road_before)
+	land()
+	var sell_these: Array[Item] = []
+	for it in game.stash:
+		if it.material_id == "建材包": sell_these.append(it)
+	var qsale := ex.quote_sell_count(sell_these, "lungmen", 2)
+	var gold_sale := game.gold
+	check("selling takes them out of the warehouse at once", ex.sell_count(sell_these, "lungmen", 2) == 2 and game.material_count("建材包") == road_before)
+	set_index("lungmen:build", 0.4)
+	land()
+	var fare_sale := ex.fare_of(Exchange.lmd_eq(str(qsale.currency), float(qsale.net)))
+	check("paid on arrival at the price of the moment it was sold: +%d" % (game.gold - gold_sale), absf(float(game.gold - gold_sale) - (float(qsale.net) - fare_sale)) <= 2.0)
+	set_index("lungmen:build", 1.0)
 	# 用户 2026-11-24: 取消额度 — no buy quota, as many as she pays for.
 	var before := game.material_count("建材包")
-	check("no buy quota: 20 packs at once go through", ex.buy_material("lungmen", "建材包", 20) and game.material_count("建材包") == before + 20)
+	var twenty := ex.buy_material("lungmen", "建材包", 20)
+	land()
+	check("no buy quota: 20 packs at once go through", twenty and game.material_count("建材包") == before + 20)
 	# Out of the warehouse again: a forward below must find no packs to settle with.
 	game.consume_materials({"建材包": game.material_count("建材包")})
 	later(600)
 	# --- Orders -------------------------------------------------------------------
 	var sword := stash_add(MaterialCatalog.create("武器包", 1))
 	set_index("karlan:weapon", 1.0)
-	check("a limit sell escrows the item", ex.place_sell_order(sword, "karlan", "limit", 110.0) and not game.stash.has(sword) and ex.orders.size() == 1)
+	check("a limit sell escrows the item", ex.place_sell_order(sword, "karlan", "limit", 1.1 * Packs.quote_base("weapon")) and not game.stash.has(sword) and ex.orders.size() == 1)
 	later(4)
 	check("it waits below the limit", ex.orders.size() == 1)
 	acct = ex.home_bars()
@@ -99,7 +144,7 @@ func run() -> void:
 	later(4)
 	check("and fills when the market reaches it, whole bars into the warehouse", ex.orders.is_empty() and ex.home_bars() > acct)
 	var shield := stash_add(MaterialCatalog.create("防具包", 1))
-	ex.place_sell_order(shield, "karlan", "stop", 50.0)
+	ex.place_sell_order(shield, "karlan", "stop", 0.5 * Packs.quote_base("armor"))
 	check("cancelling returns the item to the warehouse", ex.cancel_order(ex.orders[-1].id) and game.base.shelf.any(func(i): return i.material_id == "防具包"))
 	# --- Forwards -----------------------------------------------------------------
 	ex.relations["lungmen"] = Exchange.RANK_AT[3]
@@ -114,7 +159,10 @@ func run() -> void:
 	stash_add(MaterialCatalog.create("建材包", 2))
 	var rel := ex.relation("lungmen")
 	balance = game.gold
-	check("delivering pays K × Q plus the margin back", ex.deliver_forward(f.id) and game.gold - balance == roundi(float(f.k) * 2 + float(f.margin)) and ex.relation("lungmen") == rel + 10)
+	var fare_f := ex.forward_ship_fee(f)
+	var shipped := ex.deliver_forward(f.id)
+	land()
+	check("delivering (by 企鹅物流) pays K × Q plus the margin back", shipped and game.gold - balance == roundi(float(f.k) * 2 + float(f.margin)) - fare_f and ex.relation("lungmen") == rel + Exchange.deal_relation(f))
 	ex.open_forward("lungmen", "建材包", 3, 0, true, 1)
 	rel = ex.relation("lungmen")
 	later(3700)
@@ -122,12 +170,27 @@ func run() -> void:
 	check("the cooldown lasts at least six hours", int(ex.forward_cooldown["lungmen"]) - market.t >= Exchange.DEFAULT_MIN_COOLDOWN - 200)
 	ex.relations["karlan"] = Exchange.RANK_AT[3]
 	stash_add(MaterialCatalog.create(Economy.GOLD_ID, 500))
-	check("gear packs only go one way: no 收货合约", not ex.open_forward("karlan", "武器包", 1, 0, false, 1) and Exchange.forward_side_refusal("karlan", "武器包", false) == "只能交货")
+	check("gear packs take a 收货合约 too", Exchange.forward_side_refusal("karlan", "武器包", false) == "")
 	var cold := game.material_count("寒地物资包")
-	check("a 收货合约 opens", ex.open_forward("karlan", "寒地物资包", 1, 0, false, 1))
+	# v0.2 §4: 喀兰贸易 favours 寒地物资 and will not part with it at the fair price.
+	var fair_cold := ex.forward_price("karlan", "寒地物资包", 0, false)
+	var ask_cold := ex.asking_price("karlan", "寒地物资包", 1, 0, false, 1)
+	check("it names a price above fair for goods it favours: %.1f > %.1f" % [ask_cold, fair_cold], ask_cold > fair_cold and int(ex.forward_terms("karlan", "寒地物资包", 1, 0, false, 1, ask_cold).total) > 0)
+	check("a 收货合约 opens at that price", ex.open_forward("karlan", "寒地物资包", 1, 0, false, 1, ask_cold))
+	# 谈判 (v0.2 §4): the factors, a price too greedy refused, no rank gate on leverage.
+	var t_fair := ex.forward_terms("lungmen", "建材包", 2, 2, true, 3, ex.forward_price("lungmen", "建材包", 2, true))
+	var names: Array = t_fair.factors.map(func(x): return str(x[0]))
+	check("the terms list each factor: %s" % ", ".join(names), ["合作意向", "价格", "态度", "需求", "规模", "期限", "信誉", "保证金", "敌对", "时事"].all(func(n): return n in names) and int(t_fair.fare) > 0)
+	var greedy := ex.forward_price("lungmen", "建材包", 2, true) * 1.2
+	check("asking 20% over fair to deliver: they decline", int(ex.forward_terms("lungmen", "建材包", 2, 2, true, 3, greedy).total) <= 0 and not ex.open_forward("lungmen", "建材包", 2, 2, true, 3, greedy))
+	check("more leverage, less willing", int(ex.forward_terms("lungmen", "建材包", 2, 2, true, 20, greedy / 1.2).total) < int(t_fair.total))
+	ex.relations["rhine"] = Exchange.RANK_AT[1]
+	check("no rank needed for 20× any more (中立 莱茵生命)", ex.forward_refusal("rhine", 20).is_empty())
+	check("a default weighs on the record", ex.credit_score("lungmen") < 0)
 	later(3700)
+	land()
 	check("and at expiry pays the rest and the goods arrive", ex.forwards.is_empty() and game.material_count("寒地物资包") == cold + 1)
-	ex.open_forward("karlan", "建材包", 5, 1, false, 3)
+	ex.open_forward("karlan", "建材包", 5, 1, false, 3, ex.asking_price("karlan", "建材包", 5, 1, false, 3))
 	var fwd: Dictionary = ex.forwards[-1]
 	set_index("karlan:build", 0.3)
 	later(4)
@@ -141,7 +204,8 @@ func run() -> void:
 	set_index("fx", 2.0)   # profit about 40,000
 	check("a rising rate shows profit: %.0f" % ex.cfd_pnl(c), ex.cfd_pnl(c) > 19000.0)
 	balance = game.gold
-	var profit := ex.cfd_pnl(c) - float(c.notional) * Exchange.CFD_FEE
+	var profit := ex.cfd_pnl(c, true) - float(c.notional) * ex.cfd_fee("fx")
+	check("the shown profit is what closing pays (用户 2026-11-26)", is_equal_approx(ex.cfd_net(c), profit))
 	ex.close_cfd(c.id)
 	# 用户 2026-10-23: no daily cap on CFD profit.
 	check("closing pays the margin plus the whole profit: +%d" % (game.gold - balance), absf(game.gold - balance - (8000.0 + profit)) <= 1.0)
@@ -163,6 +227,53 @@ func run() -> void:
 	ex.relations["kazimierz"] = 0
 	check("leverage does not need the issuer's rank", ex.cfd_refusal("comp:lungmen", 2, 5.0).is_empty() and ex.cfd_refusal("comp:lungmen", 888, 5.0).is_empty())
 	check("888× is the top", ex.cfd_refusal("fx", 889, 5.0) == "杠杆不可用" and ex.cfd_refusal("fx", 0, 5.0) == "杠杆不可用" and not ex.open_cfd("fx", 1, 889, 5.0))
+	# 用户 2026-11-25 ×888 几乎立刻强平: marked at the mid, the spread paid on closing.
+	var n_before := ex.cfds.size()
+	check("a 888× position opens", ex.open_cfd("build", 1, 888, 50.0))
+	if ex.cfds.size() == n_before: ex.cfds.append({"id": -1, "underlying": "build", "dir": 1, "notional": 1.0, "margin": 1.0, "entry": 1.0, "currency": "lmd", "issuer": "", "lev": 1, "cap": 1})
+	var hot: Dictionary = ex.cfds[-1]
+	check("unmoved, it is worth its margin and not called", is_equal_approx(ex.cfd_pnl(hot), 0.0) and ex.margin_ratio(hot, ex.cfd_pnl(hot)) >= Exchange.CALL_RATIO - 1e-6)
+	ex._tick_cfds()
+	check("so the next tick does not close it", ex.cfds.has(hot))
+	check("closing pays the spread both ways", ex.cfd_pnl(hot, true) < 0.0)
+	ex.close_cfd(int(hot.id))
+	check("closed", ex.cfds.size() == n_before)
+	# 用户 2026-11-26 (两处都改): a currency CFD costs a real broker's spread, no fee.
+	check("a currency CFD has no fee, goods still do", ex.cfd_fee("fx") == 0.0 and ex.cfd_fee("x_col") == 0.0 and ex.cfd_fee("build") > 0.0)
+	check("a major's half spread is about half a pip, 卢布 wider, 第纳尔 narrower",
+		is_equal_approx(ex._cfd_half_spread("x_col"), 0.00005 * 0.07 / 0.08) and ex._cfd_half_spread("fx_urs") > ex._cfd_half_spread("fx") and ex._cfd_half_spread("fx_sar") < ex._cfd_half_spread("fx"))
+	var gold_fx := game.gold
+	check("a 888× 金券 position opens", ex.open_cfd("x_col", 1, 888, 5000.0))
+	var fxp: Dictionary = ex.cfds[-1]
+	check("opening takes only the margin", gold_fx - game.gold == 5000)
+	check("closed at once it loses about a pip's worth, not the margin: %.0f" % ex.cfd_net(fxp), ex.cfd_net(fxp) < 0.0 and ex.cfd_net(fxp) > -5000.0 * 0.2)
+	ex.close_cfd(int(fxp.id))
+	check("and pays back what was shown", absf(game.gold - gold_fx) <= 1000.0)
+	# 用户 2026-11-26 (自动追加是追加最小需追加数): the top-up is the least back to 100%.
+	check("a 888× position to top up", ex.open_cfd("x_col", 1, 888, 5000.0))
+	var low: Dictionary = ex.cfds[-1]
+	low.entry = float(low.entry) * 1.0003   # about 27% of the margin lost
+	var least := ex.min_top_up(low)
+	check("the least top-up brings it back to 100%%: %.0f" % least, least > 0.0 and ex.margin_ratio({"margin": float(low.margin) + least, "cap": low.cap, "notional": low.notional}, ex.cfd_pnl(low)) >= 1.0
+		and ex.margin_ratio({"margin": float(low.margin) + least * 0.99, "cap": low.cap, "notional": low.notional}, ex.cfd_pnl(low)) < 1.0)
+	ex.set_auto_margin(int(low.id), 0.5)
+	var m_before := float(low.margin)
+	ex._tick_cfds()
+	check("自动追加 pays just that: +%.0f" % (float(low.margin) - m_before), absf(float(low.margin) - m_before - least) <= 1.0 and ex.margin_ratio(low, ex.cfd_pnl(low)) >= 1.0)
+	ex.close_cfd(int(low.id))
+	# 用户 2026-11-25 作物包改为可购买: those who take crops sell them.
+	var crop_sellers := FactionCatalog.ORDER.filter(func(f): return FactionCatalog.preference(str(f), "crop") > 0.0 and "作物包" in FactionCatalog.packs_sold(str(f)))
+	check("作物包 is on sale (%s)" % ", ".join(crop_sellers), not crop_sellers.is_empty() and ex.quote_buy(str(crop_sellers[0]), "作物包").ok)
+	# 用户 2026-11-25 用龙门币补: no bars, the 赤金 margin is bought with 龙门币.
+	if ex.home_bars() > 0: game.consume_materials({Economy.GOLD_ID: ex.home_bars()})
+	var lmd_held := game.gold
+	var need_bars := Exchange.pay_whole("gold", 5.0 * (1.0 + ex.cfd_fee("comp:karlan") * 888))
+	var topup := ex.margin_lmd("gold", 5.0 * (1.0 + ex.cfd_fee("comp:karlan") * 888))
+	var n_cfds := ex.cfds.size()
+	check("no bars: a 赤金 CFD opens on 龙门币 (%d bars = %d)" % [need_bars, topup], ex.home_bars() == 0 and ex.free_for_margin("gold") >= 5.0 and ex.open_cfd("comp:karlan", 1, 888, 5.0)
+		and lmd_held - game.gold == topup and topup == ex.convert_lmd(true, need_bars) and ex.cfds.size() == n_cfds + 1)
+	ex.close_cfd(int(ex.cfds[-1].id))
+	game.gold = 900000
 	ex.relations["kazimierz"] = Exchange.RANK_AT[1]
 	# The rank reads the effective relation: clear the modifiers the market's
 	# factions have built up by now (运营策划案 §3.9). Opened a minute before 08:00
@@ -192,7 +303,11 @@ func run() -> void:
 	ex.fin._loan_interest()
 	check("interest once a trading day at the floating rate: %.4f%%" % (day_rate * 100.0), ex.loan == ceili(10000 * (1.0 + day_rate)))
 	ex.loan = 10000
-	check("tiers", is_equal_approx(Exchange.loan_rate(112000), 0.02) and is_equal_approx(Exchange.loan_rate(252000), 0.03) and is_equal_approx(Exchange.loan_rate(420000), 0.04))
+	# 阶梯利率 (用户 2026-11-25): 1万 / 5万 / 20万, each slice at its own step.
+	check("the first 10,000 pays no premium", is_zero_approx(RhodesFinance.step_share(10000)))
+	check("50,000: 40,000 of it at a third", is_equal_approx(RhodesFinance.step_share(50000), 40000.0 / 3.0 / 50000.0))
+	check("400,000: the slices blend toward the whole premium", is_equal_approx(RhodesFinance.step_share(400000), (40000.0 / 3.0 + 150000.0 * 2.0 / 3.0 + 200000.0) / 400000.0))
+	check("a bigger debt pays a higher rate", ex.loan_rate_now(10000) < ex.loan_rate_now(50000) and ex.loan_rate_now(50000) < ex.loan_rate_now(200000) and is_equal_approx(ex.fin.step_rate(3), ex.fin.step_rate(0) + RhodesFinance.LOAN_DEBT_PREMIUM * BaseState.day_share() * (0.8 if game.base.researched("loan_terms") else 1.0)))
 	ex.loan = 200000
 	game.gold = 10000
 	var taken := ex.on_settlement(8000)
@@ -226,6 +341,17 @@ func run() -> void:
 	ex.toggle_watch("fx")
 	check("watching", ex.watch.has("fx"))
 	ex.add_alert("fx", ">=", ex.cfd_price("fx") * 1.01)
+	var ex_old := Exchange.new()
+	ex_old.market = ex.market
+	ex_old.load_data({"alerts": [{"id": 1, "market": "lungmen:build", "op": ">=", "price": 110.0}, {"id": 2, "market": "fx", "op": ">=", "price": 1100.0}],
+		"cfds": [{"id": 3, "underlying": "rhine:electronic", "entry": 100.0, "tp": 120.0, "sl": 0.0}], "orders": [{"id": 4, "type": "limit", "market": "lungmen:weapon", "price": 90.0}]})
+	check("an old save's pack prices move to 龙门币 per pack, the money ones stay",
+		is_equal_approx(float(ex_old.alerts[0].price), 110.0 * 100.0) and is_equal_approx(float(ex_old.alerts[1].price), 1100.0)
+		and is_equal_approx(float(ex_old.cfds[0].entry), 12000.0) and is_equal_approx(float(ex_old.cfds[0].tp), 14400.0) and is_equal_approx(float(ex_old.orders[0].price), 36000.0))
+	var ex_v1 := Exchange.new()
+	ex_v1.market = ex.market
+	ex_v1.load_data({"quote_version": 1, "alerts": [{"id": 1, "market": "lungmen:build", "op": ">=", "price": 85.0}]})
+	check("and one saved at the first try's levels too", is_equal_approx(float(ex_v1.alerts[0].price), 10000.0))
 	set_index("fx", 2.0)
 	later(4)
 	check("a price alert fires once", ex.alerts.is_empty())

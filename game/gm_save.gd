@@ -18,6 +18,31 @@ var saved_active := false
 ## save_base_soon's pending write and its arguments.
 var queued := false
 var _queued_args: Array = [false, {}]
+## 自动保存 (用户 2026-11-25): in the real game a save only marks the account
+## changed; it is written every SystemScreens "autosave_minutes" (10 by
+## default), and at once when a contract starts or ends, for a terminal or
+## ticker following the save, a run saved to quit and leaving with 保存.
+## Tests never set it: every save_base writes there as before.
+static var deferred := false
+var dirty := false
+var _pending_active := false
+var _written_active := false
+var _last_write := 0
+
+const AUTOSAVE_MINUTES := [5, 10, 15, 30]
+
+static func autosave_minutes() -> int:
+	var m := int(SystemScreens.settings.get("autosave_minutes", 10))
+	return m if m in AUTOSAVE_MINUTES else 10
+
+## The deferred write once its time has come (GameManager._process).
+func autosave_tick() -> void:
+	if not deferred or not dirty: return
+	if Time.get_ticks_msec() - _last_write >= autosave_minutes() * 60000: save_now()
+
+## Writes what is pending now (leaving with 保存, the lock handed over).
+func save_now() -> void:
+	write(_pending_active if dirty else _written_active, {}, true)
 
 func _init(owner: GameManager) -> void:
 	game = owner
@@ -58,7 +83,7 @@ func lock_tick(delta: float) -> void:
 		followed = save_lock.readers_present()
 		if followed and not was: game._market_save_left = minf(game._market_save_left, GameManager.MARKET_SAVE_FOLLOWED)
 		if save_lock.release_requested():
-			game.save_base()
+			save_now()
 			save_lock.release()
 			_seen_seq = ""
 			game._refresh_app()
@@ -98,10 +123,14 @@ func flush() -> void:
 	queued = false
 	game.save_base(_queued_args[0], _queued_args[1])
 
-func write(active_contract: bool, run: Dictionary) -> void:
+func write(active_contract: bool, run: Dictionary, force: bool = false) -> void:
 	if not game.save_enabled or not game.writer(): return
 	# This write is the newest: a queued one has nothing left to add.
 	queued = false
+	if deferred and not force and run.is_empty() and active_contract == _written_active and not followed and game.app_mode.is_empty() and FileAccess.file_exists(game.save_path):
+		dirty = true
+		_pending_active = active_contract
+		return
 	var player := game.player
 	var carried := game.carried_items()
 	var worn := {}
@@ -129,15 +158,13 @@ func write(active_contract: bool, run: Dictionary) -> void:
 			for key in ["gold", "base", "exchange"]: old[key] = data[key]
 			data = old
 	game.market.save_file(game.market_path())
-	var file := FileAccess.open(save_path + ".tmp", FileAccess.WRITE)
-	if file == null:
-		game.notice("存档写入失败：当前会话仍可继续。")
+	# Never leaves the save empty: a write that did not land keeps the old one.
+	if not SaveSlots.write_text(save_path, JSON.stringify(data)):
+		game.notice("存档写入失败（磁盘空间不足？），旧存档保留。")
 		return
-	file.store_string(JSON.stringify(data))
-	file.close()
-	if FileAccess.file_exists(save_path): DirAccess.copy_absolute(save_path, save_path + ".bak")
-	if DirAccess.rename_absolute(save_path + ".tmp", save_path) != OK:
-		game.notice("存档替换失败，旧存档保留。")
+	dirty = false
+	_written_active = active_contract
+	_last_write = Time.get_ticks_msec()
 	game.save_lock_saved()
 
 func read() -> void:
@@ -146,6 +173,9 @@ func read() -> void:
 	var base := game.base
 	if not FileAccess.file_exists(save_path):
 		base.start_locked()
+		# 玩法选择策划案 v0.2: what the new-save card asked.
+		if SystemScreens.new_play_mode == "finance": game.start_finance()
+		SystemScreens.new_play_mode = "full"
 		return
 	# An empty save (and backup) is no save: start fresh and keep saving.
 	if FileAccess.get_file_as_string(save_path).strip_edges().is_empty() and (not FileAccess.file_exists(save_path + ".bak") or FileAccess.get_file_as_string(save_path + ".bak").strip_edges().is_empty()): return
@@ -192,6 +222,8 @@ func read() -> void:
 		var dropped := Item.from_data(data)
 		if not seen.has(dropped.uid) and dropped.insured: game._insured_left_behind.append(dropped)
 	saved_active = bool(parsed.get("active_contract", false))
+	_written_active = saved_active
+	_last_write = Time.get_ticks_msec()
 	# The terminal and ticker never settle a run in progress: only the game does.
 	if saved_active and game.app_mode.is_empty():
 		game.set_rng_states(parsed.get("rng_streams", parsed.get("rng_state", "1")))

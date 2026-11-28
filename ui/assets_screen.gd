@@ -19,8 +19,19 @@ const ASSET_TABS := ["运营", "存款", "信贷", "证券"]
 const ROW_H := 24.0
 
 static var firm := "swire"
+## 企业页 (v0.2 §7.2): which list, the region picked ("" all), the IPO picked and the amount.
+static var firm_view := 0
+static var firm_region := ""
+static var ipo_pick := ""
+static var ipo_amount := 10000.0
 static var amount := 10000.0
 static var gold_amount := 1.0
+## 借/还 amounts she typed (用户 2026-11-25: 都改为可填数字).
+static var loan_amount := 10000.0
+static var repay_amount := 10000.0
+## Fund units / shares to sell; −1 = all she holds (用户 2026-11-25).
+static var fund_sell := -1.0
+static var stock_sell := -1.0
 static var term := 1
 static var bond_pick := 0
 static var bond_term := 0
@@ -149,8 +160,12 @@ static func _tone(v: float) -> Color:
 static func _num(v: float, d := 2) -> String:
 	return ("%." + str(d) + "f") % v if absf(v) < 1e6 and not is_inf(v) and not is_nan(v) else "—"
 
-## 5.41M / 12.3k / 0.85: a figure in a narrow cell.
+## 5.41M / 12.3k / 0.85: a figure in a narrow cell (the world is 10⁶ deep now:
+## B and T too, 用户 2026-11-26).
 static func _compact(v: float) -> String:
+	if is_inf(v) or is_nan(v): return "—"
+	if absf(v) >= 1e12: return "%.2fT" % (v / 1e12)
+	if absf(v) >= 1e9: return "%.2fB" % (v / 1e9)
 	if absf(v) >= 1e6: return "%.2fM" % (v / 1e6)
 	if absf(v) >= 1e4: return "%.1fk" % (v / 1e3)
 	return "%.2f" % v
@@ -428,6 +443,14 @@ static func assets_page(menu: FieldMenu, stage: Control) -> void:
 		2: _credit_tab(menu, card)
 		3: _securities_tab(menu, card)
 
+## What the sell box shows: what she typed, or all she holds (−1), never more.
+static func _sell_units(typed: float, held: float, decimals: int) -> float:
+	return _floor_to(held, decimals) if typed < 0.0 else clampf(typed, 0.0, _floor_to(held, decimals))
+
+static func _floor_to(v: float, decimals: int) -> float:
+	var k := pow(10.0, decimals)
+	return floorf(v * k + 1e-6) / k
+
 static func _redo(menu: FieldMenu) -> Callable:
 	return func(): menu.game.save_base(); ExchangeScreen.build(menu)
 
@@ -447,7 +470,7 @@ static func _upkeep_tab(menu: FieldMenu, card: VBoxContainer, bill: Dictionary) 
 		var short := need > 0.0 and days < 1.0
 		var used := 0
 		for k in it.get("from_stock", {}): used += int(it.from_stock[k])
-		rows.append([RhodesFinance.FACILITY_NAMES[f], str(it.get("material", RhodesFinance.UPKEEP[f][0])),
+		rows.append([RhodesFinance.FACILITY_NAMES[f], str(it.get("material", RhodesFinance.material_for(f))),
 			[str(have), AK.RED if short else AK.FG], [("%.1f" % days) if need > 0.0 and days < 9999.0 else "—", AK.RED if short else AK.FG],
 			str(used), str(int(it.get("bought", 0))), _fmt(float(it.get("cost", 0))), _fmt(fin.family_value(f))])
 	var cols := [["设施", 100, 0], ["材料", 104, 0], ["库存", 60, 2], ["可用天数", 80, 2], ["今日用库存", 90, 2], ["今日买进", 80, 2], ["今日费用", 96, 2], ["库存估值", 96, 2]]
@@ -513,21 +536,31 @@ static func _credit_tab(menu: FieldMenu, card: VBoxContainer) -> void:
 	used.custom_minimum_size = Vector2(714, 8)
 	card.add_child(used)
 	_gap(card, 8)
+	var room := maxi(0, fin.loan_limit() - ex.loan)
+	var steps := PackedStringArray()
+	var below := 0
+	for i in range(RhodesFinance.LOAN_STEPS.size() + 1):
+		var top := int(RhodesFinance.LOAN_STEPS[i][0]) if i < RhodesFinance.LOAN_STEPS.size() else -1
+		steps.append("%s %.3f%%" % [("≤" + _fmt(top)) if top > 0 else (">" + _fmt(below)), fin.step_rate(i) * 100.0])
+		below = top
+	card.add_child(AK.label("阶梯利率/日  %s" % "   ".join(steps), 12, AK.MUTE))
+	var borrow := clampf(loan_amount, 0.0, float(room))
+	ExchangeScreen._number(card, "借款", borrow, 0, 10000.0, 0.0, func(v): loan_amount = v; ExchangeScreen.build(menu), "龙门币", func(): return float(room))
 	var lrow := _row(card)
-	for n in [10000, 50000, 200000]:
-		var amt := int(n)
-		_btn(lrow, "借 %s" % Economy.format(amt), not fin.loan_locked() and ex.loan + amt <= fin.loan_limit(), func(): fin.borrow(amt); redo.call(), "plain", 120)
-	var pay := mini(ex.loan, maxi(game.gold, 0))
-	_btn(lrow, "还 %s" % Economy.format(pay), ex.loan > 0 and game.gold > 0, func(): fin.repay(mini(ex.loan, game.gold)); redo.call(), "blue", 140)
+	var take := roundi(borrow)
+	_btn(lrow, "借 %s  →  %.3f%%/日" % [_fmt(take), fin.loan_rate(ex.loan + take) * 100.0], take > 0 and not fin.loan_locked() and ex.loan + take <= fin.loan_limit(), func(): fin.borrow(take); redo.call(), "plain", 240)
+	var most := mini(ex.loan, maxi(game.gold, 0))
+	var back := clampf(repay_amount, 0.0, float(most))
+	ExchangeScreen._number(card, "还款", back, 0, 10000.0, 0.0, func(v): repay_amount = v; ExchangeScreen.build(menu), "龙门币", func(): return float(most))
+	var rrow := _row(card)
+	var give := roundi(back)
+	_btn(rrow, "还 %s" % _fmt(give), give > 0, func(): fin.repay(give); redo.call(), "blue", 240)
 	_gap(card, 8)
 	card.add_child(AK.section("自动还款", "AUTO"))
 	var arow := _row(card)
 	_btn(arow, "自动还款：%s" % ("开" if fin.auto_repay else "关"), true, func(): fin.auto_repay = not fin.auto_repay; redo.call(), "plain", 140)
-	_btn(arow, "−", fin.reserve_days > 0, func(): fin.reserve_days = maxi(0, fin.reserve_days - 1); redo.call(), "plain", 30)
-	var keep := AK.label("保留 %d 天  %s" % [fin.reserve_days, _fmt(fin.reserve())], 12, AK.FG)
-	keep.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	arow.add_child(keep)
-	_btn(arow, "+", fin.reserve_days < 30, func(): fin.reserve_days = mini(30, fin.reserve_days + 1); redo.call(), "plain", 30)
+	var days := ExchangeScreen._number(card, "保留天数", fin.reserve_days, 0, 1.0, 0.0, func(v): fin.reserve_days = clampi(int(v), 0, 30); redo.call(), "天")
+	days.get_parent().add_child(AK.label(_fmt(fin.reserve()), 12, AK.FG))
 
 static func _securities_tab(menu: FieldMenu, card: VBoxContainer) -> void:
 	var game := menu.game
@@ -554,11 +587,13 @@ static func _securities_tab(menu: FieldMenu, card: VBoxContainer) -> void:
 	gold_amount = maxf(1.0, roundf(gold_amount))
 	ExchangeScreen._number(left, "赤金", gold_amount, 0, 1.0, 1.0, func(v): gold_amount = maxf(1.0, roundf(v)); ExchangeScreen.build(menu), "块", func(): return float(ex.home_bars()))
 	var have := ex.home_bars() >= int(gold_amount)
-	var brow := _row(left)
 	var fund := str(funds[gold_pick])
 	var held := float((sec.funds.get(fund, {}) as Dictionary).get("units", 0.0))
+	var fsell := _sell_units(fund_sell, held, 2)
+	ExchangeScreen._number(left, "卖出份额", fsell, 2, 1.0, 0.0, func(v): fund_sell = v; ExchangeScreen.build(menu), "", func(): return held)
+	var brow := _row(left)
 	_btn(brow, "买入", have, func(): sec.buy_fund(fund, gold_amount); redo.call(), "blue", 100)
-	_btn(brow, "全部卖出", held > 0.0, func(): sec.sell_fund(fund, held); redo.call(), "plain", 110)
+	_btn(brow, "卖出 %.2f" % fsell, fsell > 0.0, func(): sec.sell_fund(fund, held if fsell >= _floor_to(held, 2) else fsell); fund_sell = -1.0; redo.call(), "plain", 130)
 	# Right: bonds.
 	var right := VBoxContainer.new()
 	right.add_theme_constant_override("separation", 6)
@@ -606,20 +641,15 @@ static func firms_page(menu: FieldMenu, stage: Control) -> void:
 	var m := game.market
 	var sec := game.exchange.securities
 	var redo := _redo(menu)
-	if not FirmCatalog.FIRMS.has(firm): firm = FirmCatalog.ORDER[0]
-	# Left: the watchlist.
-	var list := _card(stage, Vector2(16, TOP + 38), Vector2(330, BOTTOM - TOP - 46), "上市企业", "LISTED  %d" % FirmCatalog.ORDER.size())
-	var rows: Array = []
-	var picked := 0
-	for i in range(FirmCatalog.ORDER.size()):
-		var id: String = FirmCatalog.ORDER[i]
-		if id == firm: picked = i
-		var r := m.firms.cached_ratios(id)
-		var ch := MarketWidgets.change_of(game, "stock:" + id) if m.stocks.has(id) else 0.0
-		rows.append([FirmCatalog.name_of(id), KLineChart._fmt(m.stock_price(id)), [_pct(ch), _tone(ch)],
-			_num(float(r.pe), 1) if float(r.pe) < 999.0 else "—", [_num(float(r.peg)) if float(r.peg) > 0.0 and float(r.peg) < 999.0 else "—", _peg_tone(float(r.peg))]])
-	_table(list, [["名称", 112, 0], ["现价", 54, 2], ["涨跌", 56, 2], ["市盈率", 42, 2], ["PEG", 42, 2]], rows, picked,
-		func(i): firm = FirmCatalog.ORDER[i]; ExchangeScreen.build(menu))
+	var listed: Array[String] = m.firms.listed_ids()
+	if not firm in listed: firm = listed[0]
+	# Left (v0.2 §7.2): the listed firms by region, the IPO calendar, tender offers.
+	var list := _card(stage, Vector2(16, TOP + 38), Vector2(330, BOTTOM - TOP - 46), "上市企业", "LISTED  %d" % listed.size())
+	list.add_child(ExchangeScreen._seg(["上市企业", "新股日历", "要约收购"], firm_view, func(i): firm_view = i; ExchangeScreen.build(menu), 11, 306))
+	match firm_view:
+		1: _ipo_calendar(menu, list)
+		2: _tenders(menu, list)
+		_: _listed_list(menu, list, listed)
 	# Middle: the quote, the chart, the ratios.
 	var x := 356.0
 	var w := 524.0
@@ -680,18 +710,18 @@ static func firms_page(menu: FieldMenu, stage: Control) -> void:
 	var q: Array = m.firms.f_of(firm).get("quarters", [])
 	if not q.is_empty():
 		var last: Dictionary = q[-1]
-		var c := func(v): return _fmt(Exchange.from_lmd(cur, float(v)))
+		var c := func(v): return _compact(Exchange.from_lmd(cur, float(v)))
 		var qw := w / 8.0
 		_table(mid, [["营收", qw, 2], ["成本", qw, 2], ["费用", qw, 2], ["研发", qw, 2], ["折旧", qw, 2], ["利息", qw, 2], ["净利", qw, 2], ["EPS", qw - 6, 2]],
 			[[c.call(last.rev), c.call(last.cogs), c.call(last.sga), c.call(last.rd), c.call(last.dep), c.call(last.interest), [c.call(last.ni), _tone(float(last.ni))], "%.2f" % Exchange.from_lmd(cur, float(last.eps))]])
 		_table(mid, [["现金", qw, 2], ["负债", qw, 2], ["权益", qw, 2], ["留存", qw, 2], ["资本开支", qw, 2], ["分红", qw, 2], ["净现金", qw * 2 - 6, 2]],
-			[[c.call(last.cash), c.call(last.debt), c.call(last.equity), c.call(last.retained), c.call(last.capex), c.call(last.div), [_fmt(Exchange.from_lmd(cur, float(r.net_cash))), _tone(float(r.net_cash))]]])
+			[[c.call(last.cash), c.call(last.debt), c.call(last.equity), c.call(last.retained), c.call(last.capex), c.call(last.div), [_compact(Exchange.from_lmd(cur, float(r.net_cash))), _tone(float(r.net_cash))]]])
 	# Right: the order card, the holders, the research note.
 	var rx := 890.0
 	var held := sec.held(firm)
 	var cost := float((sec.shares.get(firm, {}) as Dictionary).get("cost", 0.0))
 	var value := held * price_lmd
-	var order := _card(stage, Vector2(rx, TOP + 38), Vector2(374, 222), "交易", "ORDER")
+	var order := _card(stage, Vector2(rx, TOP + 38), Vector2(374, 256), "交易", "ORDER")
 	var gain := value / maxf(cost, 1.0) - 1.0 if cost > 0.0 else 0.0
 	var t1 := _tiles(order, 350)
 	_tile(t1, "持股", _num(held, 1))
@@ -701,19 +731,119 @@ static func firms_page(menu: FieldMenu, stage: Control) -> void:
 	_tile(t2, "盈亏", _pct(gain), _tone(gain))
 	_tile(t2, "占比", "%.2f%%" % (held / maxf(float(m.firms.f_of(firm).get("shares", 1.0)), 1.0) * 100.0))
 	ExchangeScreen._number(order, "金额", amount, 0, 5000.0, 0.0, func(v): amount = v; ExchangeScreen.build(menu), "", func(): return float(game.gold))
+	var ssell := _sell_units(stock_sell, held, 1)
+	ExchangeScreen._number(order, "卖出股数", ssell, 1, 10.0, 0.0, func(v): stock_sell = v; ExchangeScreen.build(menu), "", func(): return held)
 	var trow := _row(order)
 	var why := sec.buy_stock_refusal(firm, amount)
 	_btn(trow, "买入" if why.is_empty() else why, why.is_empty(), func(): sec.buy_stock(firm, amount); redo.call(), "blue", 170)
-	_btn(trow, "全部卖出", held > 0.0, func(): sec.sell_stock(firm, held); redo.call(), "plain", 170)
-	var hold := _card(stage, Vector2(rx, TOP + 268), Vector2(374, 212), "主要持有人", "HOLDERS")
+	_btn(trow, "卖出 %s" % _num(ssell, 1), ssell > 0.0, func(): sec.sell_stock(firm, held if ssell >= _floor_to(held, 1) else ssell); stock_sell = -1.0; redo.call(), "plain", 170)
+	var hold := _card(stage, Vector2(rx, TOP + 302), Vector2(374, 196), "主要持有人", "HOLDERS")
 	var hrows: Array = []
 	for h in m.firms.holders(m, firm).slice(0, 6): hrows.append([str(h[0]), "%.2f%%" % (float(h[1]) * 100.0)])
 	_table(hold, [["持有人", 240, 0], ["占比", 100, 2]], hrows)
-	var note := _card(stage, Vector2(rx, TOP + 488), Vector2(374, BOTTOM - TOP - 496), "PRTS 研报", "NOTE")
+	var note := _card(stage, Vector2(rx, TOP + 506), Vector2(374, BOTTOM - TOP - 514), "PRTS 研报", "NOTE")
 	for n in m.news.filter(func(n): return str(n.id) == "PRTS研报").slice(-3):  # i18n: skip
 		var l := _line(note, str(n.title), AK.CYAN, 11)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size.x = 350
+
+## 上市企业: residents, then the small ones; a region picker; *ST before the name.
+static func _listed_list(menu: FieldMenu, list: VBoxContainer, listed: Array[String]) -> void:
+	var game := menu.game
+	var m := game.market
+	var regions: Array = [""]
+	var names: Array = ["全部地区"]
+	for r in RegionCatalog.ORDER:
+		regions.append(r)
+		names.append(RegionCatalog.name_of(r))
+	var pick := OptionButton.new()
+	pick.focus_mode = Control.FOCUS_NONE
+	pick.add_theme_font_override("font", AK.cn())
+	pick.add_theme_font_size_override("font_size", 11)
+	for n in names: pick.add_item(str(n))
+	pick.selected = maxi(0, regions.find(firm_region))
+	pick.item_selected.connect(func(i): firm_region = str(regions[i]); ExchangeScreen.build(menu))
+	pick.custom_minimum_size = Vector2(306, 24)
+	list.add_child(pick)
+	var shown: Array[String] = []
+	for id in listed:
+		if firm_region.is_empty() or RegionCatalog.of_firm(id) == firm_region: shown.append(id)
+	var rows: Array = []
+	var ids: Array = []
+	var picked := -1
+	# 用户 2026-11-26: one list, no 常驻 / 小企业 headings; residents still first.
+	for group in [true, false]:
+		var members := shown.filter(func(id): return FirmCatalog.is_resident(id) == group)
+		for id in members:
+			if id == firm: picked = rows.size()
+			var r := m.firms.cached_ratios(id)
+			var ch := MarketWidgets.change_of(game, "stock:" + id) if m.stocks.has(id) else 0.0
+			var st := int(m.firms.f_of(id).get("st", 0)) > 0
+			rows.append([[("*ST " if st else "") + FirmCatalog.name_of(id), AK.RED if st else AK.FG], KLineChart._fmt(m.stock_price(id)), [_pct(ch), _tone(ch)],
+				_num(float(r.pe), 1) if float(r.pe) < 999.0 else "—", [_num(float(r.peg)) if float(r.peg) > 0.0 and float(r.peg) < 999.0 else "—", _peg_tone(float(r.peg))]])
+			ids.append(id)
+	_table(list, [["名称", 112, 0], ["现价", 54, 2], ["涨跌", 56, 2], ["市盈率", 42, 2], ["PEG", 42, 2]], rows, picked,
+		func(i):
+			if str(ids[i]).is_empty(): return
+			firm = str(ids[i])
+			ExchangeScreen.build(menu))
+
+## 新股日历: announced listings (公告日、上市日、发行价) and Rhodes' subscription.
+static func _ipo_calendar(menu: FieldMenu, list: VBoxContainer) -> void:
+	var game := menu.game
+	var m := game.market
+	var sec := game.exchange.securities
+	TutorialSpotlight.screen(game, ["交易所/企业/新股日历"])  # i18n: skip
+	var ipos: Array = m.firms.ipos
+	var rows: Array = []
+	var picked := -1
+	for i in range(ipos.size()):
+		var e: Dictionary = ipos[i]
+		if str(e.firm) == ipo_pick: picked = i
+		rows.append([FirmCatalog.name_of(str(e.firm)), MarketState.stamp(int(e.announced)), MarketState.stamp(int(e.at)), KLineChart._fmt(float(e.price))])
+	_table(list, [["名称", 96, 0], ["公告日", 72, 0], ["上市日", 72, 0], ["发行价", 66, 2]], rows, picked,
+		func(i): ipo_pick = str(ipos[i].firm); ExchangeScreen.build(menu))
+	if picked < 0: return
+	var e: Dictionary = ipos[picked]
+	_gap(list, 6)
+	var t := _tiles(list, 306)
+	_tile(t, "新股", _compact(float(e.new)))
+	_tile(t, "已申购", _fmt(float(e.rhodes)))
+	ExchangeScreen._number(list, "申购金额", ipo_amount, 0, 10000.0, 0.0, func(v): ipo_amount = v; ExchangeScreen.build(menu), "", func(): return float(game.gold))
+	var why := sec.ipo_refusal(str(e.firm), ipo_amount)
+	var row := _row(list)
+	_btn(row, "申购" if why.is_empty() else why, why.is_empty(), func(): sec.subscribe(str(e.firm), ipo_amount); _redo(menu).call(), "blue", 306)
+
+## 要约收购 (v0.2 §5.3, E3): 要约价、截止时间、接受 / 不接受 — two lines each.
+static func _tenders(menu: FieldMenu, list: VBoxContainer) -> void:
+	var game := menu.game
+	var m := game.market
+	var sec := game.exchange.securities
+	for e in m.firms.tenders:
+		var id := str(e.firm)
+		var accepted := bool(e.get("rhodes_in", false))
+		var top := _row(list, 8)
+		var nm := AK.label(FirmCatalog.name_of(id), 12, AK.FG)
+		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		top.add_child(nm)
+		top.add_child(AK.label("要约价 " + KLineChart._fmt(float(e.price)), 11, AK.HOLO, AK.en()))
+		var low := _row(list, 6)
+		var due := AK.label("截止 " + MarketState.stamp(int(e.until)), 10, AK.MUTE)
+		due.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		low.add_child(due)
+		low.add_child(_small_btn("接受", sec.held(id) > 0.0 and not accepted, func(): e.rhodes_in = true; ExchangeScreen.build(menu)))
+		low.add_child(_small_btn("不接受", accepted, func(): e.rhodes_in = false; ExchangeScreen.build(menu)))
+		var rule := ColorRect.new()
+		rule.color = AK.LINE
+		rule.custom_minimum_size = Vector2(306, 1)
+		list.add_child(rule)
+
+static func _small_btn(text: String, enabled: bool, cb: Callable) -> Button:
+	var b := AK.button(text, "plain", 10)
+	b.disabled = not enabled
+	b.custom_minimum_size = Vector2(46, 18)
+	b.pressed.connect(cb)
+	return b
 
 # --- 策略 ---------------------------------------------------------------------------------
 

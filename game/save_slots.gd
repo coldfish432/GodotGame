@@ -9,8 +9,55 @@ extends RefCounted
 const COUNT := 3
 ## Where the slots live; tests point it elsewhere.
 static var folder := "user://"
+## 用户 2026-11-25 存档能不能挪: a folder written in this file (one line, e.g.
+## D:/CSYE 7370/downfall-saves) holds the slots and settings.cfg instead of user://.
+const POINTER := "user://save_folder.txt"
+static var moved := false
+
+## Reads POINTER once: the slots (and settings.cfg) go to the folder it names.
+static func configure() -> void:
+	if moved or folder != "user://" or not FileAccess.file_exists(POINTER): return
+	var dir := FileAccess.get_file_as_string(POINTER).strip_edges()
+	if dir.is_empty() or DirAccess.make_dir_recursive_absolute(dir) != OK: return
+	folder = dir
+	moved = true
+
+## settings.cfg: beside the slots once they are moved, else in user://.
+static func settings_path() -> String:
+	return folder.path_join("settings.cfg") if moved else "user://settings.cfg"
+
+## Writes `text` to `path` without ever leaving it empty (用户 2026-11-25: a full
+## disk wrote the save, its .bak and the market as 0 bytes): the .tmp is read
+## back first, then the old file becomes .bak by a rename (no space needed).
+static func write_text(path: String, text: String) -> bool:
+	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
+	if file == null: return false
+	file.store_string(text)
+	file.close()
+	return _swap_in(path, text.to_utf8_buffer().size())
+
+static func write_var(path: String, value: Variant) -> bool:
+	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
+	if file == null: return false
+	file.store_var(value, false)
+	var want := file.get_position()
+	file.close()
+	return _swap_in(path, want)
+
+static func _swap_in(path: String, want: int) -> bool:
+	var tmp := path + ".tmp"
+	var got := FileAccess.open(tmp, FileAccess.READ)
+	var size := got.get_length() if got != null else -1
+	if got != null: got.close()
+	if want <= 0 or size != want:
+		if FileAccess.file_exists(tmp): DirAccess.remove_absolute(tmp)
+		return false
+	if FileAccess.file_exists(path):
+		if FileAccess.file_exists(path + ".bak"): DirAccess.remove_absolute(path + ".bak")
+		DirAccess.rename_absolute(path, path + ".bak")
+	return DirAccess.rename_absolute(tmp, path) == OK
 ## Every file a save writes beside itself (GmSave, market, SaveLock).
-const SUFFIXES := ["", ".bak", ".tmp", ".market", ".market.tmp", ".lock", ".release"]
+const SUFFIXES := ["", ".bak", ".tmp", ".market", ".market.tmp", ".market.bak", ".lock", ".release"]
 
 static func path(slot: int) -> String:
 	return folder.path_join("field_contract_v1.json" if slot == 0 else "field_contract_v1_slot%d.json" % (slot + 1))
@@ -32,7 +79,7 @@ static func summary(slot: int) -> Dictionary:
 	if not parsed is Dictionary: return {}
 	var lmd := int(parsed.get("gold", 0)) * (1 if int(parsed.get("version", 1)) >= 3 else Economy.LMD_PER_VALUE)
 	var roster: Array = parsed.get("base", {}).get("roster", [Operators.AMIYA_GUARD, Operators.LAPPLAND])
-	return {"lmd": lmd, "operators": roster.size(), "saved": FileAccess.get_modified_time(p)}
+	return {"lmd": lmd, "operators": roster.size(), "saved": FileAccess.get_modified_time(p), "finance": str(parsed.get("base", {}).get("play_mode", "")) == "finance"}
 
 ## A terminal or ticker of another process writes it now.
 static func busy(slot: int) -> bool:
