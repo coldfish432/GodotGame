@@ -413,7 +413,7 @@ func _build_title() -> Control:
 	stripe.size = Vector2(8, 120)
 	screen.add_child(stripe)
 	# Room to the right so the English name is not shrunk to fit the Chinese width.
-	var name_en := AK.label("罗德岛日常", 72, AK.FG, AK.en() if I18n.is_english() else null)
+	var name_en := AK.label("罗德岛的日常", 72, AK.FG, AK.en() if I18n.is_english() else null)
 	name_en.position = Vector2(124, 222)
 	name_en.size.x = 760
 	screen.add_child(name_en)

@@ -15443,14 +15443,6 @@
   "game/relic_catalog.gd:152",
   "_r(\"罗德岛战术电台\", \"fortune\", 1, \"战斗后掉落招募券时，增加一个可选项\", \"之后的藏品选择多一个选项\", {}, {\"radio\": 1.0}),"
  ],
- "罗德岛日常": [
-  "ui/system_screens.gd:416",
-  "var name_en := AK.label(\"罗德岛日常\", 72, AK.FG, AK.en() if I18n.is_english() else null)"
- ],
- "罗德岛日常 · Rhodes Daily": [
-  "game/pixel_display.gd:21",
-  "get_window().title = \"罗德岛日常 · Rhodes Daily\""
- ],
  "罗德岛测绘队的仪器，指针一直贴在头上。": [
   "game/gear_catalog.gd:98",
   "\"icon\": \"originium_meter\", \"text\": \"罗德岛测绘队的仪器，指针一直贴在头上。\"},"
@@ -15458,6 +15450,14 @@
  "罗德岛生体监测环": [
   "game/gear_catalog.gd:511",
   "\"rhodes_ring_monitor\": {\"name\": \"罗德岛生体监测环\", \"region\": \"rhodes\", \"value\": 1.5, \"category\": RING, \"tier\": 1, \"factor\": 1.05, \"implicit\": [[S.MAX_HP_PCT, 0.02]],"
+ ],
+ "罗德岛的日常": [
+  "ui/system_screens.gd:416",
+  "var name_en := AK.label(\"罗德岛的日常\", 72, AK.FG, AK.en() if I18n.is_english() else null)"
+ ],
+ "罗德岛的日常 · Rhodes Daily": [
+  "game/pixel_display.gd:21",
+  "get_window().title = \"罗德岛的日常 · Rhodes Daily\""
  ],
  "罗德岛的钱": [
   "ui/tutorial_spotlight.gd:140",

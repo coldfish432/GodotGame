@@ -18,7 +18,7 @@ func _ready() -> void:
 	# the real game restarts once on it.
 	if get_tree().current_scene == self:
 		# config/name stays "downfall-godot": it names the user:// folder that holds the saves.
-		get_window().title = "罗德岛日常 · Rhodes Daily"
+		get_window().title = "罗德岛的日常 · Rhodes Daily"
 		SystemScreens.load_settings()
 		if GpuChoice.apply_at_start(get_tree()): return
 	var world_viewport := SubViewport.new()

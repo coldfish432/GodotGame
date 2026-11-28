@@ -352,7 +352,8 @@ static func _order_panel(menu: FieldMenu, stage: Control, at: Vector2) -> void:
 		0: _spot_form(menu, body)
 		1: _order_form(menu, body)
 		2: _forward_form(menu, body)
-		3: _cfd_form(menu, body, selected)
+		# A pack is traded on its line (统一行情): the faction book picked is its venue.
+		3: _cfd_form(menu, body, _row_of(game, selected))
 	TutorialSpotlight.screen(game, ["交易所", "交易所/行情", "交易所/行情/" + MODES[mode]])  # i18n: skip
 	# Alerts at ±2% of now.
 	var alert := HBoxContainer.new()

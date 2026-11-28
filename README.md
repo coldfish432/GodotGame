@@ -1,4 +1,4 @@
-# 罗德岛日常 / Rhodes Daily
+# 罗德岛的日常 / Rhodes Daily
 
 ![标题画面](docs/screenshots/title.jpg)
 
