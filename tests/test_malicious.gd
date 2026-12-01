@@ -81,6 +81,17 @@ func run() -> void:
 			ex._tick_shipments()
 	var spent := g0 - game.gold
 	check("trading a pack back and forth at the terminal costs money every time (%d spent for +%d relation)" % [spent, ex.standing("lungmen") - rel0], spent > 0)
+	# At a field post, at the top of the relation (its buying price 0.88×, selling 1.05×):
+	# a faction never takes back for more than it sells for (用户 2026-11-30).
+	ex.relations["lungmen"] = Exchange.RELATION_MAX
+	var g1 := game.gold
+	var trips := 0
+	for k in range(10):
+		if ex.buy_material("lungmen", "建材包", 5, false):
+			trips += 1
+			for it in game.base.shelf.duplicate():
+				if it is Item and (it as Item).material_id == "建材包": ex.sell_item(it, "lungmen", false)
+	check("and at a post, high in its favour, the same (%d trips, %d spent)" % [trips, g1 - game.gold], trips > 0 and g1 - game.gold > 0)
 	# --- 3. Borrow to hoard ----------------------------------------------------------------------
 	var limit := ex.loan_limit()
 	ex.borrow(limit)

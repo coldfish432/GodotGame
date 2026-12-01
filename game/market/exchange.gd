@@ -46,6 +46,8 @@ const REMOTE_FEE := 0.04
 const FEE_STEP := 0.005
 const FEE_MIN := 0.01
 const SLIP_MAX := 0.3
+## A faction's buying price stays this much under its selling price for the same thing.
+const ARB_GAP := 0.02
 ## Forwards (§8): terms in seconds and their premium; leverage needs this rank.
 const TERMS := [3600, 14400, 86400, 259200]
 const TERM_NAMES := ["1 小时", "4 小时", "1 日", "3 日"]
@@ -636,6 +638,15 @@ func quote_sell(item: Item, faction: String, remote: bool = true, flash_mult: fl
 	var gross := value * market.bid(m) * (1.0 - slip) * flash_mult * float(RANK_SELL[rank(faction)])
 	# 商会荣誉理事章: 龙门's posts pay more (势力声望解锁策划案 §三).
 	if not remote and game.region_id == "city" and not game.in_base and FactionRewards.badge_on(game, "lungmen"): gross *= FactionRewards.COUNCIL_PAY
+	# 用户 2026-11-30 (堵简单套利漏洞): a faction never takes back for more than
+	# it sells the same thing for now, less ARB_GAP (high in its favour, its
+	# buying price 0.88× and selling 1.05× crossed: bought and sold back at a
+	# post, 10 trips made 71,000 龙门币 and +190 relation).
+	var back := quote_buy(faction, item.material_id)
+	if back.ok:
+		var each := lmd_eq(str(back.currency), float(back.unit))
+		var qty := item.quantity if item.is_stackable() else 1
+		gross = minf(gross, each * qty * (1.0 - ARB_GAP))
 	var fee := remote_fee(faction, m) if remote else 0.0
 	out.ok = true
 	out.market = m
