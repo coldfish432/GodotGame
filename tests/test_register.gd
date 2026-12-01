@@ -90,6 +90,30 @@ func run() -> void:
 	var c1: Dictionary = m.households.state[big].cash
 	var got := float(c1.clerk) + float(c1.rich) - float(c0.clerk) - float(c0.rich)
 	check("the float's dividend: %s's households get their share (%.0f%% of it, they own %.0f%%)" % [big, got / 1e10 * 100.0, big_w * 100.0], got > 0.0 and got <= 1e10 * big_w + 1.0)
+	# --- A fund on the register paid when a firm goes private or is delisted ----------------------
+	# (2026-11-30: the bidder paid for all the shares, the fund's part reached no one —
+	# the audit's 34亿 one-day residual.)
+	var held: Array = m.firms.listed_ids().filter(func(x): return m.firms.holding(str(x), "fund:" + idx) > 0.0)
+	if held.size() >= 2:
+		var tgt := str(held[0])
+		var bidder := ""
+		for x in m.firms.firms:
+			if str(x) != tgt and str(x) != str(held[1]):
+				bidder = str(x)
+				break
+		var n_f := m.firms.holding(tgt, "fund:" + idx)
+		var px := m.firms.share_price_lmd(tgt, m) * 1.5
+		var cash0 := float(fs.funds[idx].cash)
+		var e_t := {"firm": tgt, "bidder": bidder, "price": px, "premium": 0.5, "at": m.t, "until": m.t, "rhodes_in": false}
+		m.firms.tenders.append(e_t)
+		var r_t := residual(func(): m.firms._settle_tender(m, e_t))
+		check("its shares bought in a tender: the fund paid for its %.0f shares (%.0f / %.0f), the books balance (residual %.2f)" % [n_f, float(fs.funds[idx].cash) - cash0, n_f * px, r_t],
+			absf(float(fs.funds[idx].cash) - cash0 - n_f * px) < n_f * px * 1e-9 + 1.0 and absf(r_t) < 2.0)
+		var dl := str(held[1])
+		cash0 = float(fs.funds[idx].cash)
+		var r_d := residual(func(): m.firms.delist(m, dl))
+		check("delisted: the fund paid too (%.0f), the books balance (residual %.2f)" % [float(fs.funds[idx].cash) - cash0, r_d], float(fs.funds[idx].cash) > cash0 and absf(r_d) < 2.0)
+	else: check("the fund holds two listed firms", false, held.size())
 	# --- The register and an issue ---------------------------------------------------------------
 	var iss := m.issues
 	var rg := iss.register("columbia")

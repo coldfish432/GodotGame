@@ -137,8 +137,6 @@ func run() -> void:
 	print("  the same day without the top-up: spending %.0f%%" % (100.0 * (cons_same / cons0 - 1.0)))
 	var cons1 := 0.0
 	for r in old.households.state: cons1 += float(old.households.state[r].get("cons", 0.0))
-	var px1 := 0.0
-	for c in old.lines: px1 += old.index(str(c)) / old.lines.size()
 	check("an old save is topped up on its next day (%.1f万亿 → %.1f万亿)" % [hh_old / 1e12, hh(old) / 1e12], old.monetary.seeded and hh(old) > hh_old * 2.0)
 	# (Two runs part ways within a day — the lines' noise — so the check is the
 	# households' spending, what the top-up would move, and the lines' mean.)
@@ -147,9 +145,27 @@ func run() -> void:
 	var old_draw := hh_old * MarketHouseholds.DRAW
 	var new_draw := hh(old) * MarketMonetary.WEALTH_DRAW
 	check("what its households spend of their savings stays about the same (%.0f亿 → %.0f亿, %.0f%% of their spending)" % [old_draw / 1e8, new_draw / 1e8, 100.0 * (new_draw - old_draw) / cons0], absf(new_draw - old_draw) < cons0 * 0.1)
-	var px_same := 0.0
-	for c in same.lines: px_same += same.index(str(c)) / same.lines.size()
-	check("nor the lines' mean, against the same day without it (%.1f%% / %.1f%%)" % [100.0 * (px1 / px0 - 1.0), 100.0 * (px_same / px0 - 1.0)], absf(px1 / px0 - px_same / px0) < 0.08)
+	# The lines' mean: one pair of runs parts by up to ±5 points in a day by noise
+	# alone (probe_line_day_noise, 2026-11-30), so the top-up's effect is the mean
+	# of the gap over LINE_SEEDS pairs, each pair on one random stream.
+	var gap := 0.0
+	var line_seeds := 6
+	for s in range(line_seeds):
+		var pair: Array = []
+		for top_up in [true, false]:
+			var dd := ctl.to_data()
+			if top_up:
+				dd.erase("monetary")
+				dd.erase("gold")
+			var x := MarketState.new()
+			x.load_data(dd)
+			x.rng.seed = 1000 + s
+			x.advance_to(x.t + 86400 + 3600)
+			var p := 0.0
+			for c in x.lines: p += x.index(str(c)) / x.lines.size()
+			pair.append(p / px0 - 1.0)
+		gap += (float(pair[0]) - float(pair[1])) / line_seeds
+	check("nor the lines' mean, against the same day without it (%+.1f points over %d pairs)" % [100.0 * gap, line_seeds], absf(gap) < 0.04)
 	print("TEST_MONEY_SEED: %d failures" % failures)
 	MoneyAudit.enabled = false
 	BaseState.frozen_clock = 0

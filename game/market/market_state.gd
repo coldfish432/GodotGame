@@ -497,6 +497,8 @@ func _step(dt: int) -> void:
 	if actors_on:
 		for b: Book in stocks.values(): _move_stock(b, dt, lt)
 	_events(dt)
+	# (Effects that expired this step: the books re-derived before anyone trades.)
+	if _mods_dirty: _rebuild_mods()
 	if actors_on:
 		money.begin(self)
 		_world_step(dt)
@@ -1500,7 +1502,10 @@ func fire(id: String, picks: Dictionary = {}, cause: String = "", depth: int = 0
 		var cred: String = creds[rng.randi() % creds.size()]
 		entry["rumor"] = {"cred": cred, "verify_at": t + rng.randi_range(60, 300), "truth": rng.randf() < float(CREDIBILITY[cred]), "false_mult": float(ev.get("false_mult", 1.0))}
 	effects.append(entry)
-	_mods_dirty = true
+	# The prices move at once (2026-11-30): left to the next mods() call, the
+	# books were re-derived inside a trade, between the price its buyer paid
+	# and the one it was settled at (the audit's ±0.5亿 days).
+	_rebuild_mods()
 	version += 1
 	hooks.on_fire(self, id, ev, picks)
 	# A rumor reaches the field only once it is confirmed (§2.2).
@@ -1674,7 +1679,7 @@ func _verify(e: Dictionary) -> void:
 		for m in item.markets:
 			var b: Book = books.get(m)
 			if b != null: b.lock = t + LOCK_TICKS * TICK
-	_mods_dirty = true
+	_rebuild_mods()
 	if on_news.is_valid() and not headline.is_empty():
 		on_news.call({"t": t, "id": e.id, "kind": "verify", "title": "%s（%s）" % [e.title, headline.status], "region": "", "cred": "", "status": headline.status, "unread": true}, {})
 

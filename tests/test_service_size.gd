@@ -55,10 +55,10 @@ func run() -> void:
 	check("afterwards 龙门 pays its services %.0f%% of what they claim (it was %.0f%%)" % [ratio * 100.0, k * 100.0], ratio > 0.5)
 	var worst := 0.0
 	for h in m.audit.history: worst = maxf(worst, absf(float(h.residual)))
-	# (A day of a few hundredths of a percent of GDP unaccounted was there before
-	# this — probe_money's worst day in 150 was −375亿; the calibration itself is
-	# checked to the 龙门币 below.)
-	check("the books balance (worst day's residual %.1f亿 against a day's GDP %.0f亿)" % [worst / 1e8, MoneyAudit.gdp_day(m) / 1e8], worst < MoneyAudit.gdp_day(m) * 0.005)
+	# (2026-11-30, probe_residual_hour: its 34亿 day was a tender — the bidder paid
+	# for a fund's shares and the fund was paid nothing, Firms._pay_fund; its ±0.5亿
+	# days a trade settled at a price the books moved to inside it, _rebuild_mods.)
+	check("the books balance (worst day's residual %.0f 龙门币 against a day's GDP %.0f亿)" % [worst, MoneyAudit.gdp_day(m) / 1e8], worst < 1e6)
 	# The calibration on its own: a region sized with its repayments booked as credit.
 	var m3 := MarketState.new()
 	m3.start(T0, 23)

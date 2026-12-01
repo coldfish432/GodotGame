@@ -661,6 +661,7 @@ func _settle_tender(m: MarketState, e: Dictionary) -> void:
 				if not h.is_empty():
 					h.cash = float(h.cash) + n * price
 					(h.get("stakes", {}) as Dictionary).erase(id)
+			else: _pay_fund(m, w, n * price)
 		if m.rhodes != null: m.rhodes.on_delist(id, price)
 		# 资金闭环 H1: Rhodes and the float are paid too, out of the bidder's cash.
 		RhodesLedger.boundary(m, -float(f.holders.get("rhodes", 0.0)) * price)
@@ -697,6 +698,7 @@ func _settle_tender(m: MarketState, e: Dictionary) -> void:
 				if not h.is_empty():
 					h.cash = float(h.cash) + n * price
 					(h.get("stakes", {}) as Dictionary).erase(id)
+			else: _pay_fund(m, w, n * price)
 			f.holders.erase(who)
 		bought += crowd * crowd_yes
 		m.clearing.crowds_take(m, -crowd * crowd_yes * price)
@@ -1403,6 +1405,7 @@ func delist(m: MarketState, id: String) -> void:
 			if not h.is_empty():
 				h.cash = float(h.cash) + float(f.holders[who]) * per
 				(h.get("stakes", {}) as Dictionary).erase(id)
+		else: _pay_fund(m, w, float(f.holders[who]) * per)
 	if m.rhodes != null: m.rhodes.on_delist(id, per)
 	f.holders = {}
 	f.listed = false
@@ -1410,6 +1413,12 @@ func delist(m: MarketState, id: String) -> void:
 	f.private_until = m.t + PRIVATE_COOLDOWN
 	m.stocks.erase(id)
 	m.post_news("%s 退市" % FirmCatalog.name_of(id), str(FirmCatalog.info(id).region))
+
+## A fund on the register paid for its shares (a tender, a delisting): the
+## bidder or the firm paid for all of them, and before this a fund's part was
+## paid to no one (the audit's one-day residual, 2026-11-30).
+func _pay_fund(m: MarketState, who: String, lmd: float) -> void:
+	if who.begins_with("fund:") and m.funds != null: m.funds.dividend(who.substr(5), lmd)
 
 ## Every close: under 1 龙门币 a share it must be consolidated (10, 100 or 1000
 ## to 1, whichever first lifts it to 10); the days under 20% of the issue price count.

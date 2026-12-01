@@ -107,6 +107,9 @@ func step(m: MarketState, _dt: int) -> void:
 		_day = day
 		_daily(m)
 	recompute(m)
+	# Rebuilt now, not at the next depth() (2026-11-30: a trade read its price,
+	# its depth() rebuilt the books, and it was settled at another price).
+	m._rebuild_mods()
 
 ## The state term: a faction's cash against its start, a firm's use and value.
 func _daily(m: MarketState) -> void:
