@@ -460,6 +460,44 @@ func spend_services(r: String, lmd: float) -> void:
 ## on services goes to its service firms by what they served (up to it, at
 ## most what they served is worth); the rest to its factions' own services;
 ## abroad when it has neither.
+# --- 用户 2026-11-30 (按建议的修法): the services sized to what is spent on them ----------
+
+## The opening's service firms and factions' industries were sized by the
+## catalog's revenue, but a region spends on services a fraction of it (龙门
+## 293亿 a day against 3,496亿 of its service firms' catalog revenue): paid pro
+## rata (H3), they lost money every day and their shares fell ~90% in the
+## second week. Once SVC_DAYS of a region's spending and claims are in, its
+## service firms (capacity, capital, demand: Firms.svc_k; their share's base
+## price by the profit expected at that size) and its factions' industries
+## (MarketRegions.caps) are sized by k = what is spent ÷ what they claim.
+const SVC_DAYS := 6
+## A region's first day is skipped (its households' spending is still filling in).
+const SVC_SKIP := 1
+const SVC_K_MIN := 0.05
+var svc_hist := {}     # region -> [[pool, claims] a day]
+var svc_done := {}     # region -> k once calibrated
+
+func _service_history(m: MarketState, r: String, pool: float, claims: float) -> void:
+	if svc_done.has(r): return
+	var h: Array = svc_hist.get(r, [])
+	h.append([pool, claims])
+	svc_hist[r] = h
+	if h.size() < SVC_DAYS + SVC_SKIP: return
+	var p := 0.0
+	var c := 0.0
+	for i in range(SVC_SKIP, h.size()):
+		p += float(h[i][0])
+		c += float(h[i][1])
+	var k := clampf(p / maxf(c, 1.0), SVC_K_MIN, 1.0)
+	svc_done[r] = k
+	svc_hist.erase(r)
+	if k >= 0.999: return
+	if m.firms != null: m.firms.size_services(m, r, k)
+	if m.regions != null:
+		for f in FactionCatalog.ORDER:
+			if RegionCatalog.of_faction(str(f)) == r: m.regions.caps[f] = float(m.regions.caps.get(f, 1.0)) * k
+	m.post_news("%s服务业按实际需求调整规模" % RegionCatalog.name_of(r), RegionCatalog.name_of(r), [], {})
+
 func pay_services(m: MarketState, r: String) -> void:
 	var pool := float(services.get(r, 0.0))
 	services.erase(r)
@@ -488,6 +526,7 @@ func pay_services(m: MarketState, r: String) -> void:
 				fserved[str(f)] = v
 				total += v
 	if m.audit != null: last_pay[r] = [pool, total]
+	_service_history(m, r, pool, total)
 	var paid := minf(pool, total)
 	for id in served:
 		m.firms.book_service(m, str(id), paid * float(served[id]) / total)
@@ -577,7 +616,7 @@ func day_close(m: MarketState) -> void:
 		else: world_pays(m, TERRA, -rest)
 
 func to_data() -> Dictionary:
-	return {"world": world.duplicate(), "pools": pools.duplicate(), "sales": sales.duplicate(), "services": services.duplicate(), "industry": industry.duplicate(), "local_due": local_due.duplicate(), "hiring": hiring.duplicate(), "world_stock": world_stock.duplicate(), "world_shares": world_shares.duplicate(), "world_svc": world_svc.duplicate(), "closure": closure.duplicate(), "crowd_owner": crowd_owner.duplicate()}
+	return {"world": world.duplicate(), "pools": pools.duplicate(), "sales": sales.duplicate(), "services": services.duplicate(), "industry": industry.duplicate(), "local_due": local_due.duplicate(), "hiring": hiring.duplicate(), "world_stock": world_stock.duplicate(), "world_shares": world_shares.duplicate(), "world_svc": world_svc.duplicate(), "closure": closure.duplicate(), "crowd_owner": crowd_owner.duplicate(), "svc_hist": svc_hist.duplicate(true), "svc_done": svc_done.duplicate()}
 
 func load_data(d: Dictionary) -> void:
 	world = (d.get("world", {}) as Dictionary).duplicate() if d.get("world") is Dictionary else {}
@@ -592,4 +631,6 @@ func load_data(d: Dictionary) -> void:
 	world_svc = (d.get("world_svc", {}) as Dictionary).duplicate() if d.get("world_svc") is Dictionary else {}
 	closure = (d.get("closure", {}) as Dictionary).duplicate() if d.get("closure") is Dictionary else {}
 	crowd_owner = (d.get("crowd_owner", {}) as Dictionary).duplicate() if d.get("crowd_owner") is Dictionary else {}
+	svc_hist = (d.get("svc_hist", {}) as Dictionary).duplicate(true) if d.get("svc_hist") is Dictionary else {}
+	svc_done = (d.get("svc_done", {}) as Dictionary).duplicate() if d.get("svc_done") is Dictionary else {}
 	world_day = {}

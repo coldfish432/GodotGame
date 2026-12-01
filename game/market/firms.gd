@@ -218,7 +218,7 @@ func step(m: MarketState, dt: int) -> void:
 func demand(m: MarketState, id: String) -> float:
 	var info := FirmCatalog.info(id)
 	var f := f_of(id)
-	var base := float(info.revenue) * (m.econ.demand_mult() if m.econ != null else 1.0)
+	var base := float(info.revenue) * (m.econ.demand_mult() if m.econ != null else 1.0) * float(f.get("svc_k", 1.0))
 	if int(f.boost_until) > m.t: base *= float(f.boost)
 	match str(info.get("service", "")):
 		"defense": base *= 1.0 + 0.3 * maxf(0.0, m.factor("war") if m.factors.has("war") else 0.0)
@@ -1110,6 +1110,34 @@ func _place_share(m: MarketState, id: String, lmd: float, who: String) -> void:
 	if absf(lmd - done) > 1e-6:
 		if who.begins_with("rhodes"): RhodesLedger.boundary(m, (lmd - done) * ((m.stocks[id] as MarketState.Book).i if m.stocks.has(id) else 1.0), who)
 		m.clearing._settle_share(m, id, lmd - done, who)
+
+## MarketClearing._service_history: region `r`'s service firms sized by `k`
+## (capacity, capital, demand); their share's base price by the profit
+## expected at that size (the catalog's margin on its revenue × k), the book
+## index kept (so the price moves by the base once, in the news).
+func size_services(m: MarketState, r: String, k: float) -> void:
+	for id in firms:
+		var info := FirmCatalog.info(str(id))
+		if RegionCatalog.of_firm(str(id)) != r or not (info.get("out", {}) as Dictionary).is_empty(): continue
+		var f: Dictionary = firms[id]
+		f["svc_k"] = float(f.get("svc_k", 1.0)) * k
+		f.cap = float(f.cap) * k
+		f.capital = float(f.capital) * k
+		# The debt sized with it: what it borrowed past (1 − k) is paid back out of its cash.
+		var repay := minf(maxf(0.0, float(f.cash)), float(f.debt) * (1.0 - k))
+		if repay > 0.0:
+			var lmd_part := minf(repay, float(f.get("debt_lmd", 0.0)))
+			f.cash = float(f.cash) - repay
+			f.debt = float(f.debt) - repay
+			if lmd_part > 0.0: f.debt_lmd = float(f.debt_lmd) - lmd_part
+			if m.credit != null:
+				m.credit.repaid(lmd_part, CreditPool.LMD)
+				m.credit.repaid(repay - lmd_part, CreditPool.home_of_firm(str(f.cur)))
+			MoneyAudit.note(m, "credit", -repay, str(f.cur))
+		var shares := maxf(float(f.get("shares", 1.0)), 1.0)
+		var eps_year := _start_ni_day(info) * float(f.svc_k) * FirmCatalog.YEAR_DAYS / shares
+		f.base = maxf(eps_year * FirmCatalog.START_PE, equity(str(id)) / shares * 0.5)
+		f["fair_round"] = -1
 
 func holding(id: String, who: String) -> float:
 	return float(f_of(id).get("holders", {}).get(who, 0.0))
