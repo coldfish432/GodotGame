@@ -200,51 +200,89 @@ func _slot_lines(i: int) -> Array:
 ## 玩法选择策划案 v0.2 §3.1: how the next new save plays ("full" / "finance"),
 ## read once by GmSave.read when it finds no file.
 static var new_play_mode := "full"
+## 用户 2026-11-30 (新存档开启时有一个设置页，档位 50w 和 20w): the next new
+## save's world scale (MarketState.SCALES), set before its market starts.
+static var new_world_scale := MarketState.SCALE_DEFAULT
 var _mode_card: Control
+var _pick_mode := "full"
+var _pick_scale := MarketState.SCALE_DEFAULT
 
 func _pick(i: int) -> void:
 	_deleting = -1
-	# An empty slot asks first how she wants to play.
+	# An empty slot opens the new-save page first.
 	if not SaveSlots.used(i):
+		_pick_mode = "full"
+		_pick_scale = MarketState.SCALE_DEFAULT
 		_ask_play_mode(i)
 		return
 	_pick_go(i)
 
+## The market sizes on the new-save page, in MarketState.SCALES order (用户
+## 2026-11-30: 不叫世界规模也不标数字).
+const SCALE_NAMES := ["庞大", "适中", "小型"]
+
+## The new-save page: how she plays and the world's scale; 开始 starts the save.
 func _ask_play_mode(i: int) -> void:
 	if is_instance_valid(_mode_card): _mode_card.queue_free()
 	var screen := Control.new()
+	screen.name = "NewSavePage"
 	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(screen)
 	_mode_card = screen
 	var shade := ColorRect.new()
 	shade.color = Color(0, 0, 0, 0.6)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	# A click beside the card puts it away (no new save).
+	# A click beside the page puts it away (no new save).
 	shade.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: screen.queue_free())
 	screen.add_child(shade)
-	screen.add_child(AK.rect(AK.PLATE_SOLID, Vector2(390, 250), Vector2(500, 220)))
-	AK.put(screen, AK.label("NEW GAME", 10, AK.MUTE, AK.en()), Vector2(414, 268))
-	AK.put(screen, AK.label("你想如何游玩？", 22, AK.FG), Vector2(414, 284))
-	var choices := [["我想体验完整游戏", "full", "blue"], ["股市、fx！简单！", "finance", "plain"]]
-	for k in range(choices.size()):
-		var c: Array = choices[k]
-		var b := AK.button(c[0], c[2], 15)
-		var mode: String = c[1]
+	var o := Vector2(340, 190)
+	screen.add_child(AK.rect(AK.PLATE_SOLID, o, Vector2(600, 340)))
+	AK.put(screen, AK.label("NEW GAME", 10, AK.MUTE, AK.en()), o + Vector2(24, 18))
+	AK.put(screen, AK.label("新存档", 22, AK.FG), o + Vector2(24, 34))
+	AK.put(screen, AK.label("你想如何游玩？", 14, AK.MUTE), o + Vector2(24, 84))
+	var modes := [["我想体验完整游戏", "full"], ["股市、fx！简单！", "finance"]]
+	for k in range(modes.size()):
+		var mode: String = modes[k][1]
+		var b := AK.button(modes[k][0], "blue" if _pick_mode == mode else "plain", 14)
+		b.name = "Mode_" + mode
 		b.pressed.connect(func():
-			screen.queue_free()
-			new_play_mode = mode
-			_pick_go(i))
-		AK.put(screen, b, Vector2(414, 332 + k * 56), Vector2(452, 46))
+			_pick_mode = mode
+			_ask_play_mode(i))
+		AK.put(screen, b, o + Vector2(24 + k * 282, 108), Vector2(270, 44))
+	AK.put(screen, AK.label("市场体量", 14, AK.MUTE), o + Vector2(24, 172))
+	for k in range(MarketState.SCALES.size()):
+		var sc: float = MarketState.SCALES[k]
+		var b := AK.button(SCALE_NAMES[k], "blue" if is_equal_approx(_pick_scale, sc) else "plain", 14)
+		b.name = "Scale_%d" % int(sc)
+		b.pressed.connect(func():
+			_pick_scale = sc
+			_ask_play_mode(i))
+		AK.put(screen, b, o + Vector2(24 + k * 188, 196), Vector2(176, 44))
+	var back := AK.button("返回", "plain", 14)
+	back.pressed.connect(func(): screen.queue_free())
+	AK.put(screen, back, o + Vector2(24, 276), Vector2(176, 44))
+	var go := AK.button("开始", "green", 15)
+	go.name = "Start"
+	go.pressed.connect(func():
+		screen.queue_free()
+		new_play_mode = _pick_mode
+		new_world_scale = _pick_scale
+		_pick_go(i, true))
+	AK.put(screen, go, o + Vector2(400, 276), Vector2(176, 44))
 
-func _pick_go(i: int) -> void:
+func _pick_go(i: int, fresh := false) -> void:
 	SystemScreens.set_setting("save_slot", i)
+	# A new save's market starts at the scale its page chose.
+	if fresh and not is_equal_approx(MarketState.WORLD_SCALE, new_world_scale): MarketState.set_scale(new_world_scale)
 	if not game.is_inside_tree():
 		slot = i
 		_title.hide()
 		await show_loading_now()
 		launch.call(i)
 	elif i == slot:
-		# This game already read the empty slot: the card's answer lands now.
+		# This game already read the empty slot: the page's answers land now
+		# (its market started again at the scale chosen).
+		if fresh and not is_equal_approx(game.market.scale, MarketState.WORLD_SCALE): game.restart_market()
 		if new_play_mode == "finance" and not game.base.finance(): game.start_finance()
 		new_play_mode = "full"
 		_start()

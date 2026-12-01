@@ -78,8 +78,34 @@ const LIMIT_WINDOW := 300
 ## what it was tuned at, so the market moves as before among its own and
 ## Rhodes' trades weigh 1/WORLD_SCALE as much. Rhodes' money, pack faces and
 ## prices are not scaled.
-const WORLD_SCALE := 1000000.0
-const DEPTH_LMD := 200000.0 * WORLD_SCALE
+## 用户 2026-11-30 (给 WORLD_SCALE 留出一个接口……新存档开启时有一个设置页，档位
+## 50w 和 20w): chosen per save on the new-save page (SCALES), kept in the
+## market's file; set_scale() before a market starts or loads.
+const SCALE_DEFAULT := 1000000.0
+# (Other classes' statics read SCALE_DEFAULT: a static var of this class may not
+# be set yet when theirs are.)
+static var WORLD_SCALE := SCALE_DEFAULT
+static var DEPTH_LMD := 200000.0 * SCALE_DEFAULT
+const SCALES := [1000000.0, 500000.0, 200000.0]
+
+## The world's scale for every market from now on (the catalogs re-scaled).
+static func set_scale(s: float) -> void:
+	if s <= 0.0: s = SCALE_DEFAULT
+	WORLD_SCALE = s
+	DEPTH_LMD = 200000.0 * s
+	FirmCatalog._scaled.clear()
+	FactionAICatalog._scaled.clear()
+	RegionCatalog._scaled.clear()
+	MarketActors.CROWD_CASH = 30000000.0 * s
+	CreditPool.MIN_SUPPLY = 1000000.0 * s
+	MarketFxFlows.FUND_CASH = 1000000.0 * s
+	MarketLedgers.TRADE_ONLY = 3000.0 * s
+
+## A saved market's scale: its own (from when it was chosen), or none (before
+## the scale existed: the world is rebuilt at the default).
+static func saved_scale(d: Dictionary) -> float:
+	var s := float(d.get("world_scale", 0.0))
+	return s if s >= 1000.0 else 0.0
 const PRESSURE_HALF := 300.0
 ## A news jump fades back over this half-life (seconds).
 const SHOCK_HALF := 7200.0
@@ -345,7 +371,11 @@ func _init() -> void:
 	plans = MarketPlans.new()
 
 ## A fresh market at `now`, with two hours of history behind it.
+## The world's scale this market was started or loaded at.
+var scale := 0.0
+
 func start(now: int, seed_value: int = 0) -> void:
+	scale = WORLD_SCALE
 	_by_cat.clear()
 	if seed_value != 0: rng.seed = seed_value
 	books.clear()
@@ -1832,6 +1862,10 @@ func _stocks_data() -> Dictionary:
 	return out
 
 func load_data(d: Dictionary) -> void:
+	# 用户 2026-11-30: a save keeps the scale it was made at.
+	if saved_scale(d) > 0.0 and not is_equal_approx(saved_scale(d), WORLD_SCALE): set_scale(saved_scale(d))
+	elif saved_scale(d) <= 0.0 and not is_equal_approx(WORLD_SCALE, SCALE_DEFAULT): set_scale(SCALE_DEFAULT)
+	scale = WORLD_SCALE
 	_by_cat.clear()
 	t = int(d.get("t", 0))
 	rng.seed = int(d.get("seed", rng.seed))

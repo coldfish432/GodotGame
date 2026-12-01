@@ -17,7 +17,7 @@ const IMPACT_CAP := 0.05
 const THRESHOLD := 0.15
 const INERTIA := 0.1
 ## §3.8.5 the crowds' money (龙门币), split between them by recent results.
-const CROWD_CASH := 30000000.0 * MarketState.WORLD_SCALE
+static var CROWD_CASH := 30000000.0 * MarketState.SCALE_DEFAULT
 const GROUPS := ["value", "trend", "maker", "noise"]
 const START_SHARE := {"value": 0.35, "trend": 0.3, "maker": 0.2, "noise": 0.15}
 const CROWD_POSITION := 0.5

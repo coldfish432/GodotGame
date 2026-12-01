@@ -72,7 +72,7 @@
   "right.add_child(AK.section(\"口粮\", \"RATIONS  %.2f / 日\" % fin.daily_rations()))"
  ],
  "/ 模拟": [
-  "game/game_manager.gd:2578",
+  "game/game_manager.gd:2584",
   "var text := \"离线 %s / 模拟 %s：挂单成交 %d，强制了结 %d，违约 %d，送达 %d，账户总值 %s%s 龙门币。\" % ["
  ],
  "/ 秒": [
@@ -84,7 +84,7 @@
   "if not cur.is_empty(): return \"%s / 赤金\" % Currencies.name_of(cur)"
  ],
  "/ 需": [
-  "ui/assets_screen.gd:967",
+  "ui/assets_screen.gd:982",
   "_line(right, \"有 %s / 需 %s\" % [Economy.format(game.gold), Economy.format(roundi(strat_capital))], AK.FG if game.gold >= strat_capital else AK.RED, 11)"
  ],
  "/ 龙门币": [
@@ -112,7 +112,7 @@
   "const TERM_NAMES := [\"1 小时\", \"4 小时\", \"1 日\", \"3 日\"]"
  ],
  "1 股拆": [
-  "game/market/firms.gd:1446",
+  "game/market/firms.gd:1455",
   "var title := (\"%s %d 股并 1 股\" % [FirmCatalog.name_of(id), roundi(1.0 / r)]) if r < 1.0 else (\"%s 1 股拆 %d 股\" % [FirmCatalog.name_of(id), roundi(r)])"
  ],
  "15分": [
@@ -172,7 +172,7 @@
   "_r(\"雪牝的护手\", \"defense\", 2, \"阻挡3名及以上敌人后，攻速+80，获得50%物理和法术闪避，持续30秒\", \"3 米内有 3 名及以上敌人时，攻速 +80、物理与法术闪避 +30%，持续 30 秒（之后 30 秒冷却）\", {}, {\"crowd_dance\": 1.0}),"
  ],
  "30日": [
-  "ui/assets_screen.gd:1084",
+  "ui/assets_screen.gd:1099",
   "_tile(t, \"30日\", _pct(rf.score(f, 30)), _tone(rf.score(f, 30)))"
  ],
  "3日": [
@@ -264,7 +264,7 @@
   "Deck 2's corridor through the first deck's hall block: west sealed, east to 农业部, north to 食堂 and the road. Written by tools/blender/base/make_deck2_rooms.py."
  ],
  "EPS 连续增长": [
-  "game/market/firms.gd:1033",
+  "game/market/firms.gd:1035",
   "[\"EPS 连续增长\", eps_up, 1.0 if eps_up else 0.0],"
  ],
  "K 线": [
@@ -276,7 +276,7 @@
   "\"relay\": {\"name\": \"PRTS 中继站\", \"speaker\": \"PRTS\", \"line\": \"中继站可以连回本舰。需要接入吗，博士？\","
  ],
  "PRTS 同步离线时间": [
-  "ui/system_screens.gd:330",
+  "ui/system_screens.gd:368",
   "_tip.text = \"PRTS 同步离线时间\""
  ],
  "PRTS 层级预报": [
@@ -284,7 +284,7 @@
   "\"intel_3\": [\"PRTS 层级预报\", 3, \"floor_report\", \"进层播报兴趣点 · 精英\", [\"intel_1\"], {}],"
  ],
  "PRTS 快讯：": [
-  "game/game_manager.gd:2622",
+  "game/game_manager.gd:2628",
   "var line := \"PRTS 快讯：\" + str(headline.title)"
  ],
  "PRTS 态势：": [
@@ -296,7 +296,7 @@
   "1: rows = [[\"界面动效\", [\"精简\", \"完整\"], \"ui_motion\"], [\"交易确认\", [\"关\", \"开\"], \"trade_confirm\"], [\"伤害数字\", [\"关\", \"开\"], \"damage_numbers\"], [\"订单追踪\", [\"隐藏\", \"显示\"], \"tracker\"], [\"PRTS 提示\", [\"隐藏\", \"显示\"], \"broadcasts\""
  ],
  "PRTS 研报": [
-  "ui/assets_screen.gd:757",
+  "ui/assets_screen.gd:772",
   "var note := _card(stage, Vector2(rx, TOP + 506), Vector2(374, BOTTOM - TOP - 514), \"PRTS 研报\", \"NOTE\")"
  ],
  "PRTS 终端": [
@@ -320,19 +320,19 @@
   "broadcast(\"PRTS：仓库空间不足，%s已存入 PRTS 邮件。\" % shown, false)"
  ],
  "PRTS：先清理周围的敌人，博士。": [
-  "game/game_manager.gd:5236",
+  "game/game_manager.gd:5242",
   "if not _lost_warned: broadcast(\"PRTS：先清理周围的敌人，博士。\")"
  ],
  "PRTS：前方是": [
-  "game/game_manager.gd:4759",
+  "game/game_manager.gd:4765",
   "return \"PRTS：前方是%s的战场。击破之后，入口才会开放。\" % BossCatalog.display_name(str(BossCatalog.BOSSES.get(region_id, \"\")))"
  ],
  "PRTS：前进据点已确认，博士。": [
-  "game/game_manager.gd:3079",
+  "game/game_manager.gd:3085",
   "broadcast(\"PRTS：前进据点已确认，博士。\")"
  ],
  "PRTS：加工部完成": [
-  "game/game_manager.gd:2887",
+  "game/game_manager.gd:2893",
   "broadcast(\"PRTS：加工部完成 %s ×%d%s。\" % [job.output, int(job.count), \"，附带副产物\" if not job.get(\"byproducts\", {}).is_empty() else \"\"])"
  ],
  "PRTS：博士与": [
@@ -344,7 +344,7 @@
   "broadcast(\"PRTS：博士，%s已就位。\" % Operators.info(player.operator_id).name)"
  ],
  "PRTS：博士，信号正在被追踪。": [
-  "game/game_manager.gd:4467",
+  "game/game_manager.gd:4473",
   "broadcast(\"PRTS：博士，信号正在被追踪。\")"
  ],
  "PRTS：博士，墙后是一间密室。": [
@@ -352,11 +352,11 @@
   "broadcast(\"PRTS：博士，墙后是一间密室。\")"
  ],
  "PRTS：博士，巡逻队即将从": [
-  "game/game_manager.gd:4464",
+  "game/game_manager.gd:4470",
   "broadcast(\"PRTS：博士，巡逻队即将从%s方进入。\" % _direction_name(_next_patrol_entry - player.global_position))"
  ],
  "PRTS：博士，搜捕巡逻队进入本层。": [
-  "game/game_manager.gd:4488",
+  "game/game_manager.gd:4494",
   "broadcast(\"PRTS：博士，搜捕巡逻队进入本层。\")"
  ],
  "PRTS：博士，本层发现撤离点。": [
@@ -364,7 +364,7 @@
   "broadcast(\"PRTS：博士，本层发现撤离点。\")"
  ],
  "PRTS：博士，本层检测到": [
-  "game/game_manager.gd:5196",
+  "game/game_manager.gd:5202",
   "broadcast(\"PRTS：博士，本层检测到%s的识别信号。\" % LostCatalog.name_of(lost_id))"
  ],
  "PRTS：博士，清算时刻。": [
@@ -372,11 +372,11 @@
   "game.broadcast(\"PRTS：博士，清算时刻。\")"
  ],
  "PRTS：博士，清算时刻。家族的人进入本层。": [
-  "game/game_manager.gd:4495",
+  "game/game_manager.gd:4501",
   "broadcast(\"PRTS：博士，清算时刻。家族的人进入本层。\")"
  ],
  "PRTS：博士，目标脱离接触，已恢复。": [
-  "game/game_manager.gd:4754",
+  "game/game_manager.gd:4760",
   "broadcast(\"PRTS：博士，目标脱离接触，已恢复。\")"
  ],
  "PRTS：博士，越往深处，": [
@@ -384,11 +384,11 @@
   "if not own.is_empty(): game.broadcast(\"PRTS：博士，越往深处，%s来得越快。\" % FeatureCatalog.NAMES[own])"
  ],
  "PRTS：博士，这条踪迹之前已经记录过了。": [
-  "game/game_manager.gd:5079",
+  "game/game_manager.gd:5085",
   "broadcast(\"PRTS：博士，这条踪迹之前已经记录过了。\")"
  ],
  "PRTS：博士，这条踪迹记录过，但又多了些细节。": [
-  "game/game_manager.gd:5085",
+  "game/game_manager.gd:5091",
   "broadcast(\"PRTS：博士，这条踪迹记录过，但又多了些细节。\")"
  ],
  "PRTS：博士，附近发现": [
@@ -400,7 +400,7 @@
   "notice(\"PRTS：博士，首次外勤请先从撤离信标撤离。\")"
  ],
  "PRTS：大宗货箱已交给": [
-  "game/game_manager.gd:5282",
+  "game/game_manager.gd:5288",
   "broadcast(\"PRTS：大宗货箱已交给%s的接头人。\" % FactionCatalog.name_of(str(deliver.faction)))"
  ],
  "PRTS：本层兴趣点": [
@@ -412,11 +412,11 @@
   "g.broadcast(\"PRTS：欠款超过额度两倍，已变卖持仓还款。\")"
  ],
  "PRTS：残党向导标出了本层的密室和踪迹。": [
-  "game/game_manager.gd:4051",
+  "game/game_manager.gd:4057",
   "broadcast(\"PRTS：残党向导标出了本层的密室和踪迹。\")"
  ],
  "PRTS：残党的暗号起了作用，这一队巡逻没有进来。": [
-  "game/game_manager.gd:4485",
+  "game/game_manager.gd:4491",
   "broadcast(\"PRTS：残党的暗号起了作用，这一队巡逻没有进来。\")"
  ],
  "PRTS：燃料包 ×": [
@@ -428,7 +428,7 @@
   "broadcast(\"PRTS：博士与%s已完成撤离。\" % who if extracted else \"PRTS：罗德岛小队已接回博士与%s。\" % who)"
  ],
  "PRTS：罗德岛小队已接应": [
-  "game/game_manager.gd:5244",
+  "game/game_manager.gd:5250",
   "broadcast(\"PRTS：罗德岛小队已接应%s。\" % LostCatalog.name_of(id))"
  ],
  "PRTS：莱茵生命生态科提醒，闪耀作物收获后仍会发光一段时间，请放在阴凉处。": [
@@ -436,7 +436,7 @@
   "if crop in GLOWING: game.broadcast(\"PRTS：莱茵生命生态科提醒，闪耀作物收获后仍会发光一段时间，请放在阴凉处。\")"
  ],
  "PRTS：萨卡兹哨兵发现了博士的踪迹。": [
-  "game/game_manager.gd:4478",
+  "game/game_manager.gd:4484",
   "broadcast(\"PRTS：萨卡兹哨兵发现了博士的踪迹。\")"
  ],
  "PRTS：货币精简——外币账户折合龙门币": [
@@ -444,7 +444,7 @@
   "game.broadcast(\"PRTS：货币精简——外币账户折合龙门币 %s，赤金账户与存款折合赤金 ×%d 已入仓库。\" % [Economy.format(lmd), whole])"
  ],
  "PRTS：车里还有人！": [
-  "game/game_manager.gd:4974",
+  "game/game_manager.gd:4980",
   "broadcast(\"PRTS：车里还有人！\")"
  ],
  "PRTS：运营账单": [
@@ -644,7 +644,7 @@
   "text(body, \"%s  ·  重伤  ·  生命上限 −%d%%\" % [Operators.display_name(id), roundi(BaseCatalog.INJURY_HP_PENALTY * 100)], 15, AK.RED)"
  ],
  "·  重启后生效": [
-  "ui/system_screens.gd:592",
+  "ui/system_screens.gd:630",
   "var note := AK.label(GpuChoice.current() + (\"  ·  重启后生效\" if pending else \"\"), 11, AK.SP if pending else AK.MUTE)"
  ],
  "·  龙门币 +": [
@@ -1012,15 +1012,15 @@
   "const CITY_VARIANT_NAMES := {\"upper\": \"上城\", \"lower\": \"下城\"}"
  ],
  "上市企业": [
-  "ui/assets_screen.gd:660",
+  "ui/assets_screen.gd:675",
   "var list := _card(stage, Vector2(16, TOP + 38), Vector2(330, BOTTOM - TOP - 46), \"上市企业\", \"LISTED  %d\" % listed.size())"
  ],
  "上市日": [
-  "ui/assets_screen.gd:817",
+  "ui/assets_screen.gd:832",
   "_table(list, [[\"名称\", 96, 0], [\"公告日\", 72, 0], [\"上市日\", 72, 0], [\"发行价\", 66, 2]], rows, picked,"
  ],
  "上市，发行价": [
-  "game/market/firms.gd:1317",
+  "game/market/firms.gd:1319",
   "m.post_news(\"%s 将于 %s 上市，发行价 %s\" % [FirmCatalog.name_of(id), MarketState.stamp(int(e.at)), KLineChart._fmt(price)], str(info.region))"
  ],
  "上弦的那只手，手腕先坏。": [
@@ -1140,7 +1140,7 @@
   "skip.text = \"不再提示\""
  ],
  "不出售": [
-  "game/game_manager.gd:2954",
+  "game/game_manager.gd:2960",
   "if type.is_empty(): return \"不出售\""
  ],
  "不动：抵挡伤害时，对 3 米内敌人反震 250% 防御值的物理伤害并眩晕 1 秒": [
@@ -1164,7 +1164,7 @@
   "if not game.in_camp: return \"不在营地\""
  ],
  "不实": [
-  "game/game_manager.gd:3880",
+  "game/game_manager.gd:3886",
   "headline[\"peek\"] = \"属实\" if bool(_rumor_of(headline).rumor.truth) else \"不实\""
  ],
  "不开刃，打在身上也不留口子。": [
@@ -1176,7 +1176,7 @@
   "\"ui_order_kinds\": [\"挂单\", \"不想按现价成交，就挂单等价格到位。限价卖：价格涨到设定价时卖出；止损卖：价格跌到设定价时按市价卖出；限价买：价格跌到设定价时买入；条件卖：自选的另一个盘达到条件时卖出。\", 0.0],"
  ],
  "不接受": [
-  "ui/assets_screen.gd:848",
+  "ui/assets_screen.gd:863",
   "low.add_child(_small_btn(\"不接受\", accepted, func(): e.rhodes_in = false; ExchangeScreen.build(menu)))"
  ],
  "不收": [
@@ -1280,19 +1280,19 @@
   "\"saw_karma\": {\"name\": \"业火\", \"type\": \"transmuter\", \"group\": \"saw\", \"tier\": 2, \"max\": 1,"
  ],
  "业绩分成": [
-  "ui/assets_screen.gd:1087",
+  "ui/assets_screen.gd:1102",
   "_tile(t, \"业绩分成\", \"%.0f%%\" % (float(f.perf) * 100.0))"
  ],
  "东": [
-  "game/game_manager.gd:4603",
+  "game/game_manager.gd:4609",
   "return [\"北\", \"东北\", \"东\", \"东南\", \"南\", \"西南\", \"西\", \"西北\"][int(roundf(angle / 45.0)) % 8]"
  ],
  "东北": [
-  "game/game_manager.gd:4603",
+  "game/game_manager.gd:4609",
   "return [\"北\", \"东北\", \"东\", \"东南\", \"南\", \"西南\", \"西\", \"西北\"][int(roundf(angle / 45.0)) % 8]"
  ],
  "东南": [
-  "game/game_manager.gd:4603",
+  "game/game_manager.gd:4609",
   "return [\"北\", \"东北\", \"东\", \"东南\", \"南\", \"西南\", \"西\", \"西北\"][int(roundf(angle / 45.0)) % 8]"
  ],
  "东国的": [
@@ -1304,7 +1304,7 @@
   "var drop := AK.button(\"丢到地面\", \"plain\", 12)"
  ],
  "丢失": [
-  "game/game_manager.gd:3192",
+  "game/game_manager.gd:3198",
   "return \"丢失\""
  ],
  "两个日期，中间一道横线。": [
@@ -1340,7 +1340,7 @@
   "var state := \"严重超额\" if fin.severe() else (\"逾期\" if fin.loan_locked() else \"正常\")"
  ],
  "个": [
-  "game/game_manager.gd:3371",
+  "game/game_manager.gd:3377",
   "notice(\"背包只装下 %d 个 %s，剩余 %d 个留在地上。\" % [before - left, item.item_name, left])"
  ],
  "个人仓库": [
@@ -1348,7 +1348,7 @@
   "left.add_child(AK.section(\"个人仓库\", \"TRANSFER\"))"
  ],
  "个留在地上。": [
-  "game/game_manager.gd:3371",
+  "game/game_manager.gd:3377",
   "notice(\"背包只装下 %d 个 %s，剩余 %d 个留在地上。\" % [before - left, item.item_name, left])"
  ],
  "中": [
@@ -1364,7 +1364,7 @@
   "const CONTAMINATION_TIER_NAMES := [\"无\", \"中度\", \"重度\"]"
  ],
  "中文": [
-  "ui/system_screens.gd:566",
+  "ui/system_screens.gd:604",
   "row.add_child(AK.toggle([\"中文\", \"English\"], current, func(i):"
  ],
  "中立": [
@@ -1380,7 +1380,7 @@
   "const TIER_NAMES := [\"初级\", \"中级\", \"高级\", \"特制\"]"
  ],
  "中级作战记录": [
-  "game/game_manager.gd:5545",
+  "game/game_manager.gd:5551",
   "elif enemy.boss: record = \"中级作战记录\""
  ],
  "中继站可以连回本舰。需要接入吗，博士？": [
@@ -1440,7 +1440,7 @@
   "1: rows = [[\"界面动效\", [\"精简\", \"完整\"], \"ui_motion\"], [\"交易确认\", [\"关\", \"开\"], \"trade_confirm\"], [\"伤害数字\", [\"关\", \"开\"], \"damage_numbers\"], [\"订单追踪\", [\"隐藏\", \"显示\"], \"tracker\"], [\"PRTS 提示\", [\"隐藏\", \"显示\"], \"broadcasts\""
  ],
  "主要持有人": [
-  "ui/assets_screen.gd:753",
+  "ui/assets_screen.gd:768",
   "var hold := _card(stage, Vector2(rx, TOP + 302), Vector2(374, 196), \"主要持有人\", \"HOLDERS\")"
  ],
  "主键": [
@@ -1652,7 +1652,7 @@
   "game.set_message(\"买下 %s\" % entry.item.display_name())"
  ],
  "买入": [
-  "ui/assets_screen.gd:608",
+  "ui/assets_screen.gd:621",
   "_btn(brow, \"买入\", have, func(): sec.buy_fund(fund, gold_amount); redo.call(), \"blue\", 100)"
  ],
  "买入 PEG": [
@@ -1724,7 +1724,7 @@
   "EventScreens._info(stage, game, pick, \"交付价\", Economy.format(Economy.direct_price(pick)), Vector2(412, TOP + 270), BOTTOM - TOP - 270 - 120)"
  ],
  "交付价 ×": [
-  "game/game_manager.gd:4902",
+  "game/game_manager.gd:4908",
   "return (\"%s 龙门币\" % Economy.format(int(t.gold))) if t.has(\"gold\") else (\"交付价 ×%s\" % str(t.mult))"
  ],
  "交出": [
@@ -1744,11 +1744,11 @@
   "\"handover\": [\"交接点\", \"运送合同的交接点。背包或安全袋里带着这张订单的大宗货箱时，按交互键交付；报酬在结算时到账。\", 56.0],"
  ],
  "交接点 · E": [
-  "game/game_manager.gd:5260",
+  "game/game_manager.gd:5266",
   "handover_node = world_map._set_piece(\"交接点 · E\", at, Color(\"c48cff\"), HANDOVER_MODEL)"
  ],
  "交易": [
-  "ui/assets_screen.gd:737",
+  "ui/assets_screen.gd:752",
   "var order := _card(stage, Vector2(rx, TOP + 38), Vector2(374, 256), \"交易\", \"ORDER\")"
  ],
  "交易所": [
@@ -1884,7 +1884,7 @@
   "_table(card, [[\"库存\", 110, 2], [\"每日\", 110, 2], [\"可用天数\", 110, 2], [\"今日\", 110, 2]],"
  ],
  "今日上市": [
-  "game/market/firms.gd:1352",
+  "game/market/firms.gd:1354",
   "m.post_news(\"%s 今日上市\" % FirmCatalog.name_of(id), str(FirmCatalog.info(id).region), [\"stock:\" + id], {\"stock:\" + id: 1})"
  ],
  "今日买进": [
@@ -1908,15 +1908,15 @@
   "var cols := [[\"设施\", 100, 0], [\"材料\", 104, 0], [\"库存\", 60, 2], [\"可用天数\", 80, 2], [\"今日用库存\", 90, 2], [\"今日买进\", 80, 2], [\"今日费用\", 96, 2], [\"库存估值\", 96, 2]]"
  ],
  "仍在仓库。": [
-  "game/game_manager.gd:3455",
+  "game/game_manager.gd:3461",
   "notice(\"背包空间不足：%s 仍在仓库。\" % item.item_name)"
  ],
  "仍在整理箱里。": [
-  "game/game_manager.gd:3527",
+  "game/game_manager.gd:3533",
   "notice(\"仓库空间不足：%s 仍在整理箱里。\" % item.item_name)"
  ],
  "仍在货架上。": [
-  "game/game_manager.gd:3473",
+  "game/game_manager.gd:3479",
   "notice(\"仓库和背包都满了：%s 仍在货架上。\" % item.item_name)"
  ],
  "仍在邮件里。": [
@@ -1924,7 +1924,7 @@
   "notice(\"仓库和背包都放不下：%s 仍在邮件里。\" % item.item_name)"
  ],
  "仍留在地上。": [
-  "game/game_manager.gd:3373",
+  "game/game_manager.gd:3379",
   "notice(\"背包空间不足：%s ×%d 仍留在地上。\" % [item.item_name, left])"
  ],
  "仍被封印：先击败全部守卫者。": [
@@ -1992,7 +1992,7 @@
   "notice(\"仓库和背包都放不下：%s 仍在邮件里。\" % item.item_name)"
  ],
  "仓库和背包都满了：": [
-  "game/game_manager.gd:3473",
+  "game/game_manager.gd:3479",
   "notice(\"仓库和背包都满了：%s 仍在货架上。\" % item.item_name)"
  ],
  "仓库容量 +20%": [
@@ -2000,7 +2000,7 @@
   "\"logistics_3\": [\"立体货架\", 3, \"rack_cells\", \"仓库容量 +20%\", [\"logistics_1\", \"@racks_3\"], {}],"
  ],
  "仓库已满": [
-  "game/game_manager.gd:3562",
+  "game/game_manager.gd:3568",
   "if tier == 1 and not base.shelf_has_room(): return \"仓库已满\""
  ],
  "仓库的空间……我能让它比看上去大一点。别问原理。": [
@@ -2008,7 +2008,7 @@
   "\"misery\": [[\"Misery\", \"仓库的空间……我能让它比看上去大一点。别问原理。\"]],"
  ],
  "仓库空间不足（": [
-  "game/game_manager.gd:3490",
+  "game/game_manager.gd:3496",
   "if not quiet: set_message(\"仓库空间不足（%d/%d）：%s 留在身上。\" % [base.shelf_count(), base.capacity(), item.item_name])"
  ],
  "仓库空间不足：": [
@@ -2072,7 +2072,7 @@
   "if base.mail_count() > 0: notice(\"仓库空间不足：%d 件仍在邮件里。\" % base.mail_count())"
  ],
  "件已送回仓库。": [
-  "game/game_manager.gd:4037",
+  "game/game_manager.gd:4043",
   "set_message(\"企鹅专递：%d 件已送回仓库。\" % sending.size())"
  ],
  "件新物品。": [
@@ -2080,7 +2080,7 @@
   "set_message(\"%s：带回 %d 件新物品。%s%s\" % [\"合同交付\" if extracted else \"罗德岛小队归来\", new_finds,"
  ],
  "件材料。": [
-  "game/game_manager.gd:3356",
+  "game/game_manager.gd:3362",
   "if stored > 0: set_message(\"已存回 %d 件材料。\" % stored)"
  ],
  "件物品留在容器里。": [
@@ -2088,11 +2088,11 @@
   "if left > 0: notice(\"背包空间不足，%d 件物品留在容器里。\" % left)"
  ],
  "件留在身上": [
-  "game/game_manager.gd:3659",
+  "game/game_manager.gd:3665",
   "if stored > 0 or left > 0: set_message(\"已入库 %d 件%s。\" % [stored, \"\" if left == 0 else \"，仓库已满，%d 件留在身上\" % left])"
  ],
  "件，已入库。": [
-  "game/game_manager.gd:3671",
+  "game/game_manager.gd:3677",
   "set_message(\"投保物品送回 %d 件，已入库。\" % arrived.size())"
  ],
  "价值质量聚类": [
@@ -2144,11 +2144,11 @@
   "if plain.is_empty() and faction == \"penguin\": out[\"企鹅专递单\"] = 1"
  ],
  "企鹅专递单已入库。": [
-  "game/game_manager.gd:3980",
+  "game/game_manager.gd:3986",
   "set_message(\"企鹅专递单已入库。\")"
  ],
  "企鹅专递：": [
-  "game/game_manager.gd:4037",
+  "game/game_manager.gd:4043",
   "set_message(\"企鹅专递：%d 件已送回仓库。\" % sending.size())"
  ],
  "企鹅物流": [
@@ -2252,7 +2252,7 @@
   "const KIND_NAMES := {\"breaking\": \"突发\", \"rumor\": \"传闻\", \"announce\": \"公告\", \"swan\": \"黑天鹅\"}"
  ],
  "传闻：": [
-  "game/market/market_state.gd:1761",
+  "game/market/market_state.gd:1796",
   "var headline := {\"t\": t, \"id\": \"omen\", \"kind\": \"rumor\", \"title\": \"传闻：%s方面有异动\" % str(MarketEvents.EVENTS[swan.id].region), \"region\": MarketEvents.EVENTS[swan.id].region, \"cred\": \"低\", \"status\": \"\", \"unr"
  ],
  "传闻：乌萨斯主和派推动关闭西北矿场": [
@@ -2516,7 +2516,7 @@
   "\"B7\": \"%s低价倾销%s\","
  ],
  "低价抛售": [
-  "game/market/market_state.gd:1797",
+  "game/market/market_state.gd:1832",
   "var title := \"%s限时%s%s\" % [FactionCatalog.name_of(faction), \"高价收购\" if offer.kind == \"buy\" else \"低价抛售\", what]"
  ],
  "低伏的": [
@@ -2656,8 +2656,8 @@
   "\"touch\": \"你们来了。这片冻土下面还有活着的根……可惜没时间研究了。\","
  ],
  "你想如何游玩？": [
-  "ui/system_screens.gd:227",
-  "AK.put(screen, AK.label(\"你想如何游玩？\", 22, AK.FG), Vector2(414, 284))"
+  "ui/system_screens.gd:242",
+  "AK.put(screen, AK.label(\"你想如何游玩？\", 14, AK.MUTE), o + Vector2(24, 84))"
  ],
  "你的判断还是那么准，博士。我还以为再也见不到罗德岛的舰灯了。": [
   "game/lost_catalog.gd:43",
@@ -2740,7 +2740,7 @@
   "\"rat\": [\"地下钱庄\", \"走私线\", \"保护费\"],"
  ],
  "保留": [
-  "game/game_manager.gd:3201",
+  "game/game_manager.gd:3207",
   "if outcome.begins_with(\"保留\"):"
  ],
  "保留天数": [
@@ -2748,7 +2748,7 @@
   "var days := ExchangeScreen._number(card, \"保留天数\", fin.reserve_days, 0, 1.0, 0.0, func(v): fin.reserve_days = clampi(int(v), 0, 30); redo.call(), \"天\")"
  ],
  "保留（安全袋）": [
-  "game/game_manager.gd:3190",
+  "game/game_manager.gd:3196",
   "if safe_bag.items.has(item): return \"保留（安全袋）\""
  ],
  "保证金": [
@@ -2848,11 +2848,11 @@
   "const BADGES := {\"contamination\": \"染\", \"debt\": \"债\", \"cold\": \"寒\"}"
  ],
  "债券": [
-  "ui/assets_screen.gd:615",
+  "ui/assets_screen.gd:628",
   "right.add_child(AK.section(\"债券\", \"BONDS\"))"
  ],
  "债券违约，按": [
-  "game/market/securities.gd:493",
+  "game/market/securities.gd:502",
   "ex._say(\"%s债券违约，按 %d%% 兑付\" % [FirmCatalog.name_of(str(b.issuer).substr(5)) if bool(b.corp) else Currencies.name_of(str(b.cur)), roundi((1.0 - DEFAULT_HAIRCUT) * 100)], \"default\")"
  ],
  "倾向": [
@@ -2880,7 +2880,7 @@
   "if game.exchange.fin.supply_stopped(): return \"停发补给\""
  ],
  "停止": [
-  "ui/assets_screen.gd:940",
+  "ui/assets_screen.gd:955",
   "_btn(srow, \"停止\", true, func(): sts.stop(sid); strat_pick = -1; redo.call(), \"plain\", 120)"
  ],
  "停止自然回复": [
@@ -2944,7 +2944,7 @@
   "\"medical_c7\": [\"元素防护涂层\", 3, \"\", \"全元素抗性 +5\", [\"medical_c3\"], {\"res_all_elem\": 5.0}],"
  ],
  "先击退她身边的敌人。": [
-  "game/game_manager.gd:5160",
+  "game/game_manager.gd:5166",
   "notice(\"先击退她身边的敌人。\")"
  ],
  "先敲开冰，再敲开别的。": [
@@ -2992,7 +2992,7 @@
   "\"medical_1\": [\"药房扩编\", 1, \"free_potion\", \"免费药剂 3 → 4 瓶\", [], {}],"
  ],
  "兑付": [
-  "game/market/securities.gd:493",
+  "game/market/securities.gd:502",
   "ex._say(\"%s债券违约，按 %d%% 兑付\" % [FirmCatalog.name_of(str(b.issuer).substr(5)) if bool(b.corp) else Currencies.name_of(str(b.cur)), roundi((1.0 - DEFAULT_HAIRCUT) * 100)], \"default\")"
  ],
  "兑换": [
@@ -3068,7 +3068,7 @@
   "var all := AK.button(\"全部倒入\", \"blue\", 12)"
  ],
  "全部地区": [
-  "ui/assets_screen.gd:768",
+  "ui/assets_screen.gd:783",
   "var names: Array = [\"全部地区\"]"
  ],
  "全部投保": [
@@ -3100,7 +3100,7 @@
   "const KIND_NAMES := {\"breaking\": \"突发\", \"rumor\": \"传闻\", \"announce\": \"公告\", \"swan\": \"黑天鹅\"}"
  ],
  "公告日": [
-  "ui/assets_screen.gd:817",
+  "ui/assets_screen.gd:832",
   "_table(list, [[\"名称\", 96, 0], [\"公告日\", 72, 0], [\"上市日\", 72, 0], [\"发行价\", 66, 2]], rows, picked,"
  ],
  "公爵领拒绝承兑伦蒂尼姆债券": [
@@ -3164,7 +3164,7 @@
   "\"relic\": out.append_array([[\"藏品箱 ×3\", Color(\"c48cff\")], [\"兴趣点 +2\", AK.FG]])"
  ],
  "其他": [
-  "ui/assets_screen.gd:1105",
+  "ui/assets_screen.gd:1120",
   "if rest > 0.0: hrows.append([\"其他\", \"%.1f%%\" % (rest * 100.0)])"
  ],
  "兹罗提": [
@@ -3204,7 +3204,7 @@
   "\"固源岩\": {\"star\": 2, \"kind\": \"craft\", \"text\": \"内含密集微孔，可吸附源石气体分解物，多用于防护夹层。\"},"
  ],
  "再平衡": [
-  "ui/assets_screen.gd:1110",
+  "ui/assets_screen.gd:1125",
   "_btn(brow, \"再平衡\", true, func(): rf.rebalance(fid); redo.call(), \"plain\", 120)"
  ],
  "军团护心镜": [
@@ -3376,7 +3376,7 @@
   "\"mi_rock_hornbeast_27\": {\"name\": \"冲阵蹄铁\", \"kind\": \"exclusive\", \"category\": Item.Category.CHEST, \"size\": Vector2i(2, 2), \"power\": 1.6, \"region\": \"snow\", \"source_enemy\": \"rock_hornbeast\","
  ],
  "冷却": [
-  "game/market/firms.gd:1270",
+  "game/market/firms.gd:1272",
   "if m.t < int(f.get(\"private_until\", 0)): return \"冷却\""
  ],
  "冷淡": [
@@ -3448,11 +3448,11 @@
   "var wl := _card(stage, Vector2(16, y), Vector2(500, 236), \"净值走势\", \"NET WORTH\")"
  ],
  "净利": [
-  "ui/assets_screen.gd:728",
+  "ui/assets_screen.gd:743",
   "_table(mid, [[\"营收\", qw, 2], [\"成本\", qw, 2], [\"费用\", qw, 2], [\"研发\", qw, 2], [\"折旧\", qw, 2], [\"利息\", qw, 2], [\"净利\", qw, 2], [\"EPS\", qw - 6, 2]],"
  ],
  "净利率 ≥20%": [
-  "game/market/firms.gd:1032",
+  "game/market/firms.gd:1034",
   "[\"净利率 ≥20%\", float(sum.ni) / rev >= 0.2, float(sum.ni) / rev],"
  ],
  "净化喷淋": [
@@ -3472,7 +3472,7 @@
   "\"specials\": [\"净化：污染造成的生命上限惩罚减半\", \"隔离：每进一层清除 10 点污染\", \"反噬：污染不再流失生命；每 10 点污染攻击力 +4%\"]},"
  ],
  "净现金": [
-  "ui/assets_screen.gd:730",
+  "ui/assets_screen.gd:745",
   "_table(mid, [[\"现金\", qw, 2], [\"负债\", qw, 2], [\"权益\", qw, 2], [\"留存\", qw, 2], [\"资本开支\", qw, 2], [\"分红\", qw, 2], [\"净现金\", qw * 2 - 6, 2]],"
  ],
  "凋": [
@@ -3596,7 +3596,7 @@
   "text(body, \"出战准备 / 投保\", 18)"
  ],
  "出战干员": [
-  "ui/system_screens.gd:538",
+  "ui/system_screens.gd:576",
   "var names: Array = [\"出战干员\"]"
  ],
  "出拳够快的人，刀只需要很短。": [
@@ -3764,7 +3764,7 @@
   "\"ui_stash_filter\": [\"分类筛选\", \"按大类筛选仓库，只列出这一类并自动排好。自由摆放、旋转和整理只在“全部”页。\", 0.0],"
  ],
  "分红": [
-  "ui/assets_screen.gd:730",
+  "ui/assets_screen.gd:745",
   "_table(mid, [[\"现金\", qw, 2], [\"负债\", qw, 2], [\"权益\", qw, 2], [\"留存\", qw, 2], [\"资本开支\", qw, 2], [\"分红\", qw, 2], [\"净现金\", qw * 2 - 6, 2]],"
  ],
  "分裂射击": [
@@ -3824,7 +3824,7 @@
   "const TIER_NAMES := [\"初级\", \"中级\", \"高级\", \"特制\"]"
  ],
  "初级作战记录": [
-  "game/game_manager.gd:5546",
+  "game/game_manager.gd:5552",
   "elif enemy.elite: record = \"初级作战记录\""
  ],
  "删除": [
@@ -3836,7 +3836,7 @@
   "_tile(t, \"利息\", _fmt(float(bill.get(\"interest\", 0))))"
  ],
  "利息负担 ≤15%": [
-  "game/market/firms.gd:1031",
+  "game/market/firms.gd:1033",
   "[\"利息负担 ≤15%\", float(sum.interest) / maxf(op, 1.0) <= 0.15 and op > 0.0, float(sum.interest) / maxf(op, 1.0)],"
  ],
  "利率/日": [
@@ -4096,7 +4096,7 @@
   "\"window\": \"回看根数\", \"c\": \"偏离阈值\", \"adds\": \"加仓次数\", \"rsi_low\": \"RSI 下限\", \"rsi_high\": \"RSI 上限\","
  ],
  "加入助熔剂。": [
-  "game/game_manager.gd:3908",
+  "game/game_manager.gd:3914",
   "set_message(\"加工部：%s 加入助熔剂。\" % job.output)"
  ],
  "加固安全袋": [
@@ -4140,7 +4140,7 @@
   "\"workshop\": {\"name\": \"加工部\", \"start\": 1, \"levels\": ["
  ],
  "加工部完成": [
-  "game/game_manager.gd:2888",
+  "game/game_manager.gd:2894",
   "if in_base: set_message(\"加工部完成 %d 项，已入库。\" % done.size())"
  ],
  "加工部封装的农业部作物，加了封条，拆不开。": [
@@ -4184,7 +4184,7 @@
   "\"logistics_2\": [\"第二加工线\", 2, \"workshop_slot\", \"加工部队列 +1\", [\"logistics_1\"], {}],"
  ],
  "加工部：": [
-  "game/game_manager.gd:2706",
+  "game/game_manager.gd:2712",
   "set_message(\"加工部：%s ×%d 开始加工。\" % [output, count])"
  ],
  "加工部？热力学在上，那些机床被谁拆成这样的……给我一天。": [
@@ -4196,7 +4196,7 @@
   "{\"price\": 112000, \"materials\": {\"微型电机\": 3, \"装置\": 6}, \"opens\": \"加工队列 +1\"},"
  ],
  "加工队列已满": [
-  "game/game_manager.gd:2688",
+  "game/game_manager.gd:2694",
   "if workshop.busy() >= workshop_slots(): return \"加工队列已满\""
  ],
  "加急专递单": [
@@ -4204,7 +4204,7 @@
   "\"加急专递单\": [\"penguin\", \"\"],"
  ],
  "加急专递单已入库。": [
-  "game/game_manager.gd:3972",
+  "game/game_manager.gd:3978",
   "set_message(\"加急专递单已入库。\")"
  ],
  "动得够快，影子也会伤人。": [
@@ -4256,7 +4256,7 @@
   "\"family_soldier\": {\"name\": \"家族士兵\", \"attack\": \"匕首突刺\", \"windup_f\": 21, \"interval\": 1.2, \"damage\": 0.8, \"shape\": \"lane\", \"reach\": 2.4, \"width\": 0.8, \"dash\": 0.8, \"recoil\": 0.6, \"recovery_f\": 8, \"debt\": 3"
  ],
  "化合切削液": [
-  "game/game_manager.gd:3701",
+  "game/game_manager.gd:3707",
   "\"calibrate\": [{\"异铁碎片\": 2}, {\"异铁\": 1}, {\"异铁组\": 1}, {\"研磨石\": 1}, {\"研磨石\": 2}, {\"研磨石\": 2, \"化合切削液\": 1}],"
  ],
  "化工": [
@@ -4268,7 +4268,7 @@
   "\"扭转醇\": {\"star\": 3, \"kind\": \"craft\", \"text\": \"化工中介体，液化后像酒精，常让整个工作间醉醺醺的。\"},"
  ],
  "北": [
-  "game/game_manager.gd:4603",
+  "game/game_manager.gd:4609",
   "return [\"北\", \"东北\", \"东\", \"东南\", \"南\", \"西南\", \"西\", \"西北\"][int(roundf(angle / 45.0)) % 8]"
  ],
  "北原邪魔南下": [
@@ -4448,7 +4448,7 @@
   "var heads := [\"势力\", \"币种\", \"买\", \"卖\", \"基差\", \"状态\"]"
  ],
  "卖出": [
-  "ui/assets_screen.gd:609",
+  "ui/assets_screen.gd:622",
   "_btn(brow, \"卖出 %.2f\" % fsell, fsell > 0.0, func(): sec.sell_fund(fund, held if fsell >= _floor_to(held, 2) else fsell); fund_sell = -1.0; redo.call(), \"plain\", 130)"
  ],
  "卖出 PEG": [
@@ -4464,11 +4464,11 @@
   "[\"sell\", \"现货卖出\", \"低买高卖是基本原则，博士。价格上涨后，请在同一页卖出仓库里的包；偏好这一类货物的势力报价更高。\", \"卖出一个包\"],"
  ],
  "卖出份额": [
-  "ui/assets_screen.gd:606",
+  "ui/assets_screen.gd:619",
   "ExchangeScreen._number(left, \"卖出份额\", fsell, 2, 1.0, 0.0, func(v): fund_sell = v; ExchangeScreen.build(menu), \"\", func(): return held)"
  ],
  "卖出股数": [
-  "ui/assets_screen.gd:748",
+  "ui/assets_screen.gd:763",
   "ExchangeScreen._number(order, \"卖出股数\", ssell, 1, 10.0, 0.0, func(v): stock_sell = v; ExchangeScreen.build(menu), \"\", func(): return held)"
  ],
  "卖出赤金": [
@@ -4488,7 +4488,7 @@
   "game.set_message(\"卖给坎诺特：%s，赤金 +%d\" % [item.display_name(), pay])"
  ],
  "南": [
-  "game/game_manager.gd:4603",
+  "game/game_manager.gd:4609",
   "return [\"北\", \"东北\", \"东\", \"东南\", \"南\", \"西南\", \"西\", \"西北\"][int(roundf(angle / 45.0)) % 8]"
  ],
  "南华克货运": [
@@ -4500,7 +4500,7 @@
   "\"form\": \"blade\", \"icon\": \"expedition_machete\", \"text\": \"南边城市造的刀，走到这里已经不像南边的了。\"},"
  ],
  "博士": [
-  "ui/system_screens.gd:541",
+  "ui/system_screens.gd:579",
   "names.append(\"博士\")"
  ],
  "博士。……这份工作比预想的拖得久了一点。": [
@@ -4564,7 +4564,7 @@
   "\"bolton\": {\"name\": \"博尔顿化工\", \"region\": \"维多利亚\", \"cur\": \"vic\", \"industry\": \"源石加工\", \"tier\": \"small\","
  ],
  "占比": [
-  "ui/assets_screen.gd:745",
+  "ui/assets_screen.gd:760",
   "_tile(t2, \"占比\", \"%.2f%%\" % (held / maxf(float(m.firms.f_of(firm).get(\"shares\", 1.0)), 1.0) * 100.0))"
  ],
  "卡西米尔": [
@@ -4684,7 +4684,7 @@
   "var mark := _modelled(_marker(\"去向 · E\", _grounded(spot, 0.15), route_marks[i]), \"res://art/kit/route_marker.glb\", arrival) as MeshInstance3D"
  ],
  "参数": [
-  "ui/assets_screen.gd:973",
+  "ui/assets_screen.gd:988",
   "right.add_child(AK.section(\"参数\", \"PARAMS\"))"
  ],
  "叉枪": [
@@ -4784,7 +4784,7 @@
   "\"近卫局纪念章\": {\"region\": \"city\", \"size\": Vector2i(1, 1), \"rarity\": Item.PURPLE, \"value\": 18000, \"text\": \"发给退休警员的纪念章。\"},"
  ],
  "发行价": [
-  "ui/assets_screen.gd:817",
+  "ui/assets_screen.gd:832",
   "_table(list, [[\"名称\", 96, 0], [\"公告日\", 72, 0], [\"上市日\", 72, 0], [\"发行价\", 66, 2]], rows, picked,"
  ],
  "发起要约收购，溢价": [
@@ -5060,11 +5060,11 @@
   "if not Packs.is_pack(pack): return \"只做交易包\""
  ],
  "只在基地": [
-  "game/game_manager.gd:3872",
+  "game/game_manager.gd:3878",
   "if not in_base: return \"只在基地\""
  ],
  "只在局内": [
-  "game/game_manager.gd:4004",
+  "game/game_manager.gd:4010",
   "if in_base: return \"只在局内\""
  ],
  "只收交易包": [
@@ -5088,7 +5088,7 @@
   "out.why = \"只能在局内据点交易\""
  ],
  "只能购买": [
-  "game/game_manager.gd:2716",
+  "game/game_manager.gd:2722",
   "if base.finance(): return \"只能购买\""
  ],
  "只要它还亮着，就有人知道你在哪。": [
@@ -5300,7 +5300,7 @@
   "[\"journal\", \"合同目标\", \"合同面板显示本局各份合同的进度，以及已接的回收、交付合同需要的物资。\", \"打开合同面板\", \"field\"],"
  ],
  "合同目标完成：": [
-  "game/game_manager.gd:5304",
+  "game/game_manager.gd:5310",
   "set_message(\"合同目标完成：%s\" % progress.goal)"
  ],
  "合同目标：": [
@@ -5332,15 +5332,15 @@
   "_tile(t, \"合计\", _fmt(float(bill.get(\"total\", 0))))"
  ],
  "同地区已有同类合同": [
-  "game/game_manager.gd:4828",
+  "game/game_manager.gd:4834",
   "\"same\": return \"同地区已有同类合同\""
  ],
  "同意随博士返回罗德岛。撤离后完成入职。": [
-  "game/game_manager.gd:5165",
+  "game/game_manager.gd:5171",
   "broadcast(\"PRTS：%s同意随博士返回罗德岛。撤离后完成入职。\" % name)"
  ],
  "同意随行": [
-  "game/game_manager.gd:5164",
+  "game/game_manager.gd:5170",
   "set_message(\"寻访 · %s 同意随行\" % name)"
  ],
  "同部位 · 稀有度 +1": [
@@ -5356,7 +5356,7 @@
   "\"safe_2\": \"安全袋扩容二\", \"exchange\": \"交易所\", \"roster_3\": \"名册 3 人\", \"lungmen_r5\": \"龙门商会崇拜\"}"
  ],
  "名守卫者，宝箱尚未解封。": [
-  "game/game_manager.gd:5485",
+  "game/game_manager.gd:5491",
   "else: set_message(\"密室仍有 %d 名守卫者，宝箱尚未解封。\" % _vault_guardians.size())"
  ],
  "名敌人": [
@@ -5368,11 +5368,11 @@
   "\"text\": \"满月横扫最多命中 %s 名敌人。\"},"
  ],
  "名称": [
-  "ui/assets_screen.gd:798",
+  "ui/assets_screen.gd:813",
   "_table(list, [[\"名称\", 112, 0], [\"现价\", 54, 2], [\"涨跌\", 56, 2], [\"市盈率\", 42, 2], [\"PEG\", 42, 2]], rows, picked,"
  ],
  "名额": [
-  "game/market/firms.gd:1278",
+  "game/market/firms.gd:1280",
   "if listed_small() + ipos.size() >= FirmCatalog.SMALL_LISTED_MAX: return \"名额\""
  ],
  "后勤柜台": [
@@ -5840,7 +5840,7 @@
   "if m.has(\"regen_pct\"): parts.append(\"回复 +%d%%\" % roundi(float(m.regen_pct) * 100))"
  ],
  "回撤": [
-  "ui/assets_screen.gd:928",
+  "ui/assets_screen.gd:943",
   "_tile(t, \"回撤\", _pct(-dd), DOWN if dd > 0.0005 else AK.FG)"
  ],
  "回撤超过": [
@@ -5876,7 +5876,7 @@
   "_p(\"sweeping\", 0, W, \"回旋的\", \"Sweeping\", {\"reach_pct\": 0.10, \"aspd\": -6.0}, {\"form\": \"polearm\"})"
  ],
  "回测": [
-  "ui/assets_screen.gd:903",
+  "ui/assets_screen.gd:918",
   "head.add_child(AK.section(\"回测\", \"BACKTEST\"))"
  ],
  "回看根数": [
@@ -5932,7 +5932,7 @@
   "if cover < 1.0: m.post_news(\"%s国债认购不足（%.1f 倍），利率 %.2f%%\" % [name, cover, rate * 100.0], name, [], {})"
  ],
  "国债配售": [
-  "game/market/securities.gd:345",
+  "game/market/securities.gd:354",
   "ex._say(\"%s国债配售 %s（%.0f%%），利率 %.2f%%\" % [RegionCatalog.name_of(str(e.region)), Economy.format(roundi(take)), share * 100.0, float(e.rate) * 100.0], \"fill\")"
  ],
  "国债（": [
@@ -6104,7 +6104,7 @@
   "\"gold_drop\": \"赤金掉落\", \"feature_add\": \"地图特色起点\", \"feature_rate\": \"地图特色增长\","
  ],
  "地图生成已更新，本层已按新布局重建。": [
-  "game/game_manager.gd:5931",
+  "game/game_manager.gd:5937",
   "notice(\"地图生成已更新，本层已按新布局重建。\")"
  ],
  "地层回波测绘": [
@@ -6156,7 +6156,7 @@
   "\"threat\": \"威胁值增长\", \"elite\": \"精英敌人\", \"kannot_buy\": \"坎诺特收购价\", \"kannot_stock\": \"坎诺特货架\","
  ],
  "块": [
-  "ui/assets_screen.gd:601",
+  "ui/assets_screen.gd:614",
   "ExchangeScreen._number(left, \"赤金\", gold_amount, 0, 1.0, 1.0, func(v): gold_amount = maxf(1.0, roundf(v)); ExchangeScreen.build(menu), \"块\", func(): return float(ex.home_bars()))"
  ],
  "块茎薯": [
@@ -6232,7 +6232,7 @@
   "\"gael\": {\"name\": \"盖尔工业\", \"region\": \"卡西米尔\", \"cur\": \"kaz\", \"industry\": \"城建承包\", \"tier\": \"small\","
  ],
  "基准": [
-  "ui/assets_screen.gd:908",
+  "ui/assets_screen.gd:923",
   "_legend(mid, [[\"策略\", AK.HOLO], [\"基准\", AK.MUTE]])"
  ],
  "基地": [
@@ -6244,7 +6244,7 @@
   "\"ui_set_base\": [\"基地设置\", \"基地左上角的站点总览可以整个隐藏，也可以逐个选择列出哪些站点。下方可以在桌面创建交易终端和盯盘小窗的快捷方式：不开游戏也能看行情，交易终端还能下单。\", 0.0],"
  ],
  "基地形象": [
-  "ui/system_screens.gd:548",
+  "ui/system_screens.gd:586",
   "row.add_child(AK.label(\"基地形象\", 14, AK.FG))"
  ],
  "基地站点": [
@@ -6280,7 +6280,7 @@
   "var groups := [[\"基础\", \"BASE\", base], [\"攻击\", \"OFFENSE\", offense], [\"防御\", \"DEFENCE\", defence], [\"体力\", \"STAMINA\", stamina]]"
  ],
  "基础作战记录": [
-  "game/game_manager.gd:5547",
+  "game/game_manager.gd:5553",
   "elif rng_loot.randf() < RECORD_NORMAL_ODDS: record = \"基础作战记录\""
  ],
  "基础利率/日": [
@@ -6304,7 +6304,7 @@
   "\"ui_lab_endless\": [\"基础研究\", \"基础研究没有上限，每升一级提供一点永久加成，费用逐级提高。\", 0.0],"
  ],
  "基金": [
-  "ui/assets_screen.gd:874",
+  "ui/assets_screen.gd:889",
   "left.add_child(ExchangeScreen._seg([\"策略\", \"基金\"], strat_mode, func(i): strat_mode = i; ExchangeScreen.build(menu), 12, 306.0))"
  ],
  "基金已满": [
@@ -6344,7 +6344,7 @@
   "const WORKBENCH_TABS := [\"换装\", \"改造\", \"制式\", \"投保\", \"增益\", \"镶嵌\"]"
  ],
  "增长": [
-  "ui/assets_screen.gd:701",
+  "ui/assets_screen.gd:716",
   "_tile(t, \"增长\", _pct(float(r.growth)), _tone(float(r.growth)))"
  ],
  "增长调整市盈率（PEG）不高于买入 PEG 且净现金为正时买入；PEG 高于卖出 PEG 或企业转为周期反转时卖出。": [
@@ -6408,11 +6408,11 @@
   "message_requested.emit(\"复还之手：受到致命伤时回满生命（本张路线图已用）\")"
  ],
  "外勤 · 基建 · 航行": [
-  "ui/system_screens.gd:420",
+  "ui/system_screens.gd:458",
   "var name_cn := AK.label(\"外勤 · 基建 · 航行\", 22, AK.MUTE)"
  ],
  "外勤中": [
-  "game/game_manager.gd:4825",
+  "game/game_manager.gd:4831",
   "if not in_base: return \"外勤中\""
  ],
  "外勤入口": [
@@ -6456,7 +6456,7 @@
   "const UNIVERSE_NAMES := {\"stocks\": \"全部上市企业\", \"pair\": \"两个标的\", \"any\": \"任选一个标的\", \"one\": \"一个标的\", \"fx\": \"外币\"}"
  ],
  "外汇": [
-  "ui/assets_screen.gd:1141",
+  "ui/assets_screen.gd:1156",
   "var groups := {\"货物\": [], \"股票\": [], \"外汇\": []}"
  ],
  "外汇压力": [
@@ -6472,7 +6472,7 @@
   "\"icon\": \"city_x12\", \"text\": \"外面是破布，里面是钢板。\"},"
  ],
  "多": [
-  "ui/assets_screen.gd:936",
+  "ui/assets_screen.gd:951",
   "prow.append([_market_name(str(mk)), [\"空\" if short else \"多\", DOWN if short else UP], _fmt(absf(float(p.qty)) * sts.price(str(mk)) * sts.unit_lmd(str(mk)))])"
  ],
  "多周期共振": [
@@ -6520,7 +6520,7 @@
   "const CARGO_NAME := \"大宗货箱\""
  ],
  "大宗货箱已入库。": [
-  "game/game_manager.gd:2673",
+  "game/game_manager.gd:2679",
   "set_message(\"大宗货箱已入库。\")"
  ],
  "大宗贸易协议": [
@@ -6568,7 +6568,7 @@
   "\"改量装置\": {\"star\": 4, \"kind\": \"craft\", \"text\": \"大量私自改造的装置，扩容提速但牺牲了稳定性。\"},"
  ],
  "天": [
-  "game/game_manager.gd:2589",
+  "game/game_manager.gd:2595",
   "return (\"%.1f 小时\" % (seconds / 3600.0)) if seconds < 48 * 3600 else (\"%d 天\" % roundi(seconds / 86400.0))"
  ],
  "天后发行": [
@@ -6576,7 +6576,7 @@
   "m.post_news(\"%s将于 %d 天后发行 %s %s国债（%d 天期，预期利率 %.1f%%–%.1f%%）\" % [name, NOTICE_DAYS, Economy.format(roundi(size / 1e8)) + \"亿\", Currencies.name_of(cur), term, float(e.lo) * 100.0, float(e.hi) * 100.0], n"
  ],
  "天数": [
-  "ui/assets_screen.gd:969",
+  "ui/assets_screen.gd:984",
   "ExchangeScreen._number(right, \"天数\", float(strat_days), 0, 1.0, 0.0, func(v): strat_days = int(v); ExchangeScreen.build(menu), \"不限\" if strat_days == 0 else \"天\")"
  ],
  "天期，预期利率": [
@@ -6812,7 +6812,7 @@
   "\"ui_econ_grow\": [\"让钱生钱\", \"存款页存活期或定存；证券页买赤金产品和债券；企业页买上市企业的股份；策略页让自动交易策略替你交易。收益越高，波动也越大。\", 0.0],"
  ],
  "季报 EPS 环比": [
-  "game/market/firms.gd:724",
+  "game/market/firms.gd:726",
   "var title := \"%s 季报 EPS 环比 %+.0f%%，增长调整市盈率 %s\" % [FirmCatalog.name_of(id), (b - a) / maxf(absf(a), 1e-6) * 100.0, (\"%.1f\" % float(r.peg)) if float(r.peg) < 99.0 else \"—\"]"
  ],
  "孤注的": [
@@ -6856,11 +6856,11 @@
   "\"outpost\", \"boss\": out.append([\"守卫者\" if kind == \"outpost\" else \"首领\", AK.RED])"
  ],
  "守卫者全部倒下：密室的封印解除。": [
-  "game/game_manager.gd:5484",
+  "game/game_manager.gd:5490",
   "set_message(\"守卫者全部倒下：密室的封印解除。\")"
  ],
  "守在入口前。击破守卫者，入口才会开放。": [
-  "game/game_manager.gd:4760",
+  "game/game_manager.gd:4766",
   "return \"PRTS：%s守在入口前。击破守卫者，入口才会开放。\" % BossCatalog.display_name(str(BossCatalog.WARDENS.get(region_id, \"\")))"
  ],
  "守望者战斧": [
@@ -6900,7 +6900,7 @@
   "\"safe_2\": \"安全袋扩容二\", \"exchange\": \"交易所\", \"roster_3\": \"名册 3 人\", \"lungmen_r5\": \"龙门商会崇拜\"}"
  ],
  "安全袋扩容到": [
-  "game/game_manager.gd:3347",
+  "game/game_manager.gd:3353",
   "set_message(\"安全袋扩容到 %d×%d。\" % [safe_bag.width, safe_bag.height])"
  ],
  "安全袋由博士随身携带，即使行动失败，袋中的物品也会保留。在背包中 Ctrl + 左键点击物品放入，或按安全袋键放入最近拾取的物品。": [
@@ -6916,7 +6916,7 @@
   "var line := MarketWidgets.live(func(): return \"%s ×%d  ·  %s\" % [job.output, int(job.count), \"完成\" if int(job.due) <= BaseState.now() else ExchangeScreen._left(BaseState.real_left(int(job.due)))], 13)"
  ],
  "完成对": [
-  "game/market/firms.gd:676",
+  "game/market/firms.gd:677",
   "m.post_news(\"%s 完成对 %s 的收购并私有化\" % [name_b, name_t], region)"
  ],
  "完整": [
@@ -7112,7 +7112,7 @@
   "set_message(\"密室\" if not guarded else \"密室：守卫者 %d\" % _vault_guardians.size())"
  ],
  "密室仍有": [
-  "game/game_manager.gd:5485",
+  "game/game_manager.gd:5491",
   "else: set_message(\"密室仍有 %d 名守卫者，宝箱尚未解封。\" % _vault_guardians.size())"
  ],
  "密室出现率 ×1.5 · 暗墙密室 ×1.5": [
@@ -7300,11 +7300,11 @@
   "\"avenger\": {\"name\": \"寻仇者\", \"attack\": \"突刺回砍\", \"row\": -1, \"windup_f\": 30, \"interval\": 2.0, \"damage\": 0.8, \"shape\": \"circle\", \"reach\": 2.4, \"radius\": 1.6, \"recovery_f\": 9, \"elite\": true, \"combo\": 2, \"pha"
  ],
  "寻访": [
-  "game/game_manager.gd:4894",
+  "game/game_manager.gd:4900",
   "return \"寻访 %s · %s\" % [Operators.display_name(str(recruit_target.operator)), AK.floor_code(region_id, start_floor + int(recruit_target.offset))]"
  ],
  "寻访 ·": [
-  "game/game_manager.gd:5164",
+  "game/game_manager.gd:5170",
   "set_message(\"寻访 · %s 同意随行\" % name)"
  ],
  "寻访干员": [
@@ -7332,7 +7332,7 @@
   "\"text\": \"射程 +%s 米。\"},"
  ],
  "将于": [
-  "game/market/firms.gd:1317",
+  "game/market/firms.gd:1319",
   "m.post_news(\"%s 将于 %s 上市，发行价 %s\" % [FirmCatalog.name_of(id), MarketState.stamp(int(e.at)), KLineChart._fmt(price)], str(info.region))"
  ],
  "尊敬": [
@@ -7347,12 +7347,16 @@
   "ui/tutorial_spotlight.gd:151",
   "\"ui_ipo\": [\"新股日历\", \"小企业连续四季营收达标、近两季盈利、负债不高、所在地区稳定时会公告上市，三天后上市。公告期内可以申购，上市时按超额倍数抽签，没中签的钱退回。股价跌破 1 龙门币会自动并股；退市前先挂 *ST 一季，退市时按每股净资产的八成清算。\", 0.0],"
  ],
+ "小型": [
+  "ui/system_screens.gd:222",
+  "const SCALE_NAMES := [\"庞大\", \"适中\", \"小型\"]"
+ ],
  "小型电动机，驱动无人机和机械臂。": [
   "game/material_catalog.gd:91",
   "\"微型电机\": {\"star\": 4, \"kind\": \"base\", \"group\": \"电子\", \"source\": \"common\", \"stack\": 3, \"size\": Vector2i(2, 2), \"value\": 60, \"text\": \"小型电动机，驱动无人机和机械臂。\"},"
  ],
  "小时": [
-  "game/game_manager.gd:2589",
+  "game/game_manager.gd:2595",
   "return (\"%.1f 小时\" % (seconds / 3600.0)) if seconds < 48 * 3600 else (\"%d 天\" % roundi(seconds / 86400.0))"
  ],
  "小腿扎紧，跑起来不绊脚。": [
@@ -7484,7 +7488,7 @@
   "\"grey_order\": {\"name\": \"灰色秩序\", \"region\": \"city\", \"pieces\": [\"set_grey_order_0\", \"set_grey_order_1\", \"set_grey_order_2\"], \"two\": \"法抗 +8；生命低于 50% 时获得 20% 生命上限的屏障（冷却 20 秒）\", \"three\": \"屏障破碎时，半径 2.5 内 120%"
  ],
  "属实": [
-  "game/game_manager.gd:3880",
+  "game/game_manager.gd:3886",
   "headline[\"peek\"] = \"属实\" if bool(_rumor_of(headline).rumor.truth) else \"不实\""
  ],
  "属性": [
@@ -7652,7 +7656,7 @@
   "if str(order.state) == \"delivered\": return \"已交接\""
  ],
  "已使用": [
-  "game/game_manager.gd:3893",
+  "game/game_manager.gd:3899",
   "if job.get(\"flux\", false): return \"已使用\""
  ],
  "已使用。": [
@@ -7672,7 +7676,7 @@
   "game.broadcast(\"PRTS：货币精简——外币账户折合龙门币 %s，赤金账户与存款折合赤金 ×%d 已入仓库。\" % [Economy.format(lmd), whole])"
  ],
  "已入库": [
-  "game/game_manager.gd:3659",
+  "game/game_manager.gd:3665",
   "if stored > 0 or left > 0: set_message(\"已入库 %d 件%s。\" % [stored, \"\" if left == 0 else \"，仓库已满，%d 件留在身上\" % left])"
  ],
  "已入职": [
@@ -7708,7 +7712,7 @@
   "broadcast(\"PRTS：仓库空间不足，%s已存入 PRTS 邮件。\" % shown, false)"
  ],
  "已存回": [
-  "game/game_manager.gd:3356",
+  "game/game_manager.gd:3362",
   "if stored > 0: set_message(\"已存回 %d 件材料。\" % stored)"
  ],
  "已完成": [
@@ -7732,7 +7736,7 @@
   "if hot_meal(): return \"已开饭\""
  ],
  "已归队": [
-  "game/game_manager.gd:5245",
+  "game/game_manager.gd:5251",
   "set_message(\"%s 已归队\" % LostCatalog.name_of(id))"
  ],
  "已投保": [
@@ -7748,7 +7752,7 @@
   "[\"kill\", \"接敌\", \"已抵达作业区域，检测到敌对单位。左键点击敌人，干员会自动接近并攻击；按住左键可以持续进攻。\", \"击败一个敌人\", \"field\"],"
  ],
  "已拆开，物品已入库。": [
-  "game/game_manager.gd:2791",
+  "game/game_manager.gd:2797",
   "set_message(\"%s 已拆开，物品已入库。\" % pack)"
  ],
  "已拥有": [
@@ -7768,7 +7772,7 @@
   "game.set_message(\"%s已接入基建总控台。\" % BaseCatalog.facility_name(id))"
  ],
  "已是该族": [
-  "game/game_manager.gd:3829",
+  "game/game_manager.gd:3835",
   "if PrefixFamilies.family_of(str(entry.id)) == family: return \"已是该族\""
  ],
  "已有寄出的补给": [
@@ -7796,7 +7800,7 @@
   "\"已用餐\" if id == eaten else \"用餐\", \"已用餐\" if id == eaten else p.eat_refusal(id), func(): p.eat(meal); redraw.call()))"
  ],
  "已申购": [
-  "ui/assets_screen.gd:824",
+  "ui/assets_screen.gd:839",
   "_tile(t, \"已申购\", _fmt(float(e.rhodes)))"
  ],
  "已种植": [
@@ -7828,11 +7832,11 @@
   "ex._say(\"已认购%s国债 %s\" % [RegionCatalog.name_of(str(open.region)), Economy.format(roundi(lmd))], \"fill\")"
  ],
  "已证实": [
-  "game/market/market_state.gd:1662",
+  "game/market/market_state.gd:1697",
   "if not headline.is_empty(): headline.status = \"已证实\""
  ],
  "已转移：": [
-  "game/game_manager.gd:3392",
+  "game/game_manager.gd:3398",
   "set_message(\"已转移：%s\" % item.item_name)"
  ],
  "已辟谣": [
@@ -7864,11 +7868,15 @@
   "_table(card, [[\"账户\", 110, 0], [\"币种\", 80, 0], [\"金额\", 130, 2], [\"利率/日\", 100, 2], [\"到期\", 90, 2], [\"\", 110, 2]], rows)"
  ],
  "市值": [
-  "ui/assets_screen.gd:643",
-  "_table(right, [[\"持有债券\", 130, 0], [\"市值\", 80, 2], [\"到期\", 60, 2], [\"\", 70, 2]], held_rows)"
+  "ui/assets_screen.gd:610",
+  "_tile(ft, \"市值\", \"%.2f\" % worth)"
+ ],
+ "市场体量": [
+  "ui/system_screens.gd:252",
+  "AK.put(screen, AK.label(\"市场体量\", 14, AK.MUTE), o + Vector2(24, 172))"
  ],
  "市盈率": [
-  "ui/assets_screen.gd:698",
+  "ui/assets_screen.gd:713",
   "_tile(t, \"市盈率\", _num(float(r.pe), 1))"
  ],
  "布朗陶家族要求重议关税": [
@@ -8067,6 +8075,10 @@
   "game/collectibles.gd:29",
   "\"醒狮摆件\": {\"region\": \"city\", \"size\": Vector2i(1, 2), \"rarity\": Item.BLUE, \"value\": 7500, \"text\": \"店铺开张时摆在柜台上的那种。\"},"
  ],
+ "庞大": [
+  "ui/system_screens.gd:222",
+  "const SCALE_NAMES := [\"庞大\", \"适中\", \"小型\"]"
+ ],
  "废弃的": [
   "game/prefix_catalog.gd:207",
   "_p(\"abandoned\", -2, W, \"废弃的\", \"Abandoned\", {\"atk_pct\": -0.10, \"crit\": -0.02}, {\"region\": \"mine\"})"
@@ -8131,6 +8143,10 @@
   "ui/exchange_screen.gd:666",
   "body.add_child(AK.label(\"名义 %s   保证金 %s   开仓费 %s\" % [Exchange.format_money(currency, notional), Exchange.format_money(currency, notional / lev), Exchange.format_money(currency, notional * Exchange.FOR"
  ],
+ "开始": [
+  "ui/system_screens.gd:264",
+  "var go := AK.button(\"开始\", \"green\", 15)"
+ ],
  "开始一项情报部研究": [
   "game/story.gd:63",
   "\"goals\": [[\"found_raidian\", \"在龙门第 15–19 层找到电弧\"], [\"intel_research\", \"开始一项情报部研究\"]]},"
@@ -8140,7 +8156,7 @@
   "var go := AK.button(\"开始加工\", \"blue\" if refusal.is_empty() else \"plain\", 15)"
  ],
  "开始加工。": [
-  "game/game_manager.gd:2706",
+  "game/game_manager.gd:2712",
   "set_message(\"加工部：%s ×%d 开始加工。\" % [output, count])"
  ],
  "开始唤醒": [
@@ -8148,7 +8164,7 @@
   "const PRIMARY := [\"出发\", \"继续\", \"撤离\", \"返回罗德岛\", \"接下合同 →\", \"开始唤醒\"]"
  ],
  "开始打包。": [
-  "game/game_manager.gd:2761",
+  "game/game_manager.gd:2767",
   "set_message(\"加工部：%s ×%d 开始打包。\" % [pack, made])"
  ],
  "开始游戏": [
@@ -8388,7 +8404,7 @@
   "\"shadow\": {\"name\": \"影霄·绝影\", \"type\": \"signature\", \"tier\": 0, \"max\": 10, \"mastery\": true,"
  ],
  "待证实": [
-  "game/game_manager.gd:3874",
+  "game/game_manager.gd:3880",
   "if str(headline.get(\"status\", \"\")) != \"待证实\" or headline.has(\"peek\") or _rumor_of(headline).is_empty(): return \"无法查证\""
  ],
  "待调弦的怒火": [
@@ -8416,7 +8432,7 @@
   "var post := game._spawn_guard_post(cache.global_position, \"得偿所愿\", true, \"\", 3)"
  ],
  "得偿所愿：一个藏品箱的封印解除。": [
-  "game/game_manager.gd:5468",
+  "game/game_manager.gd:5474",
   "set_message(\"得偿所愿：一个藏品箱的封印解除。\")"
  ],
  "微型电机": [
@@ -8484,7 +8500,7 @@
   "[\"hotbar_8\", \"快捷栏 8\", \"快捷栏\", {\"key\": KEY_5}, null],"
  ],
  "快捷栏：": [
-  "game/game_manager.gd:6106",
+  "game/game_manager.gd:6112",
   "set_message(\"快捷栏：%s\" % Hotbar.CHOICE_NAMES.get(action, item.item_name))"
  ],
  "快讯": [
@@ -8628,19 +8644,19 @@
   "const MODE_NAMES := {\"standard\": \"标准\", \"fast\": \"全速\", \"resupply\": \"慢速\"}"
  ],
  "成交": [
-  "ui/assets_screen.gd:913",
+  "ui/assets_screen.gd:928",
   "_tile(t, \"成交\", str(int(backtest.trades)))"
  ],
  "成本": [
-  "ui/assets_screen.gd:728",
-  "_table(mid, [[\"营收\", qw, 2], [\"成本\", qw, 2], [\"费用\", qw, 2], [\"研发\", qw, 2], [\"折旧\", qw, 2], [\"利息\", qw, 2], [\"净利\", qw, 2], [\"EPS\", qw - 6, 2]],"
+  "ui/assets_screen.gd:609",
+  "_tile(ft, \"成本\", \"%.2f\" % float(hf.get(\"cost\", 0.0)))"
  ],
  "成立": [
-  "ui/assets_screen.gd:1133",
+  "ui/assets_screen.gd:1148",
   "_btn(arow, \"成立\" if why.is_empty() else why, why.is_empty(), func():"
  ],
  "成立基金": [
-  "ui/assets_screen.gd:1113",
+  "ui/assets_screen.gd:1128",
   "var right := _card(stage, Vector2(890, TOP + 38), Vector2(374, BOTTOM - TOP - 46), \"成立基金\", \"NEW\")"
  ],
  "成立，种子资金": [
@@ -8660,8 +8676,8 @@
   "\"witness\": {\"name\": \"雨夜目击者\", \"speaker\": \"目击者\", \"line\": \"我什么都没看见……除非你付钱。\", \"region\": \"siracusa\","
  ],
  "我想体验完整游戏": [
-  "ui/system_screens.gd:228",
-  "var choices := [[\"我想体验完整游戏\", \"full\", \"blue\"], [\"股市、fx！简单！\", \"finance\", \"plain\"]]"
+  "ui/system_screens.gd:243",
+  "var modes := [[\"我想体验完整游戏\", \"full\"], [\"股市、fx！简单！\", \"finance\"]]"
  ],
  "我方单位受到伤害后攻击速度+6（最多叠加10次）": [
   "game/relic_catalog.gd:94",
@@ -8680,7 +8696,7 @@
   "\"icon\": \"city_ring_3\", \"text\": \"戒面上的盾什么也没刻。\"},"
  ],
  "战利品仍被封印：先击败全部守卫者。": [
-  "game/game_manager.gd:6125",
+  "game/game_manager.gd:6131",
   "notice(\"战利品仍被封印：先击败全部守卫者。\")"
  ],
  "战地包扎": [
@@ -8732,7 +8748,7 @@
   "if cache.game == self and near(cache): return \"密室藏品\" if cache.source == \"vault\" else \"战斗缴获\""
  ],
  "战斗缴获：附近出现了藏品箱，靠近按 E 选择一件藏品。": [
-  "game/game_manager.gd:5476",
+  "game/game_manager.gd:5482",
   "set_message(\"战斗缴获：附近出现了藏品箱，靠近按 E 选择一件藏品。\")"
  ],
  "战斗：": [
@@ -8776,7 +8792,7 @@
   "\"implicit\": [[ItemModifier.Stat.ATK_PCT, 0.06], [ItemModifier.Stat.CRIT_DMG, 0.12]], \"fx\": \"hit_third_stun\", \"fx_text\": \"命中时：每第 3 次命中眩晕 0.8 秒（精英 0.4 秒）\", \"req\": \"phy\", \"form\": \"heavy\", \"req_column\": \""
  ],
  "截止": [
-  "ui/assets_screen.gd:844",
+  "ui/assets_screen.gd:859",
   "var due := AK.label(\"截止 \" + MarketState.stamp(int(e.until)), 10, AK.MUTE)"
  ],
  "戴久了，手臂会和它长在一起。": [
@@ -9164,7 +9180,7 @@
   "const KEY_NAMES := {\"atk\": \"攻击\", \"aspd\": \"攻速\", \"def\": \"防御\", \"move\": \"移速\", \"stamina\": \"体力恢复\", \"taken\": \"承受伤害\","
  ],
  "承接已满": [
-  "game/game_manager.gd:4827",
+  "game/game_manager.gd:4833",
   "\"full\": return \"承接已满\""
  ],
  "技巧": [
@@ -9356,7 +9372,7 @@
   "_r(\"投币玩具\", \"tempo\", 0, \"每有5源石锭，所有我方单位攻击速度+3\", \"背包里每有 10 赤金，攻速 +1（至多 +10）\", {}, {\"gold_aspd\": 1.0}),"
  ],
  "投资人": [
-  "ui/assets_screen.gd:1106",
+  "ui/assets_screen.gd:1121",
   "_table(mid, [[\"投资人\", 300, 0], [\"份额\", 200, 2]], hrows)"
  ],
  "抗性": [
@@ -9380,11 +9396,11 @@
   "_r(\"折戟-破釜沉舟\", \"attack\", 1, \"所有【近卫】干员防御力-40%，但攻击力+40%，攻击速度+30\", \"攻击力 +30%、攻速 +20；防御 −40%\", {\"atk_pct\": 0.30, \"aspd\": 20.0, \"def_pct\": -0.40}),"
  ],
  "折旧": [
-  "ui/assets_screen.gd:728",
+  "ui/assets_screen.gd:743",
   "_table(mid, [[\"营收\", qw, 2], [\"成本\", qw, 2], [\"费用\", qw, 2], [\"研发\", qw, 2], [\"折旧\", qw, 2], [\"利息\", qw, 2], [\"净利\", qw, 2], [\"EPS\", qw - 6, 2]],"
  ],
  "折旧率 ≤10%": [
-  "game/market/firms.gd:1030",
+  "game/market/firms.gd:1032",
   "[\"折旧率 ≤10%\", float(sum.dep) / maxf(gross, 1.0) <= 0.1, float(sum.dep) / maxf(gross, 1.0)],"
  ],
  "折角": [
@@ -9412,7 +9428,7 @@
   "\"city_x05\": {\"name\": \"护卫铁尺\", \"region\": \"city\", \"category\": W, \"tier\": 1, \"factor\": 1.05, \"implicit\": [[S.RES_FLAT, 4.0]], \"form\": \"fist\","
  ],
  "护城河": [
-  "ui/assets_screen.gd:683",
+  "ui/assets_screen.gd:698",
   "for tg in [str(FirmCatalog.TONE_NAMES.get(str(r.class_id), \"\")), \"护城河 %d / 12\" % int(r.moat_count)]:"
  ],
  "护城河 12 条达标数不低于门槛时买入长持；跌到门槛减 3 以下卖出；每期季报后复查。": [
@@ -9492,7 +9508,7 @@
   "\"deep\": return \"抵达 %s 后撤离\" % AK.floor_code(region, start_floor + int(contract.steps))"
  ],
  "抵达营地": [
-  "game/game_manager.gd:3095",
+  "game/game_manager.gd:3101",
   "set_message(\"抵达营地 %d|%d。\" % [floor_number, floor_number + 1])"
  ],
  "押运员护腕": [
@@ -9528,7 +9544,7 @@
   "\"mine_x22\": {\"name\": \"拆下的施术单元\", \"region\": \"mine\", \"category\": T, \"tier\": 2, \"factor\": 1.10, \"implicit\": [[S.ARTS_FLAT, 24.0], [S.RES_FLAT, 2.0]],"
  ],
  "拆不开": [
-  "game/game_manager.gd:2770",
+  "game/game_manager.gd:2776",
   "if not Packs.can_open(pack): return \"拆不开\""
  ],
  "拆包": [
@@ -9652,7 +9668,7 @@
   "\"mine_x09\": {\"name\": \"拼装轻甲\", \"region\": \"mine\", \"category\": A, \"tier\": 0, \"factor\": 1.00, \"implicit\": [[S.DEF_FLAT, 10.0]],"
  ],
  "拾取": [
-  "game/game_manager.gd:3366",
+  "game/game_manager.gd:3372",
   "set_message(\"拾取 %s ×%d\" % [item.display_name(), before])"
  ],
  "拾取一件物品": [
@@ -9672,7 +9688,7 @@
   "\"FE3\": {\"region\": \"#\", \"kind\": \"breaking\", \"hours\": 12, \"weight\": 1, \"title\": \"%s拿下载具大单\", \"pick_firm\": true, \"firms\": [\"venezia\"], \"effects\": []},"
  ],
  "持仓": [
-  "ui/assets_screen.gd:937",
+  "ui/assets_screen.gd:952",
   "_table(mid, [[\"持仓\", 300, 0], [\"方向\", 80, 2], [\"市值\", 130, 2]], prow)"
  ],
  "持仓页显示每笔仓位的盈亏、平仓费用和维持率。维持率跌破 100% 时开始追加保证金倒计时，到下一个 08:00 仍不足将强制平仓；跌破 50% 立即强制平仓。博士开启自动追加后，PRTS 会将保证金补到刚好 100%。": [
@@ -9684,12 +9700,12 @@
   "left.add_child(AK.section(\"持有\", \"PACKS  %d\" % held.size()))"
  ],
  "持有人": [
-  "ui/assets_screen.gd:756",
+  "ui/assets_screen.gd:771",
   "_table(hold, [[\"持有人\", 240, 0], [\"占比\", 100, 2]], hrows)"
  ],
  "持有债券": [
-  "ui/assets_screen.gd:643",
-  "_table(right, [[\"持有债券\", 130, 0], [\"市值\", 80, 2], [\"到期\", 60, 2], [\"\", 70, 2]], held_rows)"
+  "ui/assets_screen.gd:658",
+  "_table(right, [[\"持有债券\", 96, 0], [\"市值\", 72, 2], [\"浮动盈亏\", 72, 2], [\"到期\", 44, 2], [\"\", 56, 2]], held_rows)"
  ],
  "持有利率高的外币吃利差；汇率不利超过止损就平仓。": [
   "game/market/strategy_catalog.gd:54",
@@ -9712,7 +9728,7 @@
   "\"bleed_chance\": \"流血几率\", \"necro_chance\": \"凋亡几率\", \"dot_dur_pct\": \"持续时间\","
  ],
  "持股": [
-  "ui/assets_screen.gd:740",
+  "ui/assets_screen.gd:755",
   "_tile(t1, \"持股\", _num(held, 1))"
  ],
  "挂单": [
@@ -9760,7 +9776,7 @@
   "if underlying.begins_with(\"reg:\"): return \"%s指数\" % RegionCatalog.index_name(underlying.substr(4))"
  ],
  "指数基金": [
-  "game/market/funds.gd:61",
+  "game/market/funds.gd:68",
   "funds[id] = {\"name\": \"%s指数基金\" % RegionCatalog.index_name(r), \"issuer\": issuer, \"basket\": [], \"index\": r, \"bond\": INDEX_BOND, \"bond_region\": r,"
  ],
  "指节上的磨痕，比铜还亮。": [
@@ -9872,7 +9888,7 @@
   "const DEPARTURE := [[\"dispatch\"], [\"workbench\", \"整备台\", \"换装、改造装备，免费领取罗德岛制式装备。\"],"
  ],
  "换装空间不足，物品均已保留。": [
-  "game/game_manager.gd:3412",
+  "game/game_manager.gd:3418",
   "notice(\"换装空间不足，物品均已保留。\")"
  ],
  "据点": [
@@ -9896,11 +9912,11 @@
   "notice(\"据点头目还在：入口封锁中。\")"
  ],
  "据点已击破，深入入口解封。": [
-  "game/game_manager.gd:5347",
+  "game/game_manager.gd:5353",
   "broadcast(\"据点已击破，深入入口解封。\")"
  ],
  "据点已击破：入口解封。": [
-  "game/game_manager.gd:5346",
+  "game/game_manager.gd:5352",
   "set_message(\"据点已击破：入口解封。\")"
  ],
  "据点货架 +": [
@@ -9968,7 +9984,7 @@
   "\"board\": [\"合同板\", \"接取各部门的合同，交付回收与交付合同的物资\"],"
  ],
  "接受": [
-  "ui/assets_screen.gd:847",
+  "ui/assets_screen.gd:862",
   "low.add_child(_small_btn(\"接受\", sec.held(id) > 0.0 and not accepted, func(): e.rhodes_in = true; ExchangeScreen.build(menu)))"
  ],
  "接地的": [
@@ -10140,7 +10156,7 @@
   "var off := AK.button(\"撤销投保\", \"plain\", 12)"
  ],
  "撤销风险警示": [
-  "game/market/firms.gd:1371",
+  "game/market/firms.gd:1373",
   "m.post_news(\"%s 撤销风险警示\" % FirmCatalog.name_of(id), str(FirmCatalog.info(id).region), [\"stock:\" + id], {\"stock:\" + id: 1})"
  ],
  "播放": [
@@ -10156,7 +10172,7 @@
   "_btn(hrow, \"收成直入库存：%s\" % (\"开\" if fin.harvest_to_stock else \"关\"), true, func(): fin.harvest_to_stock = not fin.harvest_to_stock; redo.call(), \"plain\", 200)"
  ],
  "收益": [
-  "ui/assets_screen.gd:886",
+  "ui/assets_screen.gd:901",
   "_table(left, [[\"策略\", 100, 0], [\"资金\", 70, 2], [\"净值\", 70, 2], [\"收益\", 66, 2]], rows, picked, func(i):"
  ],
  "收缩": [
@@ -10184,7 +10200,7 @@
   "\"ui_stash_collect\": [\"收藏品\", \"收藏品是外勤里找到的纪念物，不能装备。可露希尔升级整理箱要用收藏品；在加工站把它们打成礼品包送给势力能提升关系，送给收藏品家乡的势力效果更好。\", 0.0],"
  ],
  "收藏品礼包": [
-  "game/game_manager.gd:3609",
+  "game/game_manager.gd:3615",
   "var gift := Item.create(\"收藏品礼包\", Item.Category.MATERIAL, 2, 2)"
  ],
  "收藏品箱": [
@@ -10660,7 +10676,7 @@
   "var sort := AK.button(\"整理\", \"plain\", 12)"
  ],
  "整理失败：当前摆放已是最紧凑，物品未移动。": [
-  "game/game_manager.gd:3213",
+  "game/game_manager.gd:3219",
   "else: notice(\"整理失败：当前摆放已是最紧凑，物品未移动。\")"
  ],
  "整理箱": [
@@ -10736,7 +10752,7 @@
   "const PHASES := [\"新月\", \"弦月\", \"满月\"]"
  ],
  "新策略": [
-  "ui/assets_screen.gd:944",
+  "ui/assets_screen.gd:959",
   "var right := _card(stage, Vector2(890, TOP + 38), Vector2(374, BOTTOM - TOP - 46), \"新策略\", \"NEW\")"
  ],
  "新经济政策第二期": [
@@ -10744,11 +10760,11 @@
   "\"K19\": {\"region\": \"谢拉格\", \"kind\": \"announce\", \"hours\": 48, \"weight\": 1, \"title\": \"新经济政策第二期\", \"effects\": [{\"sel\": \"karlan:*\", \"mult_range\": [0.05, 0.12], \"depth\": 1.2}]},"
  ],
  "新股": [
-  "ui/assets_screen.gd:823",
+  "ui/assets_screen.gd:838",
   "_tile(t, \"新股\", _compact(float(e.new)))"
  ],
  "新股日历": [
-  "ui/assets_screen.gd:661",
+  "ui/assets_screen.gd:676",
   "list.add_child(ExchangeScreen._seg([\"上市企业\", \"新股日历\", \"要约收购\"], firm_view, func(i): firm_view = i; ExchangeScreen.build(menu), 11, 306))"
  ],
  "新药获批上市": [
@@ -10772,15 +10788,15 @@
   "[\"news\", \"新闻\", \"新闻会推动行情：突发、公告、传闻各有可信度，传闻可能被证实，也可能被辟谣。黑天鹅事件和偶尔没有新闻的闪崩会让价格大幅跳动，PRTS 建议博士为高杠杆仓位留足保证金。\", \"打开新闻页\"],"
  ],
  "方向": [
-  "ui/assets_screen.gd:937",
+  "ui/assets_screen.gd:952",
   "_table(mid, [[\"持仓\", 300, 0], [\"方向\", 80, 2], [\"市值\", 130, 2]], prow)"
  ],
  "方进入。": [
-  "game/game_manager.gd:4464",
+  "game/game_manager.gd:4470",
   "broadcast(\"PRTS：博士，巡逻队即将从%s方进入。\" % _direction_name(_next_patrol_entry - player.global_position))"
  ],
  "方面有异动": [
-  "game/market/market_state.gd:1761",
+  "game/market/market_state.gd:1796",
   "var headline := {\"t\": t, \"id\": \"omen\", \"kind\": \"rumor\", \"title\": \"传闻：%s方面有异动\" % str(MarketEvents.EVENTS[swan.id].region), \"region\": MarketEvents.EVENTS[swan.id].region, \"cred\": \"低\", \"status\": \"\", \"unr"
  ],
  "施工点": [
@@ -10832,11 +10848,11 @@
   "\"city_x19\": {\"name\": \"无人机遥控器\", \"region\": \"city\", \"category\": T, \"tier\": 1, \"factor\": 1.05, \"implicit\": [[S.SKILL_PCT, 0.0625], [S.ATTACK_SPEED_PCT, 0.0125]],"
  ],
  "无人负伤": [
-  "game/game_manager.gd:3933",
+  "game/game_manager.gd:3939",
   "if base.injured_operators().is_empty(): return \"无人负伤\""
  ],
  "无优先股": [
-  "game/market/firms.gd:1036",
+  "game/market/firms.gd:1038",
   "[\"无优先股\", true, 0.0],"
  ],
  "无力的": [
@@ -10880,7 +10896,7 @@
   "_p(\"ruthless\", 1, W, \"无情的\", \"Ruthless\", {\"atk_pct\": 0.10, \"aspd\": -4.0})"
  ],
  "无效": [
-  "game/game_manager.gd:3892",
+  "game/game_manager.gd:3898",
   "if not in_base or not workshop.jobs.has(job): return \"无效\""
  ],
  "无法使用": [
@@ -10888,15 +10904,15 @@
   "return \"%s无法使用%s\" % [Operators.display_name(operator_id), GearCatalog.FORM_NAMES.get(GearCatalog.form_of(item), \"这件武器\")]"
  ],
  "无法兑换": [
-  "game/game_manager.gd:3554",
+  "game/game_manager.gd:3560",
   "if not in_base or not kind in Collectibles.CASE_KINDS or tier < 1 or tier > Collectibles.TIERS: return \"无法兑换\""
  ],
  "无法改造": [
-  "game/game_manager.gd:3739",
+  "game/game_manager.gd:3745",
   "if not in_base or not PrefixCatalog.eligible_item(item): return \"无法改造\""
  ],
  "无法查证": [
-  "game/game_manager.gd:3874",
+  "game/game_manager.gd:3880",
   "if str(headline.get(\"status\", \"\")) != \"待证实\" or headline.has(\"peek\") or _rumor_of(headline).is_empty(): return \"无法查证\""
  ],
  "无法读取存档；原文件保留，请检查备份。": [
@@ -10904,7 +10920,7 @@
   "game.notice(\"无法读取存档；原文件保留，请检查备份。\")"
  ],
  "无法镶嵌": [
-  "game/game_manager.gd:3747",
+  "game/game_manager.gd:3753",
   "if not in_base or not InlayCatalog.has_slot(item) or not InlayCatalog.INLAYS.has(id): return \"无法镶嵌\""
  ],
  "无胄盟袭击了接受治疗的感染者骑士。": [
@@ -10920,7 +10936,7 @@
   "[\"法术伤害\", _pct(v.call(\"arts_dmg_pct\"), true)], [\"无视防御\", _pct(pl.physical_pierce())],"
  ],
  "日": [
-  "game/market/market_state.gd:441",
+  "game/market/market_state.gd:471",
   "return \"第 %d 日 %s\" % [day, \"%02d:%02d\" % [sec / 3600, (sec % 3600) / 60]]"
  ],
  "日开销 −10%": [
@@ -10948,7 +10964,7 @@
   "\"sunsetst\": {\"name\": \"日落街酒店\", \"region\": \"维多利亚\", \"cur\": \"vic\", \"industry\": \"酒店\", \"tier\": \"small\","
  ],
  "日账": [
-  "game/game_manager.gd:2583",
+  "game/game_manager.gd:2589",
   "text += \" 日账 %s 龙门币，策略 %s%s 龙门币。\" % [Economy.format(exchange.fin.paid_total - paid_before), \"+\" if exchange.strategies.value_lmd() >= strat_before else \"−\", Economy.format(roundi(absf(exchange.strateg"
  ],
  "旧城区的门都很老，撬棍比钥匙好使。": [
@@ -11024,7 +11040,7 @@
   "[\"阿米娅\", \"是电弧小姐……罗德岛的通讯一直是她在维护。难怪最近信号这么乱。\"]],"
  ],
  "显卡": [
-  "ui/system_screens.gd:578",
+  "ui/system_screens.gd:616",
   "row.add_child(AK.label(\"显卡\", 14, AK.FG))"
  ],
  "显圣吊坠": [
@@ -11188,7 +11204,7 @@
   "\"lines\": [[\"PRTS\", \"最后一个信号，叙拉古第 25 至 29 层之间。信号源周围交火频繁。\"],"
  ],
  "最大回撤": [
-  "ui/assets_screen.gd:912",
+  "ui/assets_screen.gd:927",
   "_tile(t, \"最大回撤\", _pct(-float(backtest.dd)), DOWN if float(backtest.dd) > 0.0 else AK.FG)"
  ],
  "最大生命": [
@@ -11240,7 +11256,7 @@
   "\"portrait\": \"res://ui/art/hellagur_portrait.png\", \"signature\": \"月相\", \"damage\": \"phys\"},"
  ],
  "有": [
-  "ui/assets_screen.gd:967",
+  "ui/assets_screen.gd:982",
   "_line(right, \"有 %s / 需 %s\" % [Economy.format(game.gold), Economy.format(roundi(strat_capital))], AK.FG if game.gold >= strat_capital else AK.RED, 11)"
  ],
  "有人用技艺烧出来的，冷了以后还在发光。": [
@@ -11352,7 +11368,7 @@
   "name = \"未知作战\" if RouteMap.is_fight(kind) else \"未知遭遇\""
  ],
  "未装备该族": [
-  "game/game_manager.gd:3827",
+  "game/game_manager.gd:3833",
   "if not player.families.worn.has(family): return \"未装备该族\""
  ],
  "未装满": [
@@ -11384,11 +11400,11 @@
   "_section(stage, \"本局合同\", \"CONTRACTS\", Vector2(x + 18, TOP + 256))"
  ],
  "本层已使用": [
-  "game/game_manager.gd:4043",
+  "game/game_manager.gd:4049",
   "if guide_floor == floor_number: return \"本层已使用\""
  ],
  "本层未能按存档复原，已重新布置。": [
-  "game/game_manager.gd:5932",
+  "game/game_manager.gd:5938",
   "elif not RunSave.apply_floor(self, saved.get(\"floor\", {})): notice(\"本层未能按存档复原，已重新布置。\")"
  ],
  "本日": [
@@ -11460,11 +11476,11 @@
   "const KIND_NAMES := {\"attack\": \"攻击\", \"defense\": \"防守\", \"fortune\": \"机缘\", \"life\": \"生存\", \"tempo\": \"节奏\", \"wave\": \"技能\"}"
  ],
  "权益": [
-  "ui/assets_screen.gd:730",
+  "ui/assets_screen.gd:745",
   "_table(mid, [[\"现金\", qw, 2], [\"负债\", qw, 2], [\"权益\", qw, 2], [\"留存\", qw, 2], [\"资本开支\", qw, 2], [\"分红\", qw, 2], [\"净现金\", qw * 2 - 6, 2]],"
  ],
  "权重": [
-  "ui/assets_screen.gd:1124",
+  "ui/assets_screen.gd:1139",
   "ExchangeScreen._number(right, \"权重\", float(rf_picks[i][1]) * 100.0, 0, 5.0, 0.0, func(v): rf_picks[at][1] = maxf(0.0, v / 100.0); ExchangeScreen.build(menu), \"%\")"
  ],
  "材料": [
@@ -11564,7 +11580,7 @@
   "\"违禁品包\": {\"star\": 4, \"kind\": \"base\", \"source\": \"pack\", \"stack\": 5, \"size\": Vector2i(2, 2), \"value\": 200, \"text\": \"来路不明的货封在一起，只有黑市收。拆不开。\"},"
  ],
  "来路不明，携带时污染缓慢上升。": [
-  "game/game_manager.gd:2930",
+  "game/game_manager.gd:2936",
   "stack.description += \" 来路不明，携带时污染缓慢上升。\""
  ],
  "杯沿有一道口红印。": [
@@ -11856,7 +11872,7 @@
   "var line := \"PRTS：运营账单 %s 龙门币%s%s\" % [Economy.format(int(bill.total)), \"  热餐\" if bill.hot else (\"  停发补给\" if rations() > 0 else \"\"), (\"  欠费 %s\" % Economy.format(roundi(arrears))) if arrears > 0.5 else "
  ],
  "欠费停用": [
-  "game/game_manager.gd:2687",
+  "game/game_manager.gd:2693",
   "if exchange.fin.facility_stopped(\"workshop\"): return \"欠费停用\""
  ],
  "欠费暂停": [
@@ -12168,7 +12184,7 @@
   "\"S8\": \"每隔固定小时数买入固定金额。\","
  ],
  "毛利率 ≥40%": [
-  "game/market/firms.gd:1027",
+  "game/market/firms.gd:1029",
   "[\"毛利率 ≥40%\", gross / rev >= 0.4, gross / rev],"
  ],
  "毛朝里穿，雪就进不来。": [
@@ -12328,7 +12344,7 @@
   "\"echo\": if _echo_relic().is_empty(): return \"没有可失去的藏品\""
  ],
  "没有寄来的补给": [
-  "game/game_manager.gd:4100",
+  "game/game_manager.gd:4106",
   "if provisions.mailed().is_empty(): return \"没有寄来的补给\""
  ],
  "没有投保装备": [
@@ -12344,11 +12360,11 @@
   "\"give_fuel\": if game.pack_fuels().is_empty(): return \"没有燃料\""
  ],
  "没有这个包": [
-  "game/game_manager.gd:2714",
+  "game/game_manager.gd:2720",
   "if not Packs.is_pack(pack) or count <= 0: return \"没有这个包\""
  ],
  "没有这个配方": [
-  "game/game_manager.gd:2684",
+  "game/game_manager.gd:2690",
   "if count <= 0 or Packs.is_pack(output) or Workshop.recipe(output).is_empty(): return \"没有这个配方\""
  ],
  "没有这件": [
@@ -12588,8 +12604,8 @@
   "\"固体燃料\": {\"star\": 1, \"kind\": \"base\", \"group\": \"燃料\", \"source\": \"common\", \"value\": 8, \"text\": \"浓缩压制的固态燃料块，取暖和野外加热都靠它。\"},"
  ],
  "浮动盈亏": [
-  "ui/exchange_screen.gd:129",
-  "return \"龙门币 %s   赤金 %s   待还贷款 %s   保证金 %s   浮动盈亏 %s   账户总值 %s   龙门币 / 赤金 %.1f\" % ["
+  "ui/assets_screen.gd:611",
+  "_tile(ft, \"浮动盈亏\", \"%+.2f\" % gain, _tone(gain))"
  ],
  "海德兄弟": [
   "game/market/firm_catalog.gd:84",
@@ -12620,7 +12636,7 @@
   "\"city_hands_4\": {\"name\": \"消防隔热手套\", \"region\": \"city\", \"category\": HANDS, \"tier\": 2, \"factor\": 1.15, \"implicit\": [[S.RES_FLAT, 3.0], [S.MAX_HP_PCT, 0.02], [S.ATTACK_SPEED_PCT, -0.0125]],"
  ],
  "涨跌": [
-  "ui/assets_screen.gd:798",
+  "ui/assets_screen.gd:813",
   "_table(list, [[\"名称\", 112, 0], [\"现价\", 54, 2], [\"涨跌\", 56, 2], [\"市盈率\", 42, 2], [\"PEG\", 42, 2]], rows, picked,"
  ],
  "深入": [
@@ -12660,7 +12676,7 @@
   "{\"name\": \"深部污染带\", \"detail\": \"高危险 / 稀有率提高 / 精英增援\", \"danger\": 5.0, \"reward\": 0.5}"
  ],
  "清单里没有": [
-  "game/game_manager.gd:2773",
+  "game/game_manager.gd:2779",
   "if cost < 0: return \"清单里没有\""
  ],
  "清明的": [
@@ -12668,7 +12684,7 @@
   "_p(\"lucid\", 1, T, \"清明的\", \"Lucid\", {\"res\": 5.0})"
  ],
  "清盘": [
-  "ui/assets_screen.gd:1111",
+  "ui/assets_screen.gd:1126",
   "_btn(brow, \"清盘\", true, func(): rf.liquidate(fid); rfund_pick = -1; rf_weights = []; redo.call(), \"plain\", 120)"
  ],
  "清算": [
@@ -13188,7 +13204,7 @@
   "parent.add_child(AK.label(\"用掉 %d 件   ·   溢出 %d 点   ·   %s 龙门币\" % [pieces, int(plan.overflow), Economy.format(Packs.PACK_LMD * pack_count)], 12, AK.MUTE))"
  ],
  "点数不足": [
-  "game/game_manager.gd:2774",
+  "game/game_manager.gd:2780",
   "if cost > open_points(pack): return \"点数不足\""
  ],
  "点烟用的，也点别的。": [
@@ -13516,7 +13532,7 @@
   "\"wave_fang\": {\"name\": \"獠牙\", \"type\": \"transmuter\", \"group\": \"wave\", \"tier\": 2, \"max\": 1,"
  ],
  "玄纹墨": [
-  "game/game_manager.gd:3806",
+  "game/game_manager.gd:3812",
   "const DIRECTED_MATERIAL := \"玄纹墨\""
  ],
  "玉门关隘封闭": [
@@ -13544,7 +13560,7 @@
   "\"medical_4\": [\"环境防护\", 4, \"feature_cut\", \"地图特色累计 −10%\", [\"medical_2\", \"intel_1\"], {}],"
  ],
  "现价": [
-  "ui/assets_screen.gd:798",
+  "ui/assets_screen.gd:813",
   "_table(list, [[\"名称\", 112, 0], [\"现价\", 54, 2], [\"涨跌\", 56, 2], [\"市盈率\", 42, 2], [\"PEG\", 42, 2]], rows, picked,"
  ],
  "现货": [
@@ -13564,11 +13580,11 @@
   "\"family_eraser\": {\"name\": \"家族灭迹人\", \"attack\": \"现身斩\", \"row\": -1, \"windup_f\": 17, \"interval\": 2.0, \"damage\": 1.3, \"shape\": \"lane\", \"reach\": 3.2, \"width\": 0.9, \"dash\": 1.2, \"recoil\": 0.6, \"recovery_f\": 12"
  ],
  "现金": [
-  "ui/assets_screen.gd:730",
+  "ui/assets_screen.gd:745",
   "_table(mid, [[\"现金\", qw, 2], [\"负债\", qw, 2], [\"权益\", qw, 2], [\"留存\", qw, 2], [\"资本开支\", qw, 2], [\"分红\", qw, 2], [\"净现金\", qw * 2 - 6, 2]],"
  ],
  "现金 > 短期负债": [
-  "game/market/firms.gd:1034",
+  "game/market/firms.gd:1036",
   "[\"现金 > 短期负债\", float(last.get(\"cash\", 0.0)) > float(last.get(\"current_liab\", 0.0)), float(last.get(\"cash\", 0.0)) / maxf(float(last.get(\"current_liab\", 1.0)), 1.0)],"
  ],
  "玲珑": [
@@ -13684,7 +13700,7 @@
   "_r(\"未知仪器\", \"life\", 2, \"所有我方单位生命+50%\", \"生命上限 +50%\", {\"hp_pct\": 0.50}),"
  ],
  "生命上限 −": [
-  "game/game_manager.gd:4126",
+  "game/game_manager.gd:4132",
   "if base.injured: out.append(\"生命上限 −%d%%（重伤）\" % roundi(base.hp_penalty() * 100))"
  ],
  "生命上限（伤病污染后）": [
@@ -13812,7 +13828,7 @@
   "ex._log({\"kind\": \"buy\", \"what\": \"申购 %s\" % FirmCatalog.name_of(firm), \"faction\": \"\", \"amount\": ceili(lmd), \"currency\": \"lmd\"})"
  ],
  "申购金额": [
-  "ui/assets_screen.gd:825",
+  "ui/assets_screen.gd:840",
   "ExchangeScreen._number(list, \"申购金额\", ipo_amount, 0, 10000.0, 0.0, func(v): ipo_amount = v; ExchangeScreen.build(menu), \"\", func(): return float(game.gold))"
  ],
  "电子": [
@@ -13892,15 +13908,15 @@
   "\"ui_set_ui\": [\"界面\", \"界面动效、交易确认、伤害数字、订单追踪、PRTS 提示、新手与主线引导和语言。自动喝药：生命低于下限时喝快捷栏自动格里的药剂，回到上限停下。撤离失败自动治疗：行动失败后龙门币够就立即治好倒下干员的重伤。\", 0.0],"
  ],
  "留在身上。": [
-  "game/game_manager.gd:3490",
+  "game/game_manager.gd:3496",
   "if not quiet: set_message(\"仓库空间不足（%d/%d）：%s 留在身上。\" % [base.shelf_count(), base.capacity(), item.item_name])"
  ],
  "留存": [
-  "ui/assets_screen.gd:730",
+  "ui/assets_screen.gd:745",
   "_table(mid, [[\"现金\", qw, 2], [\"负债\", qw, 2], [\"权益\", qw, 2], [\"留存\", qw, 2], [\"资本开支\", qw, 2], [\"分红\", qw, 2], [\"净现金\", qw * 2 - 6, 2]],"
  ],
  "留存收益持续增长": [
-  "game/market/firms.gd:1037",
+  "game/market/firms.gd:1039",
   "[\"留存收益持续增长\", ret_up, 1.0 if ret_up else 0.0],"
  ],
  "疑似狙击罗德岛头寸": [
@@ -13968,15 +13984,15 @@
   "\"slanthouse\": {\"name\": \"斜屋百货\", \"region\": \"卡西米尔\", \"cur\": \"kaz\", \"industry\": \"百货零售\", \"tier\": \"small\","
  ],
  "的战场。击破之后，入口才会开放。": [
-  "game/game_manager.gd:4759",
+  "game/game_manager.gd:4765",
   "return \"PRTS：前方是%s的战场。击破之后，入口才会开放。\" % BossCatalog.display_name(str(BossCatalog.BOSSES.get(region_id, \"\")))"
  ],
  "的接头人。": [
-  "game/game_manager.gd:5282",
+  "game/game_manager.gd:5288",
   "broadcast(\"PRTS：大宗货箱已交给%s的接头人。\" % FactionCatalog.name_of(str(deliver.faction)))"
  ],
  "的收购并私有化": [
-  "game/market/firms.gd:676",
+  "game/market/firms.gd:677",
   "m.post_news(\"%s 完成对 %s 的收购并私有化\" % [name_b, name_t], region)"
  ],
  "的敌人伤害": [
@@ -13996,15 +14012,15 @@
   "_disclose(\"firm:\" + str(id), mine / total if total > 0.0 else 0.0, \"罗德岛持有%s超过 %d%% 的股份\" % [FirmCatalog.name_of(str(id)), roundi(MarketCorner.DISCLOSE_SHARE * 100.0)], [])"
  ],
  "的行踪已经确认。下次前往该地区即可寻访。": [
-  "game/game_manager.gd:5083",
+  "game/game_manager.gd:5089",
   "broadcast(\"PRTS：博士，%s的行踪已经确认。下次前往该地区即可寻访。\" % Operators.display_name(id))"
  ],
  "的要约收购失败": [
-  "game/market/firms.gd:711",
+  "game/market/firms.gd:713",
   "m.post_news(\"%s 对 %s 的要约收购失败\" % [name_b, name_t], region, [\"stock:\" + id], {\"stock:\" + id: -1})"
  ],
  "的识别信号。": [
-  "game/game_manager.gd:5196",
+  "game/game_manager.gd:5202",
   "broadcast(\"PRTS：博士，本层检测到%s的识别信号。\" % LostCatalog.name_of(lost_id))"
  ],
  "的重伤已治愈。": [
@@ -14036,11 +14052,11 @@
   "\"form\": \"blade\", \"icon\": \"skinning_knife\", \"text\": \"皮要剥得完整，这是猎人对猎物的礼数。\"},"
  ],
  "盈亏": [
-  "ui/assets_screen.gd:744",
+  "ui/assets_screen.gd:759",
   "_tile(t2, \"盈亏\", _pct(gain), _tone(gain))"
  ],
  "盈利": [
-  "game/market/firms.gd:1275",
+  "game/market/firms.gd:1277",
   "if _quarter_ni(id, 0) <= 0.0 or _quarter_ni(id, 1) <= 0.0: return \"盈利\""
  ],
  "监正会与商业联合会激烈交锋": [
@@ -14112,7 +14128,7 @@
   "\"继电器\": {\"star\": 3, \"kind\": \"base\", \"group\": \"电子\", \"source\": \"common\", \"text\": \"相位控制继电器，自动化设备的开关。\"},"
  ],
  "相关系数": [
-  "ui/assets_screen.gd:1067",
+  "ui/assets_screen.gd:1082",
   "var ccols: Array = [[\"相关系数\", 120, 0]]"
  ],
  "盾": [
@@ -14276,15 +14292,15 @@
   "\"mine_hands_3\": {\"name\": \"矿镐护腕\", \"region\": \"mine\", \"category\": HANDS, \"tier\": 1, \"factor\": 1.05, \"implicit\": [[S.ATK_PCT, 0.02], [S.DEF_FLAT, 5.0]],"
  ],
  "研发": [
-  "ui/assets_screen.gd:728",
+  "ui/assets_screen.gd:743",
   "_table(mid, [[\"营收\", qw, 2], [\"成本\", qw, 2], [\"费用\", qw, 2], [\"研发\", qw, 2], [\"折旧\", qw, 2], [\"利息\", qw, 2], [\"净利\", qw, 2], [\"EPS\", qw - 6, 2]],"
  ],
  "研发费率 ≤30%": [
-  "game/market/firms.gd:1029",
+  "game/market/firms.gd:1031",
   "[\"研发费率 ≤30%\", float(sum.rd) / maxf(gross, 1.0) <= 0.3, float(sum.rd) / maxf(gross, 1.0)],"
  ],
  "研磨石": [
-  "game/game_manager.gd:3701",
+  "game/game_manager.gd:3707",
   "\"calibrate\": [{\"异铁碎片\": 2}, {\"异铁\": 1}, {\"异铁组\": 1}, {\"研磨石\": 1}, {\"研磨石\": 2}, {\"研磨石\": 2, \"化合切削液\": 1}],"
  ],
  "研究": [
@@ -14452,7 +14468,7 @@
   "\"res_nerve\": {\"name\": \"神经防护剂\", \"price\": 2800, \"store\": 2, \"line\": \"pharmacy\", \"text\": \"75 秒内神经抗性 +25\","
  ],
  "票息": [
-  "ui/assets_screen.gd:627",
+  "ui/assets_screen.gd:640",
   "var cp := AK.label(\"票息 %.3f%%/日\" % (sec.bond_coupon(issuer) / 365.0 * 100.0), 12, AK.CYAN)"
  ],
  "离开": [
@@ -14460,7 +14476,7 @@
   "_footer(stage, Vector2(470, 622), 770, \"离开\", \"补给\", game.close_modal, func():"
  ],
  "离线": [
-  "game/game_manager.gd:2578",
+  "game/game_manager.gd:2584",
   "var text := \"离线 %s / 模拟 %s：挂单成交 %d，强制了结 %d，违约 %d，送达 %d，账户总值 %s%s 龙门币。\" % ["
  ],
  "私人安保": [
@@ -14476,7 +14492,7 @@
   "\"touch\": [[\"Touch\", \"种子在铁做的船里也能发芽。农业舱和食堂，我会照看。\"]],"
  ],
  "种子资金": [
-  "ui/assets_screen.gd:1114",
+  "ui/assets_screen.gd:1129",
   "ExchangeScreen._number(right, \"种子资金\", rf_seed, 0, 100000.0, float(RhodesFunds.FUND_SEED_MIN), func(v): rf_seed = v; ExchangeScreen.build(menu), \"\", func(): return float(game.gold))"
  ],
  "种子资金不足": [
@@ -14676,7 +14692,7 @@
   "_p(\"stable\", 1, A, \"稳固的\", \"Stable\", {\"dmg_reduce\": 0.04})"
  ],
  "稳定度": [
-  "game/market/firms.gd:1277",
+  "game/market/firms.gd:1279",
   "if m.regions != null and m.regions.stability(RegionCatalog.of_firm(id)) < IPO_STABILITY: return \"稳定度\""
  ],
  "空": [
@@ -14696,7 +14712,7 @@
   "\"text\": \"空格开启日晷 8 秒：攻击力 +%s，物理闪避 +%s；期间闪避物理攻击立即蓄满剑气。脚下日晷的时针走完一圈即结束。冷却 %s 秒。\"},"
  ],
  "空槽": [
-  "ui/assets_screen.gd:883",
+  "ui/assets_screen.gd:898",
   "for i in range(maxi(0, sts.slots() - sts.list.size())): rows.append([[\"空槽\", AK.DIM], \"\", \"\", \"\"])"
  ],
  "空洞雪祀": [
@@ -14720,7 +14736,7 @@
   "\"implicit\": [[ItemModifier.Stat.RES_FLAT, 4.0]], \"fx\": \"idle_barrier\", \"fx_text\": \"空闲 8 秒（未受伤）：获得 15% 生命上限的屏障；破碎时移速 +30% 3 秒\", \"req\": \"arts\", \"text\": \"碎掉的时候，人就该跑了。\"},"
  ],
  "空间不足，物品留在原处；物品不能旋转。": [
-  "game/game_manager.gd:3389",
+  "game/game_manager.gd:3395",
   "notice(\"空间不足，物品留在原处；物品不能旋转。\")"
  ],
  "穿上一件装备": [
@@ -14832,7 +14848,7 @@
   "_p(\"bulky\", 1, W, \"笨重的\", \"Bulky\", {\"atk_pct\": 0.08, \"reach_pct\": 0.08, \"aspd\": -10.0}, {\"form\": \"heavy\"})"
  ],
  "第": [
-  "game/market/market_state.gd:441",
+  "game/market/market_state.gd:471",
   "return \"第 %d 日 %s\" % [day, \"%02d:%02d\" % [sec / 3600, (sec % 3600) / 60]]"
  ],
  "第 2 段第二刀有": [
@@ -14916,7 +14932,7 @@
   "if picks.is_empty() or picks.size() > FUND_STRATEGIES: return \"策略 1–%d 个\" % FUND_STRATEGIES"
  ],
  "策略槽": [
-  "ui/assets_screen.gd:873",
+  "ui/assets_screen.gd:888",
   "var left := _card(stage, Vector2(16, TOP + 38), Vector2(330, BOTTOM - TOP - 46), \"策略槽\", \"SLOTS  %d / %d\" % [sts.list.size(), sts.slots()])"
  ],
  "策略槽 +1 · 高级策略模板": [
@@ -14924,7 +14940,7 @@
   "\"commerce_q\": [\"量化交易\", 4, \"quant_trading\", \"策略槽 +1 · 高级策略模板\", [\"commerce_3\"], {}],"
  ],
  "策略组合": [
-  "ui/assets_screen.gd:1119",
+  "ui/assets_screen.gd:1134",
   "right.add_child(AK.section(\"策略组合\", \"MIX  %d / %d\" % [rf_picks.size(), RhodesFunds.FUND_STRATEGIES]))"
  ],
  "策略页可以挂载自动交易策略，按规则代替博士买卖，也可以通过回测查看策略过去的表现。": [
@@ -14972,7 +14988,7 @@
   "ore.description = \"简易封装：携带时每块每秒污染 +0.01。\""
  ],
  "管理费": [
-  "ui/assets_screen.gd:1086",
+  "ui/assets_screen.gd:1101",
   "_tile(t, \"管理费\", \"%.1f%%\" % (float(f.mgmt) * 100.0))"
  ],
  "箭雨同时落在标记目标 2.5 米内的敌人身上。": [
@@ -15140,7 +15156,7 @@
   "const LOOT_GRADE_NAMES := [\"不限\", \"绿色以上\", \"蓝色以上\", \"紫色以上\"]"
  ],
  "累计": [
-  "ui/assets_screen.gd:927",
+  "ui/assets_screen.gd:942",
   "_tile(t, \"累计\", _pct(ret), _tone(ret))"
  ],
  "纠察官的套索": [
@@ -15224,7 +15240,7 @@
   "\"icon\": \"snow_x13\", \"text\": \"线缆另一头接着的东西，早就冻住了。\"},"
  ],
  "组合回测": [
-  "ui/assets_screen.gd:1053",
+  "ui/assets_screen.gd:1068",
   "head.add_child(AK.section(\"组合回测\", \"BACKTEST\"))"
  ],
  "组长臂章": [
@@ -15308,7 +15324,7 @@
   "const PAUSE_ITEMS := [\"继续作业\", \"设置\", \"按键设置\", \"放弃合同\", \"保存并退出\", \"回到标题\"]"
  ],
  "继续合同：": [
-  "game/game_manager.gd:5894",
+  "game/game_manager.gd:5900",
   "set_message(\"继续合同：%s。\" % camp_label(floor_number))"
  ],
  "绳子的另一头，通常没有人。": [
@@ -15428,7 +15444,7 @@
   "\"form\": \"blade\", \"icon\": \"standard_dagger\", \"text\": \"缴获来的，编号被锉掉了。\"},"
  ],
  "缺少": [
-  "game/game_manager.gd:3297",
+  "game/game_manager.gd:3303",
   "return \"\" if missing.is_empty() else \"缺少 \" + \"、\".join(missing)"
  ],
  "缺装备时，到制式页免费领取罗德岛制式装备：每个部位选一件，合同结束时收回，无需投保。": [
@@ -15656,7 +15672,7 @@
   "\"rhodes_ring_monitor\": {\"name\": \"罗德岛生体监测环\", \"region\": \"rhodes\", \"value\": 1.5, \"category\": RING, \"tier\": 1, \"factor\": 1.05, \"implicit\": [[S.MAX_HP_PCT, 0.02]],"
  ],
  "罗德岛的日常": [
-  "ui/system_screens.gd:416",
+  "ui/system_screens.gd:454",
   "var name_en := AK.label(\"罗德岛的日常\", 72, AK.FG, AK.en() if I18n.is_english() else null)"
  ],
  "罗德岛的日常 · Rhodes Daily": [
@@ -15772,7 +15788,7 @@
   "\"form\": \"heavy\", \"icon\": \"butcher_cleaver\", \"text\": \"肉铺老板欠的账，用这把刀还过一次。\"},"
  ],
  "股": [
-  "game/market/firms.gd:1446",
+  "game/market/firms.gd:1455",
   "var title := (\"%s %d 股并 1 股\" % [FirmCatalog.name_of(id), roundi(1.0 / r)]) if r < 1.0 else (\"%s 1 股拆 %d 股\" % [FirmCatalog.name_of(id), roundi(r)])"
  ],
  "股份": [
@@ -15780,23 +15796,23 @@
   "if underlying.begins_with(\"stock:\"): return \"%s股份\" % FirmCatalog.name_of(underlying.substr(6))"
  ],
  "股市、fx！简单！": [
-  "ui/system_screens.gd:228",
-  "var choices := [[\"我想体验完整游戏\", \"full\", \"blue\"], [\"股市、fx！简单！\", \"finance\", \"plain\"]]"
+  "ui/system_screens.gd:243",
+  "var modes := [[\"我想体验完整游戏\", \"full\"], [\"股市、fx！简单！\", \"finance\"]]"
  ],
  "股并 1 股": [
-  "game/market/firms.gd:1446",
+  "game/market/firms.gd:1455",
   "var title := (\"%s %d 股并 1 股\" % [FirmCatalog.name_of(id), roundi(1.0 / r)]) if r < 1.0 else (\"%s 1 股拆 %d 股\" % [FirmCatalog.name_of(id), roundi(r)])"
  ],
  "股息率": [
-  "ui/assets_screen.gd:702",
+  "ui/assets_screen.gd:717",
   "_tile(t, \"股息率\", _pct(float(r.yield)))"
  ],
  "股息调整 PEG": [
-  "ui/assets_screen.gd:700",
+  "ui/assets_screen.gd:715",
   "_tile(t, \"股息调整 PEG\", _num(float(r.dpeg)), _peg_tone(float(r.dpeg)))"
  ],
  "股票": [
-  "ui/assets_screen.gd:1141",
+  "ui/assets_screen.gd:1156",
   "var groups := {\"货物\": [], \"股票\": [], \"外汇\": []}"
  ],
  "肩上的局徽被刮过，但没刮干净。": [
@@ -15816,15 +15832,15 @@
   "button(body, \"背包与安全袋的材料全部存回仓库\", func(): game.store_all_materials(); _refresh())"
  ],
  "背包只装下": [
-  "game/game_manager.gd:3371",
+  "game/game_manager.gd:3377",
   "notice(\"背包只装下 %d 个 %s，剩余 %d 个留在地上。\" % [before - left, item.item_name, left])"
  ],
  "背包已整理。": [
-  "game/game_manager.gd:3212",
+  "game/game_manager.gd:3218",
   "if sorted: set_message(\"背包已整理。\")"
  ],
  "背包已满": [
-  "game/game_manager.gd:2961",
+  "game/game_manager.gd:2967",
   "if not inventory.can_take(BaseCatalog.create_potion(type, Economy.tier_of(floor_number))): return \"背包已满\""
  ],
  "背包扩容 10×8": [
@@ -15836,7 +15852,7 @@
   "{\"price\": 84000, \"materials\": {\"帆布\": 9, \"密封泡沫\": 6}, \"opens\": \"背包扩容 12×8 · 安全袋扩容 3×2\"},"
  ],
  "背包扩容到": [
-  "game/game_manager.gd:3337",
+  "game/game_manager.gd:3343",
   "set_message(\"背包扩容到 %d 页。\" % inventory.page_count())"
  ],
  "背包放不下": [
@@ -15860,7 +15876,7 @@
   "if left > 0: notice(\"背包空间不足，%d 件物品留在容器里。\" % left)"
  ],
  "背包空间不足：": [
-  "game/game_manager.gd:3373",
+  "game/game_manager.gd:3379",
   "notice(\"背包空间不足：%s ×%d 仍留在地上。\" % [item.item_name, left])"
  ],
  "背包空间不足：药剂要占一格。": [
@@ -15888,7 +15904,7 @@
   "_r(\"金酒之杯\", \"tempo\", 2, \"每有5源石锭，所有我方单位攻击速度+7\", \"背包里每有 10 赤金，攻速 +5（至多 +50）\", {}, {\"gold_aspd\": 5.0}),"
  ],
  "背包里没有这张订单的大宗货箱。": [
-  "game/game_manager.gd:5274",
+  "game/game_manager.gd:5280",
   "notice(\"背包里没有这张订单的大宗货箱。\")"
  ],
  "背包里能卖的物品标着收购价，拖到货架上卖出；标不出价的这里不收。货架上列出在这里卖掉的东西，离开前可以按卖出价买回。": [
@@ -15900,7 +15916,7 @@
   "\"茶楼筹码\": {\"region\": \"city\", \"size\": Vector2i(1, 1), \"rarity\": Item.GREY, \"value\": 1200, \"text\": \"背面写着一个已经关门的茶楼。\"},"
  ],
  "胜率": [
-  "ui/assets_screen.gd:914",
+  "ui/assets_screen.gd:929",
   "_tile(t, \"胜率\", \"%.0f%%\" % (float(backtest.wins) / maxf(1.0, float(backtest.trades)) * 100.0))"
  ],
  "胶带": [
@@ -16020,7 +16036,7 @@
   "else: lines.append(\"自然回复 ×%.1f\" % float(c[4]))"
  ],
  "自由现金流收益率": [
-  "ui/assets_screen.gd:703",
+  "ui/assets_screen.gd:718",
   "_tile(t, \"自由现金流收益率\", _pct(float(r.fcf_yield)), _tone(float(r.fcf_yield)))"
  ],
  "自身损伤积累": [
@@ -16356,7 +16372,7 @@
   "set_message(\"获得藏品 %s — %s\" % [offer.name, offer.effect])"
  ],
  "获得赤金 ×": [
-  "game/game_manager.gd:5695",
+  "game/game_manager.gd:5701",
   "set_message(\"获得赤金 ×%d\" % given)"
  ],
  "获资金追捧": [
@@ -16396,7 +16412,7 @@
   "\"field_3\": [\"营地联络站\", 3, \"deposit_fee\", \"营地寄存手续费 20% → 10%\", [\"field_1\", \"@camp_upgrade\"], {}],"
  ],
  "营收": [
-  "game/market/firms.gd:1272",
+  "game/market/firms.gd:1274",
   "if (f.quarters as Array).size() < 4: return \"营收\""
  ],
  "营火": [
@@ -16480,7 +16496,7 @@
   "button(body, \"萨米冰原苔 ×%d：全部痊愈\" % game.material_count(GameManager.SPECIAL_MOSS), func(): game.moss_cure(); _refresh(), not game.moss_refusal().is_empty())"
  ],
  "萨米冰原苔：所有干员已痊愈。": [
-  "game/game_manager.gd:3941",
+  "game/game_manager.gd:3947",
   "set_message(\"萨米冰原苔：所有干员已痊愈。\")"
  ],
  "萨米寒灾": [
@@ -16688,7 +16704,7 @@
   "AK.put(stage, AK.label(\"行动结束\" if ok else \"行动失败\", 52, AK.FG if ok else AK.RED), Vector2(48, 76))"
  ],
  "行动开始": [
-  "ui/system_screens.gd:463",
+  "ui/system_screens.gd:501",
   "var title := AK.label(\"行动开始\", 34, AK.FG)"
  ],
  "行动确认": [
@@ -16788,7 +16804,7 @@
   "\"K\": {\"name\": \"技艺增幅剂\", \"price\": 4500, \"store\": 5, \"line\": \"closure\", \"cap\": 2, \"text\": \"被动积攒立刻 +1 格；当前生命 −5%\","
  ],
  "被实施风险警示": [
-  "game/market/firms.gd:1375",
+  "game/market/firms.gd:1377",
   "m.post_news(\"%s 被实施风险警示\" % FirmCatalog.name_of(id), str(FirmCatalog.info(id).region), [\"stock:\" + id], {\"stock:\" + id: -1})"
  ],
  "被打得越多，毛越硬。": [
@@ -16872,7 +16888,7 @@
   "\"intel_2\": [\"装备鉴定协议\", 2, \"appraisal\", \"装备鉴定：范围位置\", [\"intel_1\"], {}],"
  ],
  "装备需求未达标：": [
-  "game/game_manager.gd:3399",
+  "game/game_manager.gd:3405",
   "notice(\"装备需求未达标：%s。\" % refusal)"
  ],
  "装满的金属燃料罐，发电机的口粮。": [
@@ -16908,15 +16924,15 @@
   "\"ice_warrior\": {\"common\": [[\"双酮\", 1, 2]], \"uncommon\": [[\"酮凝集\", 1, 1], [\"轻锰矿\", 1, 1]], \"rare\": [[\"褐素纤维\", 1, 1]]},"
  ],
  "西": [
-  "game/game_manager.gd:4603",
+  "game/game_manager.gd:4609",
   "return [\"北\", \"东北\", \"东\", \"东南\", \"南\", \"西南\", \"西\", \"西北\"][int(roundf(angle / 45.0)) % 8]"
  ],
  "西北": [
-  "game/game_manager.gd:4603",
+  "game/game_manager.gd:4609",
   "return [\"北\", \"东北\", \"东\", \"东南\", \"南\", \"西南\", \"西\", \"西北\"][int(roundf(angle / 45.0)) % 8]"
  ],
  "西南": [
-  "game/game_manager.gd:4603",
+  "game/game_manager.gd:4609",
   "return [\"北\", \"东北\", \"东\", \"东南\", \"南\", \"西南\", \"西\", \"西北\"][int(roundf(angle / 45.0)) % 8]"
  ],
  "西蒙公司": [
@@ -16928,11 +16944,11 @@
   "\"intel_c2\": [\"要害训练\", 3, \"\", \"暴击率 +2%\", [\"intel_c1\", \"personnel_c1\"], {\"crit\": 0.02}],"
  ],
  "要约价": [
-  "ui/assets_screen.gd:842",
+  "ui/assets_screen.gd:857",
   "top.add_child(AK.label(\"要约价 \" + KLineChart._fmt(float(e.price)), 11, AK.HOLO, AK.en()))"
  ],
  "要约收购": [
-  "game/market/firms.gd:707",
+  "game/market/firms.gd:709",
   "m.post_news(\"%s 要约收购 %s 部分成交，持股 %d%%\" % [name_b, name_t, roundi(float(f.holders[\"firm:\" + bidder]) / shares * 100.0)], region, [\"stock:\" + id], {})"
  ],
  "要约收购 ×": [
@@ -17216,7 +17232,7 @@
   "\"诡运：诡意属性 ×2；每次换属性后的 3 秒内，攻击必定暴击\"]},"
  ],
  "语言 / Language": [
-  "ui/system_screens.gd:561",
+  "ui/system_screens.gd:599",
   "row.add_child(AK.label(\"语言 / Language\", 14, AK.FG))"
  ],
  "读不懂上面的字，但它好像读得懂你。": [
@@ -17284,11 +17300,11 @@
   "\"ui_set_audio\": [\"音频\", \"调整主音量。\", 0.0],"
  ],
  "调整后负债权益比 <0.8": [
-  "game/market/firms.gd:1035",
+  "game/market/firms.gd:1037",
   "[\"调整后负债权益比 <0.8\", float(last.get(\"debt\", 0.0)) / eq < 0.8, float(last.get(\"debt\", 0.0)) / eq],"
  ],
  "调权重": [
-  "ui/assets_screen.gd:1109",
+  "ui/assets_screen.gd:1124",
   "_btn(brow, \"调权重\", true, func(): rf.set_weights(fid, rf_weights); redo.call(), \"blue\", 120)"
  ],
  "谢拉格": [
@@ -17328,7 +17344,7 @@
   "if bool(report.get(\"injured\", false)): text(body, \"上一份合同 / 撤退，%s负伤%s\" % [Operators.display_name(str(report.get(\"operator\", base.operator))), \"，已自动治疗\" if bool(report.get(\"treated\", false)) else \"\"], 16"
  ],
  "负债": [
-  "game/market/firms.gd:1276",
+  "game/market/firms.gd:1278",
   "if float(f.debt) / maxf(float(f.capital) + maxf(float(f.cash), 0.0), 1.0) >= IPO_DEBT_MAX: return \"负债\""
  ],
  "负责干员": [
@@ -17368,7 +17384,7 @@
   "return \"龙门币 %s   赤金 %s   待还贷款 %s   保证金 %s   浮动盈亏 %s   账户总值 %s   龙门币 / 赤金 %.1f\" % ["
  ],
  "货不够": [
-  "game/game_manager.gd:2722",
+  "game/game_manager.gd:2728",
   "if Packs.max_packs(pack, stash, quick) < count: return \"货不够\""
  ],
  "货价": [
@@ -17384,7 +17400,7 @@
   "\"B8\": \"传闻%s大量控制%s货源\","
  ],
  "货物": [
-  "ui/assets_screen.gd:1141",
+  "ui/assets_screen.gd:1156",
   "var groups := {\"货物\": [], \"股票\": [], \"外汇\": []}"
  ],
  "货箱不在仓库": [
@@ -17460,11 +17476,11 @@
   "_: title = (\"%s与%s解除禁运\" if was == \"embargo\" else \"%s与%s贸易协定到期\") % [na, nb]"
  ],
  "费用": [
-  "ui/assets_screen.gd:728",
+  "ui/assets_screen.gd:743",
   "_table(mid, [[\"营收\", qw, 2], [\"成本\", qw, 2], [\"费用\", qw, 2], [\"研发\", qw, 2], [\"折旧\", qw, 2], [\"利息\", qw, 2], [\"净利\", qw, 2], [\"EPS\", qw - 6, 2]],"
  ],
  "费用收入": [
-  "ui/assets_screen.gd:1088",
+  "ui/assets_screen.gd:1103",
   "_tile(t, \"费用收入\", _fmt(float(f.fees_in)))"
  ],
  "资产": [
@@ -17476,15 +17492,15 @@
   "[\"assets\", \"资产\", \"资产页的运营页是罗德岛的每日账单：每天 08:00 从龙门币中扣除运营开销，余额不足时设施将欠费停用。请博士留意。存款页可以存入闲置资金收取利息，信贷页可以借款扩大本金，但每天计息。\", \"打开资产页\"],"
  ],
  "资本开支": [
-  "ui/assets_screen.gd:730",
+  "ui/assets_screen.gd:745",
   "_table(mid, [[\"现金\", qw, 2], [\"负债\", qw, 2], [\"权益\", qw, 2], [\"留存\", qw, 2], [\"资本开支\", qw, 2], [\"分红\", qw, 2], [\"净现金\", qw * 2 - 6, 2]],"
  ],
  "资本开支率 <25%": [
-  "game/market/firms.gd:1038",
+  "game/market/firms.gd:1040",
   "[\"资本开支率 <25%\", float(sum.capex) / maxf(cfo, 1.0) < 0.25, float(sum.capex) / maxf(cfo, 1.0)],"
  ],
  "资金": [
-  "ui/assets_screen.gd:886",
+  "ui/assets_screen.gd:901",
   "_table(left, [[\"策略\", 100, 0], [\"资金\", 70, 2], [\"净值\", 70, 2], [\"收益\", 66, 2]], rows, picked, func(i):"
  ],
  "资金不足 10,000": [
@@ -17724,7 +17740,7 @@
   "if is_instance_valid(trace_point) and near(trace_point): return \"踪迹\""
  ],
  "踪迹 ·": [
-  "game/game_manager.gd:5086",
+  "game/game_manager.gd:5092",
   "set_message(\"踪迹 · %s %d/%d\" % [Operators.display_name(id), have, RecruitCatalog.CLUES_NEEDED])"
  ],
  "踪迹档案": [
@@ -17908,7 +17924,7 @@
   "\"handover\": [\"交接点\", \"运送合同的交接点。背包或安全袋里带着这张订单的大宗货箱时，按交互键交付；报酬在结算时到账。\", 56.0],"
  ],
  "运送完成 ·": [
-  "game/game_manager.gd:5281",
+  "game/game_manager.gd:5287",
   "set_message(\"运送完成 · %s\" % FactionCatalog.name_of(str(deliver.faction)))"
  ],
  "近代工业的关键材料之一，但这只是原料。": [
@@ -18344,11 +18360,11 @@
   "status = \"未发现\" if have == 0 else (\"可寻访\" if game.base.recruit_ready(id) else \"追踪中\")"
  ],
  "退出": [
-  "ui/system_screens.gd:440",
+  "ui/system_screens.gd:478",
   "var quit := AK.button(\"退出\", \"plain\", 15)"
  ],
  "退市": [
-  "game/market/firms.gd:1412",
+  "game/market/firms.gd:1415",
   "m.post_news(\"%s 退市\" % FirmCatalog.name_of(id), str(FirmCatalog.info(id).region))"
  ],
  "退市平仓": [
@@ -18364,20 +18380,24 @@
   "ex._log({\"kind\": \"sell\", \"what\": \"%s 退市清算 ×%.1f 股\" % [FirmCatalog.name_of(firm), n], \"faction\": \"\", \"amount\": n * per, \"currency\": \"lmd\"})"
  ],
  "送回": [
-  "game/game_manager.gd:3204",
+  "game/game_manager.gd:3210",
   "elif outcome.begins_with(\"送回\"): summary.insured += item.value"
  ],
  "送回（投保）": [
-  "game/game_manager.gd:3191",
+  "game/game_manager.gd:3197",
   "if item.insured: return \"送回（投保）\""
  ],
  "送来": [
-  "game/game_manager.gd:2945",
+  "game/game_manager.gd:2951",
   "set_message(\"%s送来 %s ×%d\" % [FactionCatalog.name_of(post_faction), str(gift[0]), int(gift[1])])"
  ],
  "送达": [
   "ui/exchange_screen.gd:960",
   "\"cfd\": \"开仓\", \"closed\": \"平仓\", \"arrived\": \"送达\"}.get(kind, kind)"
+ ],
+ "适中": [
+  "ui/system_screens.gd:222",
+  "const SCALE_NAMES := [\"庞大\", \"适中\", \"小型\"]"
  ],
  "选好模板，设定资金、止损线（净值回撤到这里就停）、运行天数、参数和标的。先点回测，用历史 K 线免费试算，每天 10 次；满意了再启动。": [
   "ui/tutorial_spotlight.gd:156",
@@ -18388,7 +18408,7 @@
   "card.set_meta(\"label\", \"选择 \" + offer.name)"
  ],
  "选择元素": [
-  "game/game_manager.gd:3752",
+  "game/game_manager.gd:3758",
   "if kinds.size() != InlayCatalog.picks(id) or kinds.any(func(k): return not k in pool): return \"选择元素\""
  ],
  "选择势力市场": [
@@ -18456,7 +18476,7 @@
   "var state := \"严重超额\" if fin.severe() else (\"逾期\" if fin.loan_locked() else \"正常\")"
  ],
  "遇到": [
-  "game/game_manager.gd:3029",
+  "game/game_manager.gd:3035",
   "set_message(\"遇到%s：赤金 +%d\" % [encounter_name(), bonus])"
  ],
  "道剑气，进入 6 秒狼魂：普攻变为法术伤害，攻击力 +": [
@@ -18476,7 +18496,7 @@
   "\"B5\": \"%s遭大额抛售，来源疑似%s\","
  ],
  "遭大额赎回，被迫减仓": [
-  "game/market/funds.gd:212",
+  "game/market/funds.gd:223",
   "if lmd > value_lmd(m, id) * BIG_REDEEM: m.post_news(\"%s遭大额赎回，被迫减仓\" % str(f.name), \"\", [], {})"
  ],
  "遭挤兑，被迫卖出": [
@@ -18528,7 +18548,7 @@
   "[\"凯尔希\", \"郁金香。她习惯一个人扛着。……博士，你得亲自去。\"]],"
  ],
  "部分成交，持股": [
-  "game/market/firms.gd:707",
+  "game/market/firms.gd:709",
   "m.post_news(\"%s 要约收购 %s 部分成交，持股 %d%%\" % [name_b, name_t, roundi(float(f.holders[\"firm:\" + bidder]) / shares * 100.0)], region, [\"stock:\" + id], {})"
  ],
  "部族骨刃": [
@@ -18604,7 +18624,7 @@
   "const FORM_NAMES := {\"blade\": \"刃\", \"heavy\": \"重\", \"fist\": \"拳\", \"polearm\": \"长柄\", \"crossbow\": \"弩\", \"bow\": \"弓\", \"gun\": \"铳\", \"staff\": \"法杖\"}"
  ],
  "重伤": [
-  "game/game_manager.gd:4153",
+  "game/game_manager.gd:4159",
   "if not injured.is_empty(): parts.append(\"重伤 \" + \"、\".join(injured.map(func(id): return Operators.display_name(id))))"
  ],
  "重伤治疗费 −50%": [
@@ -18852,7 +18872,7 @@
   "_r(\"银餐叉\", \"wave\", 1, \"所有我方远程单位攻击力+25%\", \"技能伤害 +25%\", {\"wave_pct\": 0.25}),"
  ],
  "销售管理费率 ≤30%": [
-  "game/market/firms.gd:1028",
+  "game/market/firms.gd:1030",
   "[\"销售管理费率 ≤30%\", float(sum.sga) / maxf(gross, 1.0) <= 0.3, float(sum.sga) / maxf(gross, 1.0)],"
  ],
  "锁定": [
@@ -19220,7 +19240,7 @@
   "if v.call(Elements.ADD_KEY[kind]) > 0.0: elements.append([\"附加\" + Elements.NAMES[kind], _pct(v.call(Elements.ADD_KEY[kind]))])"
  ],
  "附近有人留下了踪迹。": [
-  "game/game_manager.gd:5081",
+  "game/game_manager.gd:5087",
   "broadcast(\"PRTS：博士，%s附近有人留下了踪迹。\" % RecruitCatalog.RECRUITS[id].place)"
  ],
  "附近没有其他敌人时，技能伤害": [
@@ -19252,7 +19272,7 @@
   "body.add_child(_seg([\"限价卖\", \"止损卖\", \"限价买\", \"条件卖\"], order_kind, func(i): order_kind = i; build(menu), 11, 288.0))"
  ],
  "限时": [
-  "game/market/market_state.gd:1797",
+  "game/market/market_state.gd:1832",
   "var title := \"%s限时%s%s\" % [FactionCatalog.name_of(faction), \"高价收购\" if offer.kind == \"buy\" else \"低价抛售\", what]"
  ],
  "限时收购 ×": [
@@ -19488,7 +19508,7 @@
   "out.append(\"需要%s Lv%d\" % [BaseCatalog.facility_name(facility), level])"
  ],
  "需要企鹅专递单": [
-  "game/game_manager.gd:4005",
+  "game/game_manager.gd:4011",
   "if carried_count(SPECIAL_SLIP) <= 0: return \"需要企鹅专递单\""
  ],
  "需要企鹅物流关系": [
@@ -19496,11 +19516,11 @@
   "if game.exchange.rank(\"penguin\") < MAIL_RANK: return \"需要企鹅物流关系 %s\" % Exchange.rank_name(MAIL_RANK)"
  ],
  "需要停靠龙门": [
-  "game/game_manager.gd:3825",
+  "game/game_manager.gd:3831",
   "if base.ship_at != DIRECTED_ANCHOR or not voyage.sailing.is_empty(): return \"需要停靠龙门\""
  ],
  "需要关系": [
-  "game/game_manager.gd:2955",
+  "game/game_manager.gd:2961",
   "if exchange.cold(post_faction): return \"需要关系 %s\" % Exchange.rank_name(1)"
  ],
  "需要农业部 Lv1": [
@@ -19520,7 +19540,7 @@
   "if facility_level(\"outfit\") < int(needs[level + 1]): return \"需要整备部 Lv%d\" % int(needs[level + 1])"
  ],
  "需要残党向导": [
-  "game/game_manager.gd:4044",
+  "game/game_manager.gd:4050",
   "if carried_count(SPECIAL_GUIDE) <= 0: return \"需要残党向导\""
  ],
  "需要科研部 Lv": [
@@ -19540,7 +19560,7 @@
   "if elite < 2: return \"需要精英 2\""
  ],
  "需要罗德岛小队或营地": [
-  "game/game_manager.gd:4006",
+  "game/game_manager.gd:4012",
   "if not in_camp and not (encounter == \"squad\" and near(world_map.encounter_node)): return \"需要罗德岛小队或营地\""
  ],
  "需要莱茵生命关系": [
@@ -19560,7 +19580,7 @@
   "AK.put(stage, AK.label(\"需要食堂 Lv1\", 16, AK.MUTE), Vector2(32, TOP + 24))"
  ],
  "需要龙门商会关系": [
-  "game/game_manager.gd:3826",
+  "game/game_manager.gd:3832",
   "if exchange.rank(DIRECTED_FACTION) < Exchange.RANK_AT.size() - 1: return \"需要龙门商会关系 %s\" % Exchange.rank_name(Exchange.RANK_AT.size() - 1)"
  ],
  "震屏强度": [
@@ -19604,7 +19624,7 @@
   "\"implicit\": [[ItemModifier.Stat.ATTACK_SPEED_PCT, 0.06], [ItemModifier.Stat.RES_FLAT, 5.0]], \"fx\": \"idle_strike\", \"fx_text\": \"空闲 5 秒（未攻击）：移速 +30%，之后第一次命中追加 80% 法术攻击力\", \"req\": \"arts\", \"text\": \"静下来的时候，它"
  ],
  "静音": [
-  "ui/system_screens.gd:515",
+  "ui/system_screens.gd:553",
   "mute.text = \"静音\""
  ],
  "静默喷剂": [
@@ -19652,7 +19672,7 @@
   "\"taoguang\": {\"name\": \"韬光\", \"type\": \"passive\", \"tier\": 1, \"max\": 5,"
  ],
  "音量": [
-  "ui/system_screens.gd:504",
+  "ui/system_screens.gd:542",
   "volume_row.add_child(AK.label(\"音量\", 14, AK.FG))"
  ],
  "音频": [
@@ -19664,7 +19684,7 @@
   "if kind == \"pack\": return \"%d 页\" % (PACK_PAGES[level] as Array).size()"
  ],
  "页。": [
-  "game/game_manager.gd:3337",
+  "game/game_manager.gd:3343",
   "set_message(\"背包扩容到 %d 页。\" % inventory.page_count())"
  ],
  "项链": [
@@ -19672,7 +19692,7 @@
   "const CATEGORY_NAMES := [\"武器\", \"防具\", \"饰品\", \"材料\", \"头部\", \"胸甲\", \"手部\", \"腿部\", \"脚部\", \"项链\", \"戒指\", \"收藏品\", \"整理箱\"]"
  ],
  "项，已入库。": [
-  "game/game_manager.gd:2888",
+  "game/game_manager.gd:2894",
   "if in_base: set_message(\"加工部完成 %d 项，已入库。\" % done.size())"
  ],
  "颁给它的国家，已经不认它了。": [
@@ -19892,7 +19912,7 @@
   "const RARITY_NAMES := [\"低\", \"中\", \"高\"]"
  ],
  "高价收购": [
-  "game/market/market_state.gd:1797",
+  "game/market/market_state.gd:1832",
   "var title := \"%s限时%s%s\" % [FactionCatalog.name_of(faction), \"高价收购\" if offer.kind == \"buy\" else \"低价抛售\", what]"
  ],
  "高危险 / 稀有率提高 / 精英增援": [
@@ -19912,7 +19932,7 @@
   "const TIER_NAMES := [\"初级\", \"中级\", \"高级\", \"特制\"]"
  ],
  "高级作战记录": [
-  "game/game_manager.gd:5544",
+  "game/game_manager.gd:5550",
   "if enemy is Boss or enemy == _bounty: record = \"高级作战记录\""
  ],
  "高纯源岩助熔剂": [
@@ -20068,7 +20088,7 @@
   "const REGION_MARKS := {\"mine\": \"矿\", \"city\": \"龙\", \"snow\": \"萨\", \"siracusa\": \"叙\"}"
  ],
  "龙门": [
-  "game/game_manager.gd:3804",
+  "game/game_manager.gd:3810",
   "const DIRECTED_ANCHOR := \"龙门\""
  ],
  "龙门—乌萨斯": [
@@ -20120,7 +20140,7 @@
   "\"L20\": {\"region\": \"龙门\", \"kind\": \"breaking\", \"hours\": 24, \"weight\": 2, \"title\": \"龙门外环剿灭行动\", \"effects\": [{\"sel\": \"lungmen:armor\", \"mult\": 1.15}, {\"sel\": \"lungmen:medical\", \"mult\": 1.1}]},"
  ],
  "龙门币": [
-  "game/game_manager.gd:4151",
+  "game/game_manager.gd:4157",
   "var parts: Array[String] = [\"龙门币 %s\" % Economy.format(gold), \"赤金 %d\" % material_count(Economy.GOLD_ID)]"
  ],
  "龙门币   ·": [
@@ -20180,7 +20200,7 @@
   "button(body, \"治疗重伤（%s 龙门币）\" % Economy.format(game.injury_price(id)), func(): game.treat_injury(id); _refresh(), game.gold < game.injury_price(id))"
  ],
  "龙门币，策略": [
-  "game/game_manager.gd:2583",
+  "game/game_manager.gd:2589",
   "text += \" 日账 %s 龙门币，策略 %s%s 龙门币。\" % [Economy.format(exchange.fin.paid_total - paid_before), \"+\" if exchange.strategies.value_lmd() >= strat_before else \"−\", Economy.format(roundi(absf(exchange.strateg"
  ],
  "龙门币：": [
@@ -20296,7 +20316,7 @@
   "_say(\"企鹅物流送达：%s → %s，%s%s\" % [item.display_name(), FactionCatalog.name_of(faction), format_money(str(q.currency), net), \"（途中遇险，部分损失）\" if lost else \"\"], \"arrival\")"
  ],
  "（重伤）": [
-  "game/game_manager.gd:4126",
+  "game/game_manager.gd:4132",
   "if base.injured: out.append(\"生命上限 −%d%%（重伤）\" % roundi(base.hp_penalty() * 100))"
  ],
  "（间隔": [
@@ -20308,11 +20328,11 @@
   "if t.has(\"region\") and not t.has(\"effect\"): where = \"（产地：%s）\" % FieldCatalog.REGIONS[t.region].name.split(\" · \")[0]"
  ],
  "），利率": [
-  "game/market/securities.gd:345",
+  "game/market/securities.gd:354",
   "ex._say(\"%s国债配售 %s（%.0f%%），利率 %.2f%%\" % [RegionCatalog.name_of(str(e.region)), Economy.format(roundi(take)), share * 100.0, float(e.rate) * 100.0], \"fill\")"
  ],
  "）：": [
-  "game/game_manager.gd:3490",
+  "game/game_manager.gd:3496",
   "if not quiet: set_message(\"仓库空间不足（%d/%d）：%s 留在身上。\" % [base.shelf_count(), base.capacity(), item.item_name])"
  ],
  "）：[/color]": [
@@ -20320,15 +20340,15 @@
   "lines.append(\"[color=#99aab8]装备后（对比%s）：[/color]\" % (\"当前 \" + worn.item_name if worn != null else \"空槽\"))"
  ],
  "＋": [
-  "ui/assets_screen.gd:1126",
+  "ui/assets_screen.gd:1141",
   "_btn(mrow, \"＋\", rf_picks.size() < RhodesFunds.FUND_STRATEGIES, func(): rf_picks.append([\"S1\", 1.0]); ExchangeScreen.build(menu), \"plain\", 60)"
  ],
  "，": [
-  "game/game_manager.gd:4110",
+  "game/game_manager.gd:4116",
   "set_message(\"罗德岛小队：%s，%s。\" % [meal_id, Provisions.meal_text(meal_id)])"
  ],
  "，仓库已满，": [
-  "game/game_manager.gd:3659",
+  "game/game_manager.gd:3665",
   "if stored > 0 or left > 0: set_message(\"已入库 %d 件%s。\" % [stored, \"\" if left == 0 else \"，仓库已满，%d 件留在身上\" % left])"
  ],
  "，保证金没收，关系下降": [
@@ -20348,7 +20368,7 @@
   "\"text\": \"每放出 %s 道剑气，进入 6 秒狼魂：普攻变为法术伤害，攻击力 +%s，剑气蓄力降为 1 次。\"},"
  ],
  "，剩余": [
-  "game/game_manager.gd:3371",
+  "game/game_manager.gd:3377",
   "notice(\"背包只装下 %d 个 %s，剩余 %d 个留在地上。\" % [before - left, item.item_name, left])"
  ],
  "，各方不满": [
@@ -20360,11 +20380,11 @@
   "elif was_on and not bool(h.on): market.post_news(\"罗德岛减持%s，各方态度缓和\" % name, \"罗德岛\", [c], {})"
  ],
  "，增长调整市盈率": [
-  "game/market/firms.gd:724",
+  "game/market/firms.gd:726",
   "var title := \"%s 季报 EPS 环比 %+.0f%%，增长调整市盈率 %s\" % [FirmCatalog.name_of(id), (b - a) / maxf(absf(a), 1e-6) * 100.0, (\"%.1f\" % float(r.peg)) if float(r.peg) < 99.0 else \"—\"]"
  ],
  "，已放回仓库。": [
-  "game/game_manager.gd:5762",
+  "game/game_manager.gd:5768",
   "notice(\"%s无法使用%s，已放回仓库。\" % [Operators.display_name(player.operator_id), weapon.item_name])"
  ],
  "，已自动治疗": [
@@ -20384,7 +20404,7 @@
   "\"text\": \"身边一圈落剑，两段法术伤害各 %s，并晕眩 1.5 秒；冷却 %s 秒。\"},"
  ],
  "，强制了结": [
-  "game/game_manager.gd:2578",
+  "game/game_manager.gd:2584",
   "var text := \"离线 %s / 模拟 %s：挂单成交 %d，强制了结 %d，违约 %d，送达 %d，账户总值 %s%s 龙门币。\" % ["
  ],
  "，投资人全部赎回": [
@@ -20428,7 +20448,7 @@
   "\"amiya_guard\": {\"name\": \"青色怒火\", \"text\": \"攻击力与防御力 +%s，绝影期间及之后 3 秒效果加倍。\"},"
  ],
  "，账户总值": [
-  "game/game_manager.gd:2578",
+  "game/game_manager.gd:2584",
   "var text := \"离线 %s / 模拟 %s：挂单成交 %d，强制了结 %d，违约 %d，送达 %d，账户总值 %s%s 龙门币。\" % ["
  ],
  "，赤金 +": [
@@ -20440,15 +20460,15 @@
   "game.broadcast(\"PRTS：货币精简——外币账户折合龙门币 %s，赤金账户与存款折合赤金 ×%d 已入仓库。\" % [Economy.format(lmd), whole])"
  ],
  "，违约": [
-  "game/game_manager.gd:2578",
+  "game/game_manager.gd:2584",
   "var text := \"离线 %s / 模拟 %s：挂单成交 %d，强制了结 %d，违约 %d，送达 %d，账户总值 %s%s 龙门币。\" % ["
  ],
  "，送达": [
-  "game/game_manager.gd:2578",
+  "game/game_manager.gd:2584",
   "var text := \"离线 %s / 模拟 %s：挂单成交 %d，强制了结 %d，违约 %d，送达 %d，账户总值 %s%s 龙门币。\" % ["
  ],
  "，附带副产物": [
-  "game/game_manager.gd:2887",
+  "game/game_manager.gd:2893",
   "broadcast(\"PRTS：加工部完成 %s ×%d%s。\" % [job.output, int(job.count), \"，附带副产物\" if not job.get(\"byproducts\", {}).is_empty() else \"\"])"
  ],
  "，附近没有其他敌人时再翻倍": [
@@ -20456,7 +20476,7 @@
   "Stat.LONE_EVASION: \"物理闪避 %s，附近没有其他敌人时再翻倍\", Stat.FREEZE_TAKEN: \"受到冻结的时长 %s\", Stat.LONE_SKILL: \"附近没有其他敌人时，技能伤害 %s\","
  ],
  "－": [
-  "ui/assets_screen.gd:1127",
+  "ui/assets_screen.gd:1142",
   "_btn(mrow, \"－\", rf_picks.size() > 1, func(): rf_picks.pop_back(); ExchangeScreen.build(menu), \"plain\", 60)"
  ],
  "：": [
@@ -20476,11 +20496,11 @@
   "set_message(\"%s：带回 %d 件新物品。%s%s\" % [\"合同交付\" if extracted else \"罗德岛小队归来\", new_finds,"
  ],
  "：挂单成交": [
-  "game/game_manager.gd:2578",
+  "game/game_manager.gd:2584",
   "var text := \"离线 %s / 模拟 %s：挂单成交 %d，强制了结 %d，违约 %d，送达 %d，账户总值 %s%s 龙门币。\" % ["
  ],
  "：赤金 +": [
-  "game/game_manager.gd:3029",
+  "game/game_manager.gd:3035",
   "set_message(\"遇到%s：赤金 +%d\" % [encounter_name(), bonus])"
  ],
  "：送到基地仓库。": [

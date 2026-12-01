@@ -15,7 +15,7 @@ extends RefCounted
 
 const PREMIUM := 0.0012        # a day at full tightness
 const NEUTRAL := 0.5
-const MIN_SUPPLY := 1000000.0 * MarketState.WORLD_SCALE
+static var MIN_SUPPLY := 1000000.0 * MarketState.SCALE_DEFAULT
 ## A currency's own pool is smaller: its floor a share of 龙门币's.
 const MIN_SUPPLY_LOCAL := 0.2
 ## Borrowing 龙门币 against a home in another currency: a day's 换汇成本.

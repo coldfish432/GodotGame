@@ -21,7 +21,7 @@ extends RefCounted
 const ROUND := 900
 const GOLD := "gold"
 ## The fund: WORLD_SCALE deep like the rest (§12.2: the brake must outweigh it).
-const FUND_CASH := 1000000.0 * MarketState.WORLD_SCALE
+static var FUND_CASH := 1000000.0 * MarketState.SCALE_DEFAULT
 ## How far it moves toward its target a round.
 const FUND_SPEED := 0.08
 const MAX_WEIGHT := 0.35

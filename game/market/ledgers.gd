@@ -18,7 +18,7 @@ const OWN_COST := 0.6
 ## A maker wants this many days of its making on hand.
 const PRODUCER_DAYS := 3.0
 ## A faction that buys a pack it neither uses nor makes (v0.2 §3.1).
-const TRADE_ONLY := 3000.0 * MarketState.WORLD_SCALE
+static var TRADE_ONLY := 3000.0 * MarketState.SCALE_DEFAULT
 
 ## Caches: what a participant touches never changes; the totals hold for one tick.
 static var _cats := {}

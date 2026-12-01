@@ -2542,6 +2542,12 @@ func _init_market() -> void:
 	voyage.notify = func(text: String): _on_exchange_notice(text, "voyage")
 	Economy.fx = market.fx_rate()
 
+## A new save whose page chose another world scale than its market started at
+## (the title over a game that already read the empty slot): it starts again.
+func restart_market() -> void:
+	market.start(BaseState.now(), fixed_market_seed)
+	Economy.fx = market.fx_rate()
+
 ## After a load the market catches up on the time the game was shut (用户:
 ## 不暂停，读档时模拟 k 线); PRTS sums up what happened meanwhile.
 func _catch_up_market() -> void:

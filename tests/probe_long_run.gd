@@ -25,6 +25,8 @@ func run() -> void:
 	var seed_v := int(OS.get_environment("SEED")) if OS.get_environment("SEED") != "" else 1
 	var days := int(OS.get_environment("DAYS")) if OS.get_environment("DAYS") != "" else 730
 	var m := MarketState.new()
+	# SCALE: the world's scale (用户 2026-11-30, the new-save page).
+	if OS.get_environment("SCALE") != "": MarketState.set_scale(float(OS.get_environment("SCALE")))
 	m.start(T0, seed_v)
 	var started := Time.get_ticks_msec()
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://evidence/long_run"))
