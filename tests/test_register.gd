@@ -58,6 +58,12 @@ func run() -> void:
 	for firm in m.firms.firms:
 		if m.firms.holding(str(firm), "fund:" + idx) > 0.0: on_reg += 1
 	check("%s holds its region's firms, on their registers (%d)" % [fs.name_of(idx), on_reg], on_reg >= 2)
+	var shown := false
+	for firm_id in m.firms.firms:
+		if m.firms.holding(str(firm_id), "fund:" + idx) > 0.0:
+			shown = m.firms.holders(m, str(firm_id)).any(func(r): return str(r[0]) == fs.name_of(idx))
+			break
+	check("and named among its holders (主要持有人)", shown)
 	var v := fs.value_lmd(m, idx)
 	check("its NAV is what it holds over its units (%.4f)" % fs.nav(m, idx), absf(fs.nav(m, idx) - v / float(fs.funds[idx].units) / m.fx_rate()) < 1e-9)
 	var w := fs.weights(m, idx)

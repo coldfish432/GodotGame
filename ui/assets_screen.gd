@@ -543,6 +543,8 @@ static func _credit_tab(menu: FieldMenu, card: VBoxContainer) -> void:
 	_tile(t, "额度", _fmt(fin.loan_limit()))
 	_tile(t, "利率/日", "%.3f%%" % (fin.loan_rate() * 100.0))
 	_tile(t, "状态", state, AK.FG if state == "正常" else AK.RED)
+	# v0.6 第六期: her credit rating (RhodesFinance.grade), BB and under in red.
+	_tile(t, "评级", fin.grade(), AK.RED if fin.notches() >= 4 else AK.FG)
 	var used := StackBar.new()
 	var limit := float(maxi(fin.loan_limit(), 1))
 	used.parts = [[minf(float(ex.loan), limit), AK.RED if fin.loan_locked() else AK.SP], [maxf(0.0, limit - float(ex.loan)), Color(1, 1, 1, 0.0)]]

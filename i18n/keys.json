@@ -84,7 +84,7 @@
   "if not cur.is_empty(): return \"%s / 赤金\" % Currencies.name_of(cur)"
  ],
  "/ 需": [
-  "ui/assets_screen.gd:982",
+  "ui/assets_screen.gd:984",
   "_line(right, \"有 %s / 需 %s\" % [Economy.format(game.gold), Economy.format(roundi(strat_capital))], AK.FG if game.gold >= strat_capital else AK.RED, 11)"
  ],
  "/ 龙门币": [
@@ -92,7 +92,7 @@
   "if Currencies.is_cross(id): return \"%s / 龙门币\" % Currencies.name_of(Currencies.cross_cur(id))"
  ],
  "/日": [
-  "ui/assets_screen.gd:564",
+  "ui/assets_screen.gd:566",
   "_btn(lrow, \"借 %s  →  %.3f%%/日\" % [_fmt(take), fin.loan_rate(ex.loan + take) * 100.0], take > 0 and not fin.loan_locked() and ex.loan + take <= fin.loan_limit(), func(): fin.borrow(take); redo.call(), "
  ],
  "/时": [
@@ -172,7 +172,7 @@
   "_r(\"雪牝的护手\", \"defense\", 2, \"阻挡3名及以上敌人后，攻速+80，获得50%物理和法术闪避，持续30秒\", \"3 米内有 3 名及以上敌人时，攻速 +80、物理与法术闪避 +30%，持续 30 秒（之后 30 秒冷却）\", {}, {\"crowd_dance\": 1.0}),"
  ],
  "30日": [
-  "ui/assets_screen.gd:1099",
+  "ui/assets_screen.gd:1101",
   "_tile(t, \"30日\", _pct(rf.score(f, 30)), _tone(rf.score(f, 30)))"
  ],
  "3日": [
@@ -296,7 +296,7 @@
   "1: rows = [[\"界面动效\", [\"精简\", \"完整\"], \"ui_motion\"], [\"交易确认\", [\"关\", \"开\"], \"trade_confirm\"], [\"伤害数字\", [\"关\", \"开\"], \"damage_numbers\"], [\"订单追踪\", [\"隐藏\", \"显示\"], \"tracker\"], [\"PRTS 提示\", [\"隐藏\", \"显示\"], \"broadcasts\""
  ],
  "PRTS 研报": [
-  "ui/assets_screen.gd:772",
+  "ui/assets_screen.gd:774",
   "var note := _card(stage, Vector2(rx, TOP + 506), Vector2(374, BOTTOM - TOP - 514), \"PRTS 研报\", \"NOTE\")"
  ],
  "PRTS 终端": [
@@ -1012,11 +1012,11 @@
   "const CITY_VARIANT_NAMES := {\"upper\": \"上城\", \"lower\": \"下城\"}"
  ],
  "上市企业": [
-  "ui/assets_screen.gd:675",
+  "ui/assets_screen.gd:677",
   "var list := _card(stage, Vector2(16, TOP + 38), Vector2(330, BOTTOM - TOP - 46), \"上市企业\", \"LISTED  %d\" % listed.size())"
  ],
  "上市日": [
-  "ui/assets_screen.gd:832",
+  "ui/assets_screen.gd:834",
   "_table(list, [[\"名称\", 96, 0], [\"公告日\", 72, 0], [\"上市日\", 72, 0], [\"发行价\", 66, 2]], rows, picked,"
  ],
  "上市，发行价": [
@@ -1176,7 +1176,7 @@
   "\"ui_order_kinds\": [\"挂单\", \"不想按现价成交，就挂单等价格到位。限价卖：价格涨到设定价时卖出；止损卖：价格跌到设定价时按市价卖出；限价买：价格跌到设定价时买入；条件卖：自选的另一个盘达到条件时卖出。\", 0.0],"
  ],
  "不接受": [
-  "ui/assets_screen.gd:863",
+  "ui/assets_screen.gd:865",
   "low.add_child(_small_btn(\"不接受\", accepted, func(): e.rhodes_in = false; ExchangeScreen.build(menu)))"
  ],
  "不收": [
@@ -1280,7 +1280,7 @@
   "\"saw_karma\": {\"name\": \"业火\", \"type\": \"transmuter\", \"group\": \"saw\", \"tier\": 2, \"max\": 1,"
  ],
  "业绩分成": [
-  "ui/assets_screen.gd:1102",
+  "ui/assets_screen.gd:1104",
   "_tile(t, \"业绩分成\", \"%.0f%%\" % (float(f.perf) * 100.0))"
  ],
  "东": [
@@ -1372,7 +1372,7 @@
   "const RANK_NAMES := [\"冷漠\", \"中立\", \"友好\", \"尊敬\", \"崇敬\", \"崇拜\"]"
  ],
  "中签": [
-  "game/market/securities.gd:185",
+  "game/market/securities.gd:192",
   "ex._say(\"%s 中签 %.1f 股\" % [FirmCatalog.name_of(firm), n], \"fill\")"
  ],
  "中级": [
@@ -1440,7 +1440,7 @@
   "1: rows = [[\"界面动效\", [\"精简\", \"完整\"], \"ui_motion\"], [\"交易确认\", [\"关\", \"开\"], \"trade_confirm\"], [\"伤害数字\", [\"关\", \"开\"], \"damage_numbers\"], [\"订单追踪\", [\"隐藏\", \"显示\"], \"tracker\"], [\"PRTS 提示\", [\"隐藏\", \"显示\"], \"broadcasts\""
  ],
  "主要持有人": [
-  "ui/assets_screen.gd:768",
+  "ui/assets_screen.gd:770",
   "var hold := _card(stage, Vector2(rx, TOP + 302), Vector2(374, 196), \"主要持有人\", \"HOLDERS\")"
  ],
  "主键": [
@@ -1652,7 +1652,7 @@
   "game.set_message(\"买下 %s\" % entry.item.display_name())"
  ],
  "买入": [
-  "ui/assets_screen.gd:621",
+  "ui/assets_screen.gd:623",
   "_btn(brow, \"买入\", have, func(): sec.buy_fund(fund, gold_amount); redo.call(), \"blue\", 100)"
  ],
  "买入 PEG": [
@@ -1748,7 +1748,7 @@
   "handover_node = world_map._set_piece(\"交接点 · E\", at, Color(\"c48cff\"), HANDOVER_MODEL)"
  ],
  "交易": [
-  "ui/assets_screen.gd:752",
+  "ui/assets_screen.gd:754",
   "var order := _card(stage, Vector2(rx, TOP + 38), Vector2(374, 256), \"交易\", \"ORDER\")"
  ],
  "交易所": [
@@ -1844,7 +1844,7 @@
   "{\"id\": \"industry\", \"title\": \"产业\", \"after\": [\"reunion\"],"
  ],
  "产品": [
-  "ui/assets_screen.gd:598",
+  "ui/assets_screen.gd:600",
   "_table(left, [[\"产品\", 170, 0], [\"净值\", 80, 2], [\"份额\", 90, 2]], rows, gold_pick, func(i): gold_pick = i; ExchangeScreen.build(menu))"
  ],
  "人事部": [
@@ -2112,7 +2112,7 @@
   "const UNIVERSE_NAMES := {\"stocks\": \"全部上市企业\", \"pair\": \"两个标的\", \"any\": \"任选一个标的\", \"one\": \"一个标的\", \"fx\": \"外币\"}"
  ],
  "份额": [
-  "ui/assets_screen.gd:598",
+  "ui/assets_screen.gd:600",
   "_table(left, [[\"产品\", 170, 0], [\"净值\", 80, 2], [\"份额\", 90, 2]], rows, gold_pick, func(i): gold_pick = i; ExchangeScreen.build(menu))"
  ],
  "仿制的": [
@@ -2744,7 +2744,7 @@
   "if outcome.begins_with(\"保留\"):"
  ],
  "保留天数": [
-  "ui/assets_screen.gd:575",
+  "ui/assets_screen.gd:577",
   "var days := ExchangeScreen._number(card, \"保留天数\", fin.reserve_days, 0, 1.0, 0.0, func(v): fin.reserve_days = clampi(int(v), 0, 30); redo.call(), \"天\")"
  ],
  "保留（安全袋）": [
@@ -2832,11 +2832,11 @@
   "var b := AK.button(\"倒入储备\", \"blue\", 12)"
  ],
  "借": [
-  "ui/assets_screen.gd:564",
+  "ui/assets_screen.gd:566",
   "_btn(lrow, \"借 %s  →  %.3f%%/日\" % [_fmt(take), fin.loan_rate(ex.loan + take) * 100.0], take > 0 and not fin.loan_locked() and ex.loan + take <= fin.loan_limit(), func(): fin.borrow(take); redo.call(), "
  ],
  "借款": [
-  "ui/assets_screen.gd:561",
+  "ui/assets_screen.gd:563",
   "ExchangeScreen._number(card, \"借款\", borrow, 0, 10000.0, 0.0, func(v): loan_amount = v; ExchangeScreen.build(menu), \"龙门币\", func(): return float(room))"
  ],
  "借款随借随还，没有到期日，按天复利。额度跟着净资产变，借得越接近额度利率越高。自动还款每天把超过 3 天日账的余额拿去还款。欠款超过额度 1.5 倍为逾期，龙门币收入先还债；超过 2 倍会依次变卖策略持仓、证券、定存和活期。": [
@@ -2848,11 +2848,11 @@
   "const BADGES := {\"contamination\": \"染\", \"debt\": \"债\", \"cold\": \"寒\"}"
  ],
  "债券": [
-  "ui/assets_screen.gd:628",
+  "ui/assets_screen.gd:630",
   "right.add_child(AK.section(\"债券\", \"BONDS\"))"
  ],
  "债券违约，按": [
-  "game/market/securities.gd:502",
+  "game/market/securities.gd:509",
   "ex._say(\"%s债券违约，按 %d%% 兑付\" % [FirmCatalog.name_of(str(b.issuer).substr(5)) if bool(b.corp) else Currencies.name_of(str(b.cur)), roundi((1.0 - DEFAULT_HAIRCUT) * 100)], \"default\")"
  ],
  "倾向": [
@@ -2880,7 +2880,7 @@
   "if game.exchange.fin.supply_stopped(): return \"停发补给\""
  ],
  "停止": [
-  "ui/assets_screen.gd:955",
+  "ui/assets_screen.gd:957",
   "_btn(srow, \"停止\", true, func(): sts.stop(sid); strat_pick = -1; redo.call(), \"plain\", 120)"
  ],
  "停止自然回复": [
@@ -2992,7 +2992,7 @@
   "\"medical_1\": [\"药房扩编\", 1, \"free_potion\", \"免费药剂 3 → 4 瓶\", [], {}],"
  ],
  "兑付": [
-  "game/market/securities.gd:502",
+  "game/market/securities.gd:509",
   "ex._say(\"%s债券违约，按 %d%% 兑付\" % [FirmCatalog.name_of(str(b.issuer).substr(5)) if bool(b.corp) else Currencies.name_of(str(b.cur)), roundi((1.0 - DEFAULT_HAIRCUT) * 100)], \"default\")"
  ],
  "兑换": [
@@ -3068,7 +3068,7 @@
   "var all := AK.button(\"全部倒入\", \"blue\", 12)"
  ],
  "全部地区": [
-  "ui/assets_screen.gd:783",
+  "ui/assets_screen.gd:785",
   "var names: Array = [\"全部地区\"]"
  ],
  "全部投保": [
@@ -3100,7 +3100,7 @@
   "const KIND_NAMES := {\"breaking\": \"突发\", \"rumor\": \"传闻\", \"announce\": \"公告\", \"swan\": \"黑天鹅\"}"
  ],
  "公告日": [
-  "ui/assets_screen.gd:832",
+  "ui/assets_screen.gd:834",
   "_table(list, [[\"名称\", 96, 0], [\"公告日\", 72, 0], [\"上市日\", 72, 0], [\"发行价\", 66, 2]], rows, picked,"
  ],
  "公爵领拒绝承兑伦蒂尼姆债券": [
@@ -3164,7 +3164,7 @@
   "\"relic\": out.append_array([[\"藏品箱 ×3\", Color(\"c48cff\")], [\"兴趣点 +2\", AK.FG]])"
  ],
  "其他": [
-  "ui/assets_screen.gd:1120",
+  "ui/assets_screen.gd:1122",
   "if rest > 0.0: hrows.append([\"其他\", \"%.1f%%\" % (rest * 100.0)])"
  ],
  "兹罗提": [
@@ -3204,7 +3204,7 @@
   "\"固源岩\": {\"star\": 2, \"kind\": \"craft\", \"text\": \"内含密集微孔，可吸附源石气体分解物，多用于防护夹层。\"},"
  ],
  "再平衡": [
-  "ui/assets_screen.gd:1125",
+  "ui/assets_screen.gd:1127",
   "_btn(brow, \"再平衡\", true, func(): rf.rebalance(fid); redo.call(), \"plain\", 120)"
  ],
  "军团护心镜": [
@@ -3440,7 +3440,7 @@
   "_p(\"frostcracked\", -1, A, \"冻裂的\", \"Frost-Cracked\", {\"res\": -4.0, \"move_pct\": -0.03}, {\"region\": \"snow\"})"
  ],
  "净值": [
-  "ui/assets_screen.gd:598",
+  "ui/assets_screen.gd:600",
   "_table(left, [[\"产品\", 170, 0], [\"净值\", 80, 2], [\"份额\", 90, 2]], rows, gold_pick, func(i): gold_pick = i; ExchangeScreen.build(menu))"
  ],
  "净值走势": [
@@ -3448,7 +3448,7 @@
   "var wl := _card(stage, Vector2(16, y), Vector2(500, 236), \"净值走势\", \"NET WORTH\")"
  ],
  "净利": [
-  "ui/assets_screen.gd:743",
+  "ui/assets_screen.gd:745",
   "_table(mid, [[\"营收\", qw, 2], [\"成本\", qw, 2], [\"费用\", qw, 2], [\"研发\", qw, 2], [\"折旧\", qw, 2], [\"利息\", qw, 2], [\"净利\", qw, 2], [\"EPS\", qw - 6, 2]],"
  ],
  "净利率 ≥20%": [
@@ -3472,7 +3472,7 @@
   "\"specials\": [\"净化：污染造成的生命上限惩罚减半\", \"隔离：每进一层清除 10 点污染\", \"反噬：污染不再流失生命；每 10 点污染攻击力 +4%\"]},"
  ],
  "净现金": [
-  "ui/assets_screen.gd:745",
+  "ui/assets_screen.gd:747",
   "_table(mid, [[\"现金\", qw, 2], [\"负债\", qw, 2], [\"权益\", qw, 2], [\"留存\", qw, 2], [\"资本开支\", qw, 2], [\"分红\", qw, 2], [\"净现金\", qw * 2 - 6, 2]],"
  ],
  "凋": [
@@ -3764,7 +3764,7 @@
   "\"ui_stash_filter\": [\"分类筛选\", \"按大类筛选仓库，只列出这一类并自动排好。自由摆放、旋转和整理只在“全部”页。\", 0.0],"
  ],
  "分红": [
-  "ui/assets_screen.gd:745",
+  "ui/assets_screen.gd:747",
   "_table(mid, [[\"现金\", qw, 2], [\"负债\", qw, 2], [\"权益\", qw, 2], [\"留存\", qw, 2], [\"资本开支\", qw, 2], [\"分红\", qw, 2], [\"净现金\", qw * 2 - 6, 2]],"
  ],
  "分裂射击": [
@@ -4448,7 +4448,7 @@
   "var heads := [\"势力\", \"币种\", \"买\", \"卖\", \"基差\", \"状态\"]"
  ],
  "卖出": [
-  "ui/assets_screen.gd:622",
+  "ui/assets_screen.gd:624",
   "_btn(brow, \"卖出 %.2f\" % fsell, fsell > 0.0, func(): sec.sell_fund(fund, held if fsell >= _floor_to(held, 2) else fsell); fund_sell = -1.0; redo.call(), \"plain\", 130)"
  ],
  "卖出 PEG": [
@@ -4464,11 +4464,11 @@
   "[\"sell\", \"现货卖出\", \"低买高卖是基本原则，博士。价格上涨后，请在同一页卖出仓库里的包；偏好这一类货物的势力报价更高。\", \"卖出一个包\"],"
  ],
  "卖出份额": [
-  "ui/assets_screen.gd:619",
+  "ui/assets_screen.gd:621",
   "ExchangeScreen._number(left, \"卖出份额\", fsell, 2, 1.0, 0.0, func(v): fund_sell = v; ExchangeScreen.build(menu), \"\", func(): return held)"
  ],
  "卖出股数": [
-  "ui/assets_screen.gd:763",
+  "ui/assets_screen.gd:765",
   "ExchangeScreen._number(order, \"卖出股数\", ssell, 1, 10.0, 0.0, func(v): stock_sell = v; ExchangeScreen.build(menu), \"\", func(): return held)"
  ],
  "卖出赤金": [
@@ -4564,7 +4564,7 @@
   "\"bolton\": {\"name\": \"博尔顿化工\", \"region\": \"维多利亚\", \"cur\": \"vic\", \"industry\": \"源石加工\", \"tier\": \"small\","
  ],
  "占比": [
-  "ui/assets_screen.gd:760",
+  "ui/assets_screen.gd:762",
   "_tile(t2, \"占比\", \"%.2f%%\" % (held / maxf(float(m.firms.f_of(firm).get(\"shares\", 1.0)), 1.0) * 100.0))"
  ],
  "卡西米尔": [
@@ -4684,7 +4684,7 @@
   "var mark := _modelled(_marker(\"去向 · E\", _grounded(spot, 0.15), route_marks[i]), \"res://art/kit/route_marker.glb\", arrival) as MeshInstance3D"
  ],
  "参数": [
-  "ui/assets_screen.gd:988",
+  "ui/assets_screen.gd:990",
   "right.add_child(AK.section(\"参数\", \"PARAMS\"))"
  ],
  "叉枪": [
@@ -4784,7 +4784,7 @@
   "\"近卫局纪念章\": {\"region\": \"city\", \"size\": Vector2i(1, 1), \"rarity\": Item.PURPLE, \"value\": 18000, \"text\": \"发给退休警员的纪念章。\"},"
  ],
  "发行价": [
-  "ui/assets_screen.gd:832",
+  "ui/assets_screen.gd:834",
   "_table(list, [[\"名称\", 96, 0], [\"公告日\", 72, 0], [\"上市日\", 72, 0], [\"发行价\", 66, 2]], rows, picked,"
  ],
  "发起要约收购，溢价": [
@@ -5368,7 +5368,7 @@
   "\"text\": \"满月横扫最多命中 %s 名敌人。\"},"
  ],
  "名称": [
-  "ui/assets_screen.gd:813",
+  "ui/assets_screen.gd:815",
   "_table(list, [[\"名称\", 112, 0], [\"现价\", 54, 2], [\"涨跌\", 56, 2], [\"市盈率\", 42, 2], [\"PEG\", 42, 2]], rows, picked,"
  ],
  "名额": [
@@ -5840,7 +5840,7 @@
   "if m.has(\"regen_pct\"): parts.append(\"回复 +%d%%\" % roundi(float(m.regen_pct) * 100))"
  ],
  "回撤": [
-  "ui/assets_screen.gd:943",
+  "ui/assets_screen.gd:945",
   "_tile(t, \"回撤\", _pct(-dd), DOWN if dd > 0.0005 else AK.FG)"
  ],
  "回撤超过": [
@@ -5876,7 +5876,7 @@
   "_p(\"sweeping\", 0, W, \"回旋的\", \"Sweeping\", {\"reach_pct\": 0.10, \"aspd\": -6.0}, {\"form\": \"polearm\"})"
  ],
  "回测": [
-  "ui/assets_screen.gd:918",
+  "ui/assets_screen.gd:920",
   "head.add_child(AK.section(\"回测\", \"BACKTEST\"))"
  ],
  "回看根数": [
@@ -5916,7 +5916,7 @@
   "\"proc_cube\": {\"dept\": \"加工部\", \"count\": 2, \"material\": \"固源岩组\", \"mult\": 1.6, \"weight\": 2},"
  ],
  "国债": [
-  "game/market/securities.gd:276",
+  "game/market/securities.gd:283",
   "ex._say(\"已认购%s国债 %s\" % [RegionCatalog.name_of(str(open.region)), Economy.format(roundi(lmd))], \"fill\")"
  ],
  "国债发行完成，认购": [
@@ -5932,7 +5932,7 @@
   "if cover < 1.0: m.post_news(\"%s国债认购不足（%.1f 倍），利率 %.2f%%\" % [name, cover, rate * 100.0], name, [], {})"
  ],
  "国债配售": [
-  "game/market/securities.gd:354",
+  "game/market/securities.gd:361",
   "ex._say(\"%s国债配售 %s（%.0f%%），利率 %.2f%%\" % [RegionCatalog.name_of(str(e.region)), Economy.format(roundi(take)), share * 100.0, float(e.rate) * 100.0], \"fill\")"
  ],
  "国债（": [
@@ -6156,7 +6156,7 @@
   "\"threat\": \"威胁值增长\", \"elite\": \"精英敌人\", \"kannot_buy\": \"坎诺特收购价\", \"kannot_stock\": \"坎诺特货架\","
  ],
  "块": [
-  "ui/assets_screen.gd:614",
+  "ui/assets_screen.gd:616",
   "ExchangeScreen._number(left, \"赤金\", gold_amount, 0, 1.0, 1.0, func(v): gold_amount = maxf(1.0, roundf(v)); ExchangeScreen.build(menu), \"块\", func(): return float(ex.home_bars()))"
  ],
  "块茎薯": [
@@ -6232,7 +6232,7 @@
   "\"gael\": {\"name\": \"盖尔工业\", \"region\": \"卡西米尔\", \"cur\": \"kaz\", \"industry\": \"城建承包\", \"tier\": \"small\","
  ],
  "基准": [
-  "ui/assets_screen.gd:923",
+  "ui/assets_screen.gd:925",
   "_legend(mid, [[\"策略\", AK.HOLO], [\"基准\", AK.MUTE]])"
  ],
  "基地": [
@@ -6304,7 +6304,7 @@
   "\"ui_lab_endless\": [\"基础研究\", \"基础研究没有上限，每升一级提供一点永久加成，费用逐级提高。\", 0.0],"
  ],
  "基金": [
-  "ui/assets_screen.gd:889",
+  "ui/assets_screen.gd:891",
   "left.add_child(ExchangeScreen._seg([\"策略\", \"基金\"], strat_mode, func(i): strat_mode = i; ExchangeScreen.build(menu), 12, 306.0))"
  ],
  "基金已满": [
@@ -6344,7 +6344,7 @@
   "const WORKBENCH_TABS := [\"换装\", \"改造\", \"制式\", \"投保\", \"增益\", \"镶嵌\"]"
  ],
  "增长": [
-  "ui/assets_screen.gd:716",
+  "ui/assets_screen.gd:718",
   "_tile(t, \"增长\", _pct(float(r.growth)), _tone(float(r.growth)))"
  ],
  "增长调整市盈率（PEG）不高于买入 PEG 且净现金为正时买入；PEG 高于卖出 PEG 或企业转为周期反转时卖出。": [
@@ -6456,7 +6456,7 @@
   "const UNIVERSE_NAMES := {\"stocks\": \"全部上市企业\", \"pair\": \"两个标的\", \"any\": \"任选一个标的\", \"one\": \"一个标的\", \"fx\": \"外币\"}"
  ],
  "外汇": [
-  "ui/assets_screen.gd:1156",
+  "ui/assets_screen.gd:1158",
   "var groups := {\"货物\": [], \"股票\": [], \"外汇\": []}"
  ],
  "外汇压力": [
@@ -6472,7 +6472,7 @@
   "\"icon\": \"city_x12\", \"text\": \"外面是破布，里面是钢板。\"},"
  ],
  "多": [
-  "ui/assets_screen.gd:951",
+  "ui/assets_screen.gd:953",
   "prow.append([_market_name(str(mk)), [\"空\" if short else \"多\", DOWN if short else UP], _fmt(absf(float(p.qty)) * sts.price(str(mk)) * sts.unit_lmd(str(mk)))])"
  ],
  "多周期共振": [
@@ -6576,7 +6576,7 @@
   "m.post_news(\"%s将于 %d 天后发行 %s %s国债（%d 天期，预期利率 %.1f%%–%.1f%%）\" % [name, NOTICE_DAYS, Economy.format(roundi(size / 1e8)) + \"亿\", Currencies.name_of(cur), term, float(e.lo) * 100.0, float(e.hi) * 100.0], n"
  ],
  "天数": [
-  "ui/assets_screen.gd:984",
+  "ui/assets_screen.gd:986",
   "ExchangeScreen._number(right, \"天数\", float(strat_days), 0, 1.0, 0.0, func(v): strat_days = int(v); ExchangeScreen.build(menu), \"不限\" if strat_days == 0 else \"天\")"
  ],
  "天期，预期利率": [
@@ -7800,7 +7800,7 @@
   "\"已用餐\" if id == eaten else \"用餐\", \"已用餐\" if id == eaten else p.eat_refusal(id), func(): p.eat(meal); redraw.call()))"
  ],
  "已申购": [
-  "ui/assets_screen.gd:839",
+  "ui/assets_screen.gd:841",
   "_tile(t, \"已申购\", _fmt(float(e.rhodes)))"
  ],
  "已种植": [
@@ -7828,7 +7828,7 @@
   "var tag := \"已装备\" if game.player.equipped.values().has(item) else \"背包\""
  ],
  "已认购": [
-  "game/market/securities.gd:276",
+  "game/market/securities.gd:283",
   "ex._say(\"已认购%s国债 %s\" % [RegionCatalog.name_of(str(open.region)), Economy.format(roundi(lmd))], \"fill\")"
  ],
  "已证实": [
@@ -7868,7 +7868,7 @@
   "_table(card, [[\"账户\", 110, 0], [\"币种\", 80, 0], [\"金额\", 130, 2], [\"利率/日\", 100, 2], [\"到期\", 90, 2], [\"\", 110, 2]], rows)"
  ],
  "市值": [
-  "ui/assets_screen.gd:610",
+  "ui/assets_screen.gd:612",
   "_tile(ft, \"市值\", \"%.2f\" % worth)"
  ],
  "市场体量": [
@@ -7876,7 +7876,7 @@
   "AK.put(screen, AK.label(\"市场体量\", 14, AK.MUTE), o + Vector2(24, 172))"
  ],
  "市盈率": [
-  "ui/assets_screen.gd:713",
+  "ui/assets_screen.gd:715",
   "_tile(t, \"市盈率\", _num(float(r.pe), 1))"
  ],
  "布朗陶家族要求重议关税": [
@@ -8644,19 +8644,19 @@
   "const MODE_NAMES := {\"standard\": \"标准\", \"fast\": \"全速\", \"resupply\": \"慢速\"}"
  ],
  "成交": [
-  "ui/assets_screen.gd:928",
+  "ui/assets_screen.gd:930",
   "_tile(t, \"成交\", str(int(backtest.trades)))"
  ],
  "成本": [
-  "ui/assets_screen.gd:609",
+  "ui/assets_screen.gd:611",
   "_tile(ft, \"成本\", \"%.2f\" % float(hf.get(\"cost\", 0.0)))"
  ],
  "成立": [
-  "ui/assets_screen.gd:1148",
+  "ui/assets_screen.gd:1150",
   "_btn(arow, \"成立\" if why.is_empty() else why, why.is_empty(), func():"
  ],
  "成立基金": [
-  "ui/assets_screen.gd:1128",
+  "ui/assets_screen.gd:1130",
   "var right := _card(stage, Vector2(890, TOP + 38), Vector2(374, BOTTOM - TOP - 46), \"成立基金\", \"NEW\")"
  ],
  "成立，种子资金": [
@@ -8792,7 +8792,7 @@
   "\"implicit\": [[ItemModifier.Stat.ATK_PCT, 0.06], [ItemModifier.Stat.CRIT_DMG, 0.12]], \"fx\": \"hit_third_stun\", \"fx_text\": \"命中时：每第 3 次命中眩晕 0.8 秒（精英 0.4 秒）\", \"req\": \"phy\", \"form\": \"heavy\", \"req_column\": \""
  ],
  "截止": [
-  "ui/assets_screen.gd:859",
+  "ui/assets_screen.gd:861",
   "var due := AK.label(\"截止 \" + MarketState.stamp(int(e.until)), 10, AK.MUTE)"
  ],
  "戴久了，手臂会和它长在一起。": [
@@ -9372,7 +9372,7 @@
   "_r(\"投币玩具\", \"tempo\", 0, \"每有5源石锭，所有我方单位攻击速度+3\", \"背包里每有 10 赤金，攻速 +1（至多 +10）\", {}, {\"gold_aspd\": 1.0}),"
  ],
  "投资人": [
-  "ui/assets_screen.gd:1121",
+  "ui/assets_screen.gd:1123",
   "_table(mid, [[\"投资人\", 300, 0], [\"份额\", 200, 2]], hrows)"
  ],
  "抗性": [
@@ -9396,7 +9396,7 @@
   "_r(\"折戟-破釜沉舟\", \"attack\", 1, \"所有【近卫】干员防御力-40%，但攻击力+40%，攻击速度+30\", \"攻击力 +30%、攻速 +20；防御 −40%\", {\"atk_pct\": 0.30, \"aspd\": 20.0, \"def_pct\": -0.40}),"
  ],
  "折旧": [
-  "ui/assets_screen.gd:743",
+  "ui/assets_screen.gd:745",
   "_table(mid, [[\"营收\", qw, 2], [\"成本\", qw, 2], [\"费用\", qw, 2], [\"研发\", qw, 2], [\"折旧\", qw, 2], [\"利息\", qw, 2], [\"净利\", qw, 2], [\"EPS\", qw - 6, 2]],"
  ],
  "折旧率 ≤10%": [
@@ -9428,7 +9428,7 @@
   "\"city_x05\": {\"name\": \"护卫铁尺\", \"region\": \"city\", \"category\": W, \"tier\": 1, \"factor\": 1.05, \"implicit\": [[S.RES_FLAT, 4.0]], \"form\": \"fist\","
  ],
  "护城河": [
-  "ui/assets_screen.gd:698",
+  "ui/assets_screen.gd:700",
   "for tg in [str(FirmCatalog.TONE_NAMES.get(str(r.class_id), \"\")), \"护城河 %d / 12\" % int(r.moat_count)]:"
  ],
  "护城河 12 条达标数不低于门槛时买入长持；跌到门槛减 3 以下卖出；每期季报后复查。": [
@@ -9688,7 +9688,7 @@
   "\"FE3\": {\"region\": \"#\", \"kind\": \"breaking\", \"hours\": 12, \"weight\": 1, \"title\": \"%s拿下载具大单\", \"pick_firm\": true, \"firms\": [\"venezia\"], \"effects\": []},"
  ],
  "持仓": [
-  "ui/assets_screen.gd:952",
+  "ui/assets_screen.gd:954",
   "_table(mid, [[\"持仓\", 300, 0], [\"方向\", 80, 2], [\"市值\", 130, 2]], prow)"
  ],
  "持仓页显示每笔仓位的盈亏、平仓费用和维持率。维持率跌破 100% 时开始追加保证金倒计时，到下一个 08:00 仍不足将强制平仓；跌破 50% 立即强制平仓。博士开启自动追加后，PRTS 会将保证金补到刚好 100%。": [
@@ -9700,11 +9700,11 @@
   "left.add_child(AK.section(\"持有\", \"PACKS  %d\" % held.size()))"
  ],
  "持有人": [
-  "ui/assets_screen.gd:771",
+  "ui/assets_screen.gd:773",
   "_table(hold, [[\"持有人\", 240, 0], [\"占比\", 100, 2]], hrows)"
  ],
  "持有债券": [
-  "ui/assets_screen.gd:658",
+  "ui/assets_screen.gd:660",
   "_table(right, [[\"持有债券\", 96, 0], [\"市值\", 72, 2], [\"浮动盈亏\", 72, 2], [\"到期\", 44, 2], [\"\", 56, 2]], held_rows)"
  ],
  "持有利率高的外币吃利差；汇率不利超过止损就平仓。": [
@@ -9728,7 +9728,7 @@
   "\"bleed_chance\": \"流血几率\", \"necro_chance\": \"凋亡几率\", \"dot_dur_pct\": \"持续时间\","
  ],
  "持股": [
-  "ui/assets_screen.gd:755",
+  "ui/assets_screen.gd:757",
   "_tile(t1, \"持股\", _num(held, 1))"
  ],
  "挂单": [
@@ -9984,7 +9984,7 @@
   "\"board\": [\"合同板\", \"接取各部门的合同，交付回收与交付合同的物资\"],"
  ],
  "接受": [
-  "ui/assets_screen.gd:862",
+  "ui/assets_screen.gd:864",
   "low.add_child(_small_btn(\"接受\", sec.held(id) > 0.0 and not accepted, func(): e.rhodes_in = true; ExchangeScreen.build(menu)))"
  ],
  "接地的": [
@@ -10172,7 +10172,7 @@
   "_btn(hrow, \"收成直入库存：%s\" % (\"开\" if fin.harvest_to_stock else \"关\"), true, func(): fin.harvest_to_stock = not fin.harvest_to_stock; redo.call(), \"plain\", 200)"
  ],
  "收益": [
-  "ui/assets_screen.gd:901",
+  "ui/assets_screen.gd:903",
   "_table(left, [[\"策略\", 100, 0], [\"资金\", 70, 2], [\"净值\", 70, 2], [\"收益\", 66, 2]], rows, picked, func(i):"
  ],
  "收缩": [
@@ -10752,7 +10752,7 @@
   "const PHASES := [\"新月\", \"弦月\", \"满月\"]"
  ],
  "新策略": [
-  "ui/assets_screen.gd:959",
+  "ui/assets_screen.gd:961",
   "var right := _card(stage, Vector2(890, TOP + 38), Vector2(374, BOTTOM - TOP - 46), \"新策略\", \"NEW\")"
  ],
  "新经济政策第二期": [
@@ -10760,11 +10760,11 @@
   "\"K19\": {\"region\": \"谢拉格\", \"kind\": \"announce\", \"hours\": 48, \"weight\": 1, \"title\": \"新经济政策第二期\", \"effects\": [{\"sel\": \"karlan:*\", \"mult_range\": [0.05, 0.12], \"depth\": 1.2}]},"
  ],
  "新股": [
-  "ui/assets_screen.gd:838",
+  "ui/assets_screen.gd:840",
   "_tile(t, \"新股\", _compact(float(e.new)))"
  ],
  "新股日历": [
-  "ui/assets_screen.gd:676",
+  "ui/assets_screen.gd:678",
   "list.add_child(ExchangeScreen._seg([\"上市企业\", \"新股日历\", \"要约收购\"], firm_view, func(i): firm_view = i; ExchangeScreen.build(menu), 11, 306))"
  ],
  "新药获批上市": [
@@ -10788,7 +10788,7 @@
   "[\"news\", \"新闻\", \"新闻会推动行情：突发、公告、传闻各有可信度，传闻可能被证实，也可能被辟谣。黑天鹅事件和偶尔没有新闻的闪崩会让价格大幅跳动，PRTS 建议博士为高杠杆仓位留足保证金。\", \"打开新闻页\"],"
  ],
  "方向": [
-  "ui/assets_screen.gd:952",
+  "ui/assets_screen.gd:954",
   "_table(mid, [[\"持仓\", 300, 0], [\"方向\", 80, 2], [\"市值\", 130, 2]], prow)"
  ],
  "方进入。": [
@@ -11204,7 +11204,7 @@
   "\"lines\": [[\"PRTS\", \"最后一个信号，叙拉古第 25 至 29 层之间。信号源周围交火频繁。\"],"
  ],
  "最大回撤": [
-  "ui/assets_screen.gd:927",
+  "ui/assets_screen.gd:929",
   "_tile(t, \"最大回撤\", _pct(-float(backtest.dd)), DOWN if float(backtest.dd) > 0.0 else AK.FG)"
  ],
  "最大生命": [
@@ -11256,7 +11256,7 @@
   "\"portrait\": \"res://ui/art/hellagur_portrait.png\", \"signature\": \"月相\", \"damage\": \"phys\"},"
  ],
  "有": [
-  "ui/assets_screen.gd:982",
+  "ui/assets_screen.gd:984",
   "_line(right, \"有 %s / 需 %s\" % [Economy.format(game.gold), Economy.format(roundi(strat_capital))], AK.FG if game.gold >= strat_capital else AK.RED, 11)"
  ],
  "有人用技艺烧出来的，冷了以后还在发光。": [
@@ -11476,11 +11476,11 @@
   "const KIND_NAMES := {\"attack\": \"攻击\", \"defense\": \"防守\", \"fortune\": \"机缘\", \"life\": \"生存\", \"tempo\": \"节奏\", \"wave\": \"技能\"}"
  ],
  "权益": [
-  "ui/assets_screen.gd:745",
+  "ui/assets_screen.gd:747",
   "_table(mid, [[\"现金\", qw, 2], [\"负债\", qw, 2], [\"权益\", qw, 2], [\"留存\", qw, 2], [\"资本开支\", qw, 2], [\"分红\", qw, 2], [\"净现金\", qw * 2 - 6, 2]],"
  ],
  "权重": [
-  "ui/assets_screen.gd:1139",
+  "ui/assets_screen.gd:1141",
   "ExchangeScreen._number(right, \"权重\", float(rf_picks[i][1]) * 100.0, 0, 5.0, 0.0, func(v): rf_picks[at][1] = maxf(0.0, v / 100.0); ExchangeScreen.build(menu), \"%\")"
  ],
  "材料": [
@@ -12604,7 +12604,7 @@
   "\"固体燃料\": {\"star\": 1, \"kind\": \"base\", \"group\": \"燃料\", \"source\": \"common\", \"value\": 8, \"text\": \"浓缩压制的固态燃料块，取暖和野外加热都靠它。\"},"
  ],
  "浮动盈亏": [
-  "ui/assets_screen.gd:611",
+  "ui/assets_screen.gd:613",
   "_tile(ft, \"浮动盈亏\", \"%+.2f\" % gain, _tone(gain))"
  ],
  "海德兄弟": [
@@ -12636,7 +12636,7 @@
   "\"city_hands_4\": {\"name\": \"消防隔热手套\", \"region\": \"city\", \"category\": HANDS, \"tier\": 2, \"factor\": 1.15, \"implicit\": [[S.RES_FLAT, 3.0], [S.MAX_HP_PCT, 0.02], [S.ATTACK_SPEED_PCT, -0.0125]],"
  ],
  "涨跌": [
-  "ui/assets_screen.gd:813",
+  "ui/assets_screen.gd:815",
   "_table(list, [[\"名称\", 112, 0], [\"现价\", 54, 2], [\"涨跌\", 56, 2], [\"市盈率\", 42, 2], [\"PEG\", 42, 2]], rows, picked,"
  ],
  "深入": [
@@ -12684,7 +12684,7 @@
   "_p(\"lucid\", 1, T, \"清明的\", \"Lucid\", {\"res\": 5.0})"
  ],
  "清盘": [
-  "ui/assets_screen.gd:1126",
+  "ui/assets_screen.gd:1128",
   "_btn(brow, \"清盘\", true, func(): rf.liquidate(fid); rfund_pick = -1; rf_weights = []; redo.call(), \"plain\", 120)"
  ],
  "清算": [
@@ -13560,7 +13560,7 @@
   "\"medical_4\": [\"环境防护\", 4, \"feature_cut\", \"地图特色累计 −10%\", [\"medical_2\", \"intel_1\"], {}],"
  ],
  "现价": [
-  "ui/assets_screen.gd:813",
+  "ui/assets_screen.gd:815",
   "_table(list, [[\"名称\", 112, 0], [\"现价\", 54, 2], [\"涨跌\", 56, 2], [\"市盈率\", 42, 2], [\"PEG\", 42, 2]], rows, picked,"
  ],
  "现货": [
@@ -13580,7 +13580,7 @@
   "\"family_eraser\": {\"name\": \"家族灭迹人\", \"attack\": \"现身斩\", \"row\": -1, \"windup_f\": 17, \"interval\": 2.0, \"damage\": 1.3, \"shape\": \"lane\", \"reach\": 3.2, \"width\": 0.9, \"dash\": 1.2, \"recoil\": 0.6, \"recovery_f\": 12"
  ],
  "现金": [
-  "ui/assets_screen.gd:745",
+  "ui/assets_screen.gd:747",
   "_table(mid, [[\"现金\", qw, 2], [\"负债\", qw, 2], [\"权益\", qw, 2], [\"留存\", qw, 2], [\"资本开支\", qw, 2], [\"分红\", qw, 2], [\"净现金\", qw * 2 - 6, 2]],"
  ],
  "现金 > 短期负债": [
@@ -13824,11 +13824,11 @@
   "\"implicit\": [[ItemModifier.Stat.DEF_FLAT, 30.0], [ItemModifier.Stat.MAX_HP_PCT, 0.05]], \"fx\": \"hurt_shockwave\", \"fx_text\": \"受击时：20% 震出半径 1.6 冲击波，60% 攻击力（冷却 3 秒）\", \"req\": \"phy\", \"text\": \"甲片之间长出了石头。\"},"
  ],
  "申购": [
-  "game/market/securities.gd:175",
+  "game/market/securities.gd:182",
   "ex._log({\"kind\": \"buy\", \"what\": \"申购 %s\" % FirmCatalog.name_of(firm), \"faction\": \"\", \"amount\": ceili(lmd), \"currency\": \"lmd\"})"
  ],
  "申购金额": [
-  "ui/assets_screen.gd:840",
+  "ui/assets_screen.gd:842",
   "ExchangeScreen._number(list, \"申购金额\", ipo_amount, 0, 10000.0, 0.0, func(v): ipo_amount = v; ExchangeScreen.build(menu), \"\", func(): return float(game.gold))"
  ],
  "电子": [
@@ -13912,7 +13912,7 @@
   "if not quiet: set_message(\"仓库空间不足（%d/%d）：%s 留在身上。\" % [base.shelf_count(), base.capacity(), item.item_name])"
  ],
  "留存": [
-  "ui/assets_screen.gd:745",
+  "ui/assets_screen.gd:747",
   "_table(mid, [[\"现金\", qw, 2], [\"负债\", qw, 2], [\"权益\", qw, 2], [\"留存\", qw, 2], [\"资本开支\", qw, 2], [\"分红\", qw, 2], [\"净现金\", qw * 2 - 6, 2]],"
  ],
  "留存收益持续增长": [
@@ -14052,7 +14052,7 @@
   "\"form\": \"blade\", \"icon\": \"skinning_knife\", \"text\": \"皮要剥得完整，这是猎人对猎物的礼数。\"},"
  ],
  "盈亏": [
-  "ui/assets_screen.gd:759",
+  "ui/assets_screen.gd:761",
   "_tile(t2, \"盈亏\", _pct(gain), _tone(gain))"
  ],
  "盈利": [
@@ -14128,7 +14128,7 @@
   "\"继电器\": {\"star\": 3, \"kind\": \"base\", \"group\": \"电子\", \"source\": \"common\", \"text\": \"相位控制继电器，自动化设备的开关。\"},"
  ],
  "相关系数": [
-  "ui/assets_screen.gd:1082",
+  "ui/assets_screen.gd:1084",
   "var ccols: Array = [[\"相关系数\", 120, 0]]"
  ],
  "盾": [
@@ -14292,7 +14292,7 @@
   "\"mine_hands_3\": {\"name\": \"矿镐护腕\", \"region\": \"mine\", \"category\": HANDS, \"tier\": 1, \"factor\": 1.05, \"implicit\": [[S.ATK_PCT, 0.02], [S.DEF_FLAT, 5.0]],"
  ],
  "研发": [
-  "ui/assets_screen.gd:743",
+  "ui/assets_screen.gd:745",
   "_table(mid, [[\"营收\", qw, 2], [\"成本\", qw, 2], [\"费用\", qw, 2], [\"研发\", qw, 2], [\"折旧\", qw, 2], [\"利息\", qw, 2], [\"净利\", qw, 2], [\"EPS\", qw - 6, 2]],"
  ],
  "研发费率 ≤30%": [
@@ -14468,7 +14468,7 @@
   "\"res_nerve\": {\"name\": \"神经防护剂\", \"price\": 2800, \"store\": 2, \"line\": \"pharmacy\", \"text\": \"75 秒内神经抗性 +25\","
  ],
  "票息": [
-  "ui/assets_screen.gd:640",
+  "ui/assets_screen.gd:642",
   "var cp := AK.label(\"票息 %.3f%%/日\" % (sec.bond_coupon(issuer) / 365.0 * 100.0), 12, AK.CYAN)"
  ],
  "离开": [
@@ -14492,7 +14492,7 @@
   "\"touch\": [[\"Touch\", \"种子在铁做的船里也能发芽。农业舱和食堂，我会照看。\"]],"
  ],
  "种子资金": [
-  "ui/assets_screen.gd:1129",
+  "ui/assets_screen.gd:1131",
   "ExchangeScreen._number(right, \"种子资金\", rf_seed, 0, 100000.0, float(RhodesFunds.FUND_SEED_MIN), func(v): rf_seed = v; ExchangeScreen.build(menu), \"\", func(): return float(game.gold))"
  ],
  "种子资金不足": [
@@ -14712,7 +14712,7 @@
   "\"text\": \"空格开启日晷 8 秒：攻击力 +%s，物理闪避 +%s；期间闪避物理攻击立即蓄满剑气。脚下日晷的时针走完一圈即结束。冷却 %s 秒。\"},"
  ],
  "空槽": [
-  "ui/assets_screen.gd:898",
+  "ui/assets_screen.gd:900",
   "for i in range(maxi(0, sts.slots() - sts.list.size())): rows.append([[\"空槽\", AK.DIM], \"\", \"\", \"\"])"
  ],
  "空洞雪祀": [
@@ -14932,7 +14932,7 @@
   "if picks.is_empty() or picks.size() > FUND_STRATEGIES: return \"策略 1–%d 个\" % FUND_STRATEGIES"
  ],
  "策略槽": [
-  "ui/assets_screen.gd:888",
+  "ui/assets_screen.gd:890",
   "var left := _card(stage, Vector2(16, TOP + 38), Vector2(330, BOTTOM - TOP - 46), \"策略槽\", \"SLOTS  %d / %d\" % [sts.list.size(), sts.slots()])"
  ],
  "策略槽 +1 · 高级策略模板": [
@@ -14940,7 +14940,7 @@
   "\"commerce_q\": [\"量化交易\", 4, \"quant_trading\", \"策略槽 +1 · 高级策略模板\", [\"commerce_3\"], {}],"
  ],
  "策略组合": [
-  "ui/assets_screen.gd:1134",
+  "ui/assets_screen.gd:1136",
   "right.add_child(AK.section(\"策略组合\", \"MIX  %d / %d\" % [rf_picks.size(), RhodesFunds.FUND_STRATEGIES]))"
  ],
  "策略页可以挂载自动交易策略，按规则代替博士买卖，也可以通过回测查看策略过去的表现。": [
@@ -14988,7 +14988,7 @@
   "ore.description = \"简易封装：携带时每块每秒污染 +0.01。\""
  ],
  "管理费": [
-  "ui/assets_screen.gd:1101",
+  "ui/assets_screen.gd:1103",
   "_tile(t, \"管理费\", \"%.1f%%\" % (float(f.mgmt) * 100.0))"
  ],
  "箭雨同时落在标记目标 2.5 米内的敌人身上。": [
@@ -15156,7 +15156,7 @@
   "const LOOT_GRADE_NAMES := [\"不限\", \"绿色以上\", \"蓝色以上\", \"紫色以上\"]"
  ],
  "累计": [
-  "ui/assets_screen.gd:942",
+  "ui/assets_screen.gd:944",
   "_tile(t, \"累计\", _pct(ret), _tone(ret))"
  ],
  "纠察官的套索": [
@@ -15240,7 +15240,7 @@
   "\"icon\": \"snow_x13\", \"text\": \"线缆另一头接着的东西，早就冻住了。\"},"
  ],
  "组合回测": [
-  "ui/assets_screen.gd:1068",
+  "ui/assets_screen.gd:1070",
   "head.add_child(AK.section(\"组合回测\", \"BACKTEST\"))"
  ],
  "组长臂章": [
@@ -15804,15 +15804,15 @@
   "var title := (\"%s %d 股并 1 股\" % [FirmCatalog.name_of(id), roundi(1.0 / r)]) if r < 1.0 else (\"%s 1 股拆 %d 股\" % [FirmCatalog.name_of(id), roundi(r)])"
  ],
  "股息率": [
-  "ui/assets_screen.gd:717",
+  "ui/assets_screen.gd:719",
   "_tile(t, \"股息率\", _pct(float(r.yield)))"
  ],
  "股息调整 PEG": [
-  "ui/assets_screen.gd:715",
+  "ui/assets_screen.gd:717",
   "_tile(t, \"股息调整 PEG\", _num(float(r.dpeg)), _peg_tone(float(r.dpeg)))"
  ],
  "股票": [
-  "ui/assets_screen.gd:1156",
+  "ui/assets_screen.gd:1158",
   "var groups := {\"货物\": [], \"股票\": [], \"外汇\": []}"
  ],
  "肩上的局徽被刮过，但没刮干净。": [
@@ -15916,7 +15916,7 @@
   "\"茶楼筹码\": {\"region\": \"city\", \"size\": Vector2i(1, 1), \"rarity\": Item.GREY, \"value\": 1200, \"text\": \"背面写着一个已经关门的茶楼。\"},"
  ],
  "胜率": [
-  "ui/assets_screen.gd:929",
+  "ui/assets_screen.gd:931",
   "_tile(t, \"胜率\", \"%.0f%%\" % (float(backtest.wins) / maxf(1.0, float(backtest.trades)) * 100.0))"
  ],
  "胶带": [
@@ -16016,11 +16016,11 @@
   "[\"自动喝药下限\", [], \"auto_potion_low\", 0.05, 0.95], [\"自动喝药上限\", [], \"auto_potion_high\", 0.05, 0.95],"
  ],
  "自动还款": [
-  "ui/assets_screen.gd:572",
+  "ui/assets_screen.gd:574",
   "card.add_child(AK.section(\"自动还款\", \"AUTO\"))"
  ],
  "自动还款：": [
-  "ui/assets_screen.gd:574",
+  "ui/assets_screen.gd:576",
   "_btn(arow, \"自动还款：%s\" % (\"开\" if fin.auto_repay else \"关\"), true, func(): fin.auto_repay = not fin.auto_repay; redo.call(), \"plain\", 140)"
  ],
  "自动追加": [
@@ -16036,7 +16036,7 @@
   "else: lines.append(\"自然回复 ×%.1f\" % float(c[4]))"
  ],
  "自由现金流收益率": [
-  "ui/assets_screen.gd:718",
+  "ui/assets_screen.gd:720",
   "_tile(t, \"自由现金流收益率\", _pct(float(r.fcf_yield)), _tone(float(r.fcf_yield)))"
  ],
  "自身损伤积累": [
@@ -16944,7 +16944,7 @@
   "\"intel_c2\": [\"要害训练\", 3, \"\", \"暴击率 +2%\", [\"intel_c1\", \"personnel_c1\"], {\"crit\": 0.02}],"
  ],
  "要约价": [
-  "ui/assets_screen.gd:857",
+  "ui/assets_screen.gd:859",
   "top.add_child(AK.label(\"要约价 \" + KLineChart._fmt(float(e.price)), 11, AK.HOLO, AK.en()))"
  ],
  "要约收购": [
@@ -16952,11 +16952,11 @@
   "m.post_news(\"%s 要约收购 %s 部分成交，持股 %d%%\" % [name_b, name_t, roundi(float(f.holders[\"firm:\" + bidder]) / shares * 100.0)], region, [\"stock:\" + id], {})"
  ],
  "要约收购 ×": [
-  "game/market/securities.gd:213",
+  "game/market/securities.gd:220",
   "ex._log({\"kind\": \"sell\", \"what\": \"%s 要约收购 ×%.1f 股\" % [FirmCatalog.name_of(firm), n], \"faction\": \"\", \"amount\": n * per, \"currency\": \"lmd\"})"
  ],
  "要约收购成交": [
-  "game/market/securities.gd:214",
+  "game/market/securities.gd:221",
   "ex._say(\"%s 要约收购成交 %s 龙门币\" % [FirmCatalog.name_of(firm), Economy.format(roundi(n * per))], \"fill\")"
  ],
  "观察视角": [
@@ -17167,6 +17167,10 @@
   "ui/assets_screen.gd:382",
   "_tile(tiles, \"证券与策略\", _fmt(fin.holdings_lmd()))"
  ],
+ "评级": [
+  "ui/assets_screen.gd:547",
+  "_tile(t, \"评级\", fin.grade(), AK.RED if fin.notches() >= 4 else AK.FG)"
+ ],
  "诅咒": [
   "game/status_catalog.gd:20",
   "const HEX_NAMES := {\"meal\": \"食堂补给\", \"corr_burst\": \"腐蚀\", \"necro_burst\": \"凋亡\", \"boss_shred\": \"破甲\", \"boss_awe\": \"威慑\", \"boss_curse\": \"诅咒\","
@@ -17304,7 +17308,7 @@
   "[\"调整后负债权益比 <0.8\", float(last.get(\"debt\", 0.0)) / eq < 0.8, float(last.get(\"debt\", 0.0)) / eq],"
  ],
  "调权重": [
-  "ui/assets_screen.gd:1124",
+  "ui/assets_screen.gd:1126",
   "_btn(brow, \"调权重\", true, func(): rf.set_weights(fid, rf_weights); redo.call(), \"blue\", 120)"
  ],
  "谢拉格": [
@@ -17400,7 +17404,7 @@
   "\"B8\": \"传闻%s大量控制%s货源\","
  ],
  "货物": [
-  "ui/assets_screen.gd:1156",
+  "ui/assets_screen.gd:1158",
   "var groups := {\"货物\": [], \"股票\": [], \"外汇\": []}"
  ],
  "货箱不在仓库": [
@@ -17476,11 +17480,11 @@
   "_: title = (\"%s与%s解除禁运\" if was == \"embargo\" else \"%s与%s贸易协定到期\") % [na, nb]"
  ],
  "费用": [
-  "ui/assets_screen.gd:743",
+  "ui/assets_screen.gd:745",
   "_table(mid, [[\"营收\", qw, 2], [\"成本\", qw, 2], [\"费用\", qw, 2], [\"研发\", qw, 2], [\"折旧\", qw, 2], [\"利息\", qw, 2], [\"净利\", qw, 2], [\"EPS\", qw - 6, 2]],"
  ],
  "费用收入": [
-  "ui/assets_screen.gd:1103",
+  "ui/assets_screen.gd:1105",
   "_tile(t, \"费用收入\", _fmt(float(f.fees_in)))"
  ],
  "资产": [
@@ -17492,7 +17496,7 @@
   "[\"assets\", \"资产\", \"资产页的运营页是罗德岛的每日账单：每天 08:00 从龙门币中扣除运营开销，余额不足时设施将欠费停用。请博士留意。存款页可以存入闲置资金收取利息，信贷页可以借款扩大本金，但每天计息。\", \"打开资产页\"],"
  ],
  "资本开支": [
-  "ui/assets_screen.gd:745",
+  "ui/assets_screen.gd:747",
   "_table(mid, [[\"现金\", qw, 2], [\"负债\", qw, 2], [\"权益\", qw, 2], [\"留存\", qw, 2], [\"资本开支\", qw, 2], [\"分红\", qw, 2], [\"净现金\", qw * 2 - 6, 2]],"
  ],
  "资本开支率 <25%": [
@@ -17500,7 +17504,7 @@
   "[\"资本开支率 <25%\", float(sum.capex) / maxf(cfo, 1.0) < 0.25, float(sum.capex) / maxf(cfo, 1.0)],"
  ],
  "资金": [
-  "ui/assets_screen.gd:901",
+  "ui/assets_screen.gd:903",
   "_table(left, [[\"策略\", 100, 0], [\"资金\", 70, 2], [\"净值\", 70, 2], [\"收益\", 66, 2]], rows, picked, func(i):"
  ],
  "资金不足 10,000": [
@@ -17572,7 +17576,7 @@
   "\"赤金占背包格子，营地里可以卖给可露希尔。\","
  ],
  "赤金基金": [
-  "ui/assets_screen.gd:591",
+  "ui/assets_screen.gd:593",
   "left.add_child(AK.section(\"赤金基金\", \"GOLD FUNDS  %s\" % _fmt(sec.value_lmd())))"
  ],
  "赤金对冲": [
@@ -18048,7 +18052,7 @@
   "\"report\": return \"返还中 %d\" % base.insurance_queue.size() if not base.insurance_queue.is_empty() else \"回收报告\""
  ],
  "还": [
-  "ui/assets_screen.gd:570",
+  "ui/assets_screen.gd:572",
   "_btn(rrow, \"还 %s\" % _fmt(give), give > 0, func(): fin.repay(give); redo.call(), \"blue\", 240)"
  ],
  "还差": [
@@ -18056,7 +18060,7 @@
   "else: game.set_message(\"已交付 %s ×%d：%s 还差 %d\" % [item.item_name, int(result.used), text, ContractBoard.remaining(card)])"
  ],
  "还款": [
-  "ui/assets_screen.gd:567",
+  "ui/assets_screen.gd:569",
   "ExchangeScreen._number(card, \"还款\", back, 0, 10000.0, 0.0, func(v): repay_amount = v; ExchangeScreen.build(menu), \"龙门币\", func(): return float(most))"
  ],
  "还没有藏品。强化装置、战斗缴获和密室都会给出藏品选择。": [
@@ -18372,11 +18376,11 @@
   "if str(c.underlying) == u: close_cfd(int(c.id), \"退市平仓\")"
  ],
  "退市清算": [
-  "game/market/securities.gd:202",
+  "game/market/securities.gd:209",
   "ex._say(\"%s 退市清算 %s 龙门币\" % [FirmCatalog.name_of(firm), Economy.format(roundi(n * per))], \"fill\")"
  ],
  "退市清算 ×": [
-  "game/market/securities.gd:201",
+  "game/market/securities.gd:208",
   "ex._log({\"kind\": \"sell\", \"what\": \"%s 退市清算 ×%.1f 股\" % [FirmCatalog.name_of(firm), n], \"faction\": \"\", \"amount\": n * per, \"currency\": \"lmd\"})"
  ],
  "送回": [
@@ -19204,7 +19208,7 @@
   "static func tier_label(tier: int) -> String: return \"%d 阶\" % tier"
  ],
  "阶梯利率/日": [
-  "ui/assets_screen.gd:559",
+  "ui/assets_screen.gd:561",
   "card.add_child(AK.label(\"阶梯利率/日  %s\" % \"   \".join(steps), 12, AK.MUTE))"
  ],
  "阻挡2名及以上敌人后，攻击力+40%，防御力+40%，持续30秒": [
@@ -20328,7 +20332,7 @@
   "if t.has(\"region\") and not t.has(\"effect\"): where = \"（产地：%s）\" % FieldCatalog.REGIONS[t.region].name.split(\" · \")[0]"
  ],
  "），利率": [
-  "game/market/securities.gd:354",
+  "game/market/securities.gd:361",
   "ex._say(\"%s国债配售 %s（%.0f%%），利率 %.2f%%\" % [RegionCatalog.name_of(str(e.region)), Economy.format(roundi(take)), share * 100.0, float(e.rate) * 100.0], \"fill\")"
  ],
  "）：": [
@@ -20340,7 +20344,7 @@
   "lines.append(\"[color=#99aab8]装备后（对比%s）：[/color]\" % (\"当前 \" + worn.item_name if worn != null else \"空槽\"))"
  ],
  "＋": [
-  "ui/assets_screen.gd:1141",
+  "ui/assets_screen.gd:1143",
   "_btn(mrow, \"＋\", rf_picks.size() < RhodesFunds.FUND_STRATEGIES, func(): rf_picks.append([\"S1\", 1.0]); ExchangeScreen.build(menu), \"plain\", 60)"
  ],
  "，": [
@@ -20476,7 +20480,7 @@
   "Stat.LONE_EVASION: \"物理闪避 %s，附近没有其他敌人时再翻倍\", Stat.FREEZE_TAKEN: \"受到冻结的时长 %s\", Stat.LONE_SKILL: \"附近没有其他敌人时，技能伤害 %s\","
  ],
  "－": [
-  "ui/assets_screen.gd:1142",
+  "ui/assets_screen.gd:1144",
   "_btn(mrow, \"－\", rf_picks.size() > 1, func(): rf_picks.pop_back(); ExchangeScreen.build(menu), \"plain\", 60)"
  ],
  "：": [

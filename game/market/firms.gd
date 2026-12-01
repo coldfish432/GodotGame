@@ -1159,6 +1159,8 @@ func holders(_m: MarketState, id: String) -> Array:
 		elif w.begins_with("firm:"): name = FirmCatalog.name_of(w.substr(5))
 		elif FirmCatalog.ORDER.has(w): name = FirmCatalog.name_of(w)
 		elif w == "rhodes": name = "罗德岛"
+		# 2026-12-01: a fund holds its shares on the register (v0.6 第五期), not the retail.
+		elif w.begins_with("fund:") and _m != null and _m.funds != null and _m.funds.funds.has(w.substr(5)): name = _m.funds.name_of(w.substr(5))
 		else: continue
 		out.append([name, n / total])
 	out.sort_custom(func(a, b): return float(a[1]) > float(b[1]))
