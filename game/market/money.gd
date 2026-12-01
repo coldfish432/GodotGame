@@ -126,7 +126,7 @@ func _exchange(m: MarketState) -> void:
 		# 萨米克朗 swung 35% on a few big days): by its region's GDP against the mean.
 		pending[cur] = float(pending.get(cur, 0.0)) + bought * _size(m, str(cur))
 		# The spread on what was changed: its region's treasury (its banks).
-		var spread := absf(bought) * float(Currencies.info(str(cur)).get("spread", 0.005))
+		var spread := absf(bought) * float(Currencies.info(str(cur)).get("spread", 0.005)) * Currencies.spread_mult(str(cur))
 		var home := _home(str(cur))
 		if m.regions != null and m.regions.state.has(home):
 			m.regions.state[home].treasury = float(m.regions.state[home].treasury) + spread
@@ -337,9 +337,14 @@ static func _savers(m: MarketState, cur: String) -> Array:
 		for k in ["clerk", "rich"]: out.append([h.cash, h.cb_bills, k])
 	return out
 
-## All the money held in `cur`.
+## All the money held in `cur`: cash and deposits (v0.6 第二期 §3.4 E: with
+## what 可露希尔 deposits for Rhodes; not Rhodes' cash or its 金库).
 func money_of(m: MarketState, cur: String) -> float:
 	var t := 0.0
+	# v0.6 第五期: the funds keep their cash in 龙门币.
+	if cur == "lmd" and m.funds != null:
+		for id in m.funds.funds: t += float(m.funds.funds[id].get("cash", 0.0))
+	if cur == "lmd": t += RhodesLedger.pooled(m)
 	for d in _holders(m, cur): t += float(d.get("cash", 0.0))
 	for r in m.households.state:
 		if cur_of_region(str(r)) != cur: continue
@@ -359,22 +364,31 @@ func central_day(m: MarketState) -> void:
 	for cur in curs:
 		var rate := m.policy_rate(str(cur)) / 365.0 if Currencies.LIST.has(str(cur)) else 0.0
 		_pay_interest(m, str(cur), rate)
-	if anchor_t0 < 0:
-		anchor_t0 = day
-		return
-	if day - anchor_t0 < ANCHOR_START: return
-	if anchor_ref.is_empty():
-		for cur in curs: anchor_ref[cur] = money_of(m, str(cur))
-		anchor_t0 = day
-		return
-	for cur in curs:
-		var ref := float(anchor_ref.get(cur, 0.0))
-		if ref <= 0.0: continue
-		var target := ref * pow(1.0 + ANCHOR_GROWTH, float(day - anchor_t0) / 365.0)
-		var now := money_of(m, str(cur))
-		var gap := now / maxf(target, 1.0) - 1.0
-		if gap > 0.0: _sell_bills(m, str(cur), now * gap * OMO_SPEED)
-		elif gap < 0.0: _redeem(m, str(cur), -now * gap * OMO_SPEED)
+	if anchor_t0 < 0: anchor_t0 = day
+	# v0.6 第二期 §3.4 A (改写《货币锚修订案》§3.2 与 Q5): the money's growth is
+	# read by the policy rule (MarketMonetary.money_term); the bills are the
+	# corridor's tool on the pool's rate (MarketMonetary.corridor_day).
+	m.monetary.corridor_day(m)
+
+
+## The bills out in `cur`.
+func bills_of(m: MarketState, cur: String) -> float:
+	var held := 0.0
+	for d in _holders(m, cur): held += float(d.get("bills", 0.0))
+	for e in _savers(m, cur): held += float(e[1][e[2]])
+	return held
+
+## v0.6 第二期: the bank buys `lmd` of assets from the clerks and the rich of
+## `cur` (by their cash): its money put out (booked as the central bank's).
+func buy_assets(m: MarketState, cur: String, lmd: float) -> void:
+	var savers := _savers(m, cur)
+	var total := 0.0
+	for e in savers: total += maxf(0.0, float(e[0][e[2]]))
+	if total <= 0.0 or savers.is_empty(): return
+	for e in savers: e[0][e[2]] = float(e[0][e[2]]) + lmd * maxf(0.0, float(e[0][e[2]])) / total
+	MoneyAudit.note(m, "central", lmd, cur)
+
+
 
 func _pay_interest(m: MarketState, cur: String, rate: float) -> void:
 	if rate <= 0.0: return

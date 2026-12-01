@@ -60,7 +60,7 @@ func run() -> void:
 	var in_hours := m.spread("lungmen:armor")
 	m.t = day + 22 * 3600
 	check("off hours the spread doubles", absf(m.spread("lungmen:armor") - in_hours * 2.0) < 0.0001)
-	check("off hours the depth halves (the makers deepen it, 运营策划案 §3.8.5)", absf(m.depth("lungmen:armor") * 2.0 - MarketState.DEPTH_LMD * (1.0 + m.actors.maker_share)) < 1.0)
+	check("off hours the depth halves (the makers deepen it, 运营策划案 §3.8.5)", absf(m.depth("lungmen:armor") * 2.0 - MarketState.DEPTH_LMD * (1.0 + m.actors.maker_share) * m.corner.depth_of("lungmen")) < 1.0)
 	check("still tradeable off hours (no halt)", not m.halted("lungmen:armor"))
 	check("the trading day turns at 08:00", MarketState.day_key(day + 7 * 3600) == MarketState.day_key(day + 7 * 3600 + 1) and MarketState.day_key(day + 8 * 3600) == MarketState.day_key(day + 7 * 3600) + 1)
 	check("next 08:00", MarketState.next_day_start(day + 9 * 3600) == day + 86400 + 8 * 3600)
@@ -145,7 +145,7 @@ func run() -> void:
 	for id in MarketEvents.EVENTS:
 		var fired := m5.fire(id)
 		if fired.is_empty() or str(m5.news[-1].title).contains("%"): broken.append(id)
-	check("all %d events fire with a filled title: %s" % [MarketEvents.EVENTS.size(), broken], broken.is_empty() and MarketEvents.EVENTS.size() == 284)
+	check("all %d events fire with a filled title: %s" % [MarketEvents.EVENTS.size(), broken], broken.is_empty() and MarketEvents.EVENTS.size() == 286)
 	var empty: Array = []
 	for id in MarketEvents.EVENTS:
 		for spec in MarketEvents.EVENTS[id].effects:

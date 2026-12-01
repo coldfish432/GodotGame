@@ -169,6 +169,9 @@ func _bare() -> void:
 	var margin := 1.0 - float(fr.today.cogs) / float(fr.today.rev)
 	# 统一行情: the inputs' pack lines.
 	for cat in ["build", "electronic"]: (p.lines[cat] as MarketState.Book).i *= 2.0
+	# (The faction books it may buy from follow their line.)
+	for bk2 in p.books.values():
+		if not (bk2 as MarketState.Book).fx: p._derive(bk2)
 	fr.today = Firms._blank()
 	p.firms._produce(p, "raythean")
 	check("雷神工业's inputs double: the margin narrows", 1.0 - float(fr.today.cogs) / float(fr.today.rev) < margin)

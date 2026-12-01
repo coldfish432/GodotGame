@@ -1,8 +1,9 @@
 extends SceneTree
-## 货币锚修订案 v0.1: past its path, a currency's central bank sells bills to
-## its cash holders (the regions, the workers and the firms excluded), under it
-## buys them back; the bills earn the policy rate;
-## none of it is exchange; a firm in trouble cashes its bills in; the save.
+## 货币锚修订案 v0.1: a currency's central bank sells bills to its cash holders
+## (the regions, the workers and the firms excluded); the bills earn the policy
+## rate; none of it is exchange; a firm in trouble cashes its bills in; the save.
+## v0.6 第二期 §3.4 A: the money path is now an input of the policy rule, and
+## the day's operation buys the bills back (a save from before keeps them till then).
 ## Exits non-zero on a failure.
 var failures := 0
 const T0 := 1791972000
@@ -20,16 +21,13 @@ func run() -> void:
 	for i in range(3): m.advance_to(m.t + 86400)
 	var mo := m.money
 	var rh: Dictionary = m.actors.factions.rhine
-	# 2. Past the path: bills sold.
-	mo.anchor_t0 = MarketState.day_key(m.t) - 400
-	mo.anchor_ref = {}
-	for cur in ["col", "lmd"]: mo.anchor_ref[cur] = mo.money_of(m, cur) * 0.5
-	mo._cb_day = -1
+	# 2. Bills sold (as the old anchor did, past its path).
 	var tr0 := float(m.regions.state.columbia.treasury)
 	var lab0 := float(m.households.state.columbia.cash.labor)
 	var money0 := mo.money_of(m, "col")
 	mo.created.clear()
-	mo.central_day(m)
+	mo._sell_bills(m, "col", money0 * 0.02)
+	mo._sell_bills(m, "lmd", mo.money_of(m, "lmd") * 0.02)
 	var money1 := mo.money_of(m, "col")
 	var bills := 0.0
 	for d in MarketMoney._holders(m, "col"): bills += float(d.get("bills", 0.0))
@@ -46,12 +44,16 @@ func run() -> void:
 	var rc0 := float(rh.cash)
 	mo._pay_interest(m, "col", 0.001)
 	check("the bills earn the rate", rhb > 0.0 and is_equal_approx(float(rh.cash) - rc0, rhb * 0.001))
-	# 4. Under the path: bills bought back.
-	for cur in ["col", "lmd"]: mo.anchor_ref[cur] = mo.money_of(m, cur) * 4.0
+	# 4. v0.6: under the money's path the day's operation buys them back.
 	mo._cb_day = -1
+	m.monetary._day = -1
+	m.monetary.seeded = true
+	m.monetary.normal["_measured"] = 1.0
+	m.monetary.path_t0 = MarketState.day_key(m.t)
+	m.monetary.path_ref = {"col": mo.money_of(m, "col") * 4.0, "lmd": mo.money_of(m, "lmd") * 4.0}
 	var b0 := float(rh.bills)
 	mo.central_day(m)
-	check("under its path: bills bought back", float(rh.bills) < b0)
+	check("under its path: the day buys the bills back (%.0f → %.0f)" % [b0, float(rh.bills)], float(rh.bills) < b0)
 	# 5. A firm in trouble cashes its bills in.
 	var col_firm := ""
 	for id in m.firms.firms:
@@ -66,7 +68,7 @@ func run() -> void:
 	# 6. Save.
 	var m2 := MarketState.new()
 	m2.load_data(m.to_data())
-	check("the path and the bills are saved", m2.money.anchor_ref.has("col") and is_equal_approx(float(m2.actors.factions.rhine.get("bills", 0.0)), float(rh.bills)))
+	check("the bills are saved", is_equal_approx(float(m2.actors.factions.rhine.get("bills", 0.0)), float(rh.bills)))
 	print("TEST_MONEY_ANCHOR: %d failures" % failures)
 	BaseState.frozen_clock = 0
 	quit(1 if failures > 0 else 0)

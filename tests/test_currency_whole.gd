@@ -75,6 +75,8 @@ func run() -> void:
 	check("it runs once", game.gold == gold_now)
 	check("the new save has no foreign balance or 赤金 account", not ex.to_data().has("gold_account") and not ex.to_data().has("fx_accounts") and int(ex.to_data().money_version) == 1)
 	# --- Field: the post pays whole -----------------------------------------------------
-	check("可露希尔's changer is whole bars", ex.convert_lmd(true, 3, true) == ceili(3 * Economy.fx * (1.0 + Economy.closure_spread) - 0.0001) and ex.convert_lmd(false, 3, true) == roundi(3 * Economy.fx * (1.0 - Economy.closure_spread)))
+	# (v0.6 第三期: her spread × 龙门币's spread factor.)
+	var csp := Economy.closure_spread * Currencies.spread_mult("lmd")
+	check("可露希尔's changer is whole bars", ex.convert_lmd(true, 3, true) == ceili(3 * Economy.fx * (1.0 + csp) - 0.0001) and ex.convert_lmd(false, 3, true) == roundi(3 * Economy.fx * (1.0 - csp)))
 	print("TEST_CURRENCY_WHOLE: %d failures" % failures)
 	quit(1 if failures > 0 else 0)

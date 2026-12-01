@@ -79,7 +79,7 @@ func _securities() -> void:
 	var sec := ex.securities
 	var m := game.market
 	var g := game.gold
-	check("buy shares of 黑钢国际 (金券, a change spread)", sec.buy_stock("blacksteel", 100000.0) and g - game.gold == ceili(100000.0 * 1.005))
+	check("buy shares of 黑钢国际 (金券, a change spread)", sec.buy_stock("blacksteel", 100000.0) and g - game.gold == ceili(100000.0 * (1.0 + 0.005 * Currencies.spread_mult("col"))))
 	var n := sec.held("blacksteel")
 	check("the shares at today's price: %.1f" % n, absf(n - 100000.0 / m.firms.share_price_lmd("blacksteel", m)) < 0.01 and absf(m.firms.holding("blacksteel", "rhodes") - n) < 1e-6)
 	var lmd_before := game.gold
@@ -154,9 +154,8 @@ func _securities() -> void:
 	game.base.receive(MaterialCatalog.create(Economy.GOLD_ID, 100))
 	bars = ex.home_bars()
 	check("a fund bought with whole bars from the warehouse", sec.buy_fund("karlan_fund", 20.4) and ex.home_bars() == bars - 20)
-	var lmd_day := game.gold
-	sec.new_day()
-	check("it pays out in whole 龙门币 every day", game.gold > lmd_day)
+	# v0.6 第五期: it grows by what it holds (no payout by formula).
+	check("its NAV is its holdings over its units", m.funds.funds.has("karlan_fund") and absf(sec.nav("karlan_fund") - m.funds.value_lmd(m, "karlan_fund") / float(m.funds.funds.karlan_fund.units) / m.fx_rate()) < 1e-9)
 	check("no 赤金存单 any more", not sec.has_method("buy_cert") and not sec.has_method("redeem_cert"))
 	check("the holdings count toward net worth", sec.value_lmd() > 0.0 and ex.fin.holdings_lmd() >= sec.value_lmd() - 1.0)
 	# Share CFDs.

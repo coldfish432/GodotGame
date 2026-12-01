@@ -67,7 +67,8 @@ func step(m: MarketState) -> void:
 	for k in WEIGHTS: raw += float(WEIGHTS[k]) * float(parts[k])
 	_prev_e = e
 	# Slow: E moves a tenth of the way each step, so it reinforces and corrects over days.
-	var target := clampf(raw + wave(m.t, m.rng) + m.rng.randfn(0.0, NOISE), -1.0, 1.0)
+	# v0.6 第二期 §3.4 H: the five measured parts only (no made-up wave, no noise).
+	var target := clampf(raw, -1.0, 1.0)
 	e = clampf(lerpf(e, target, 0.1), -1.0, 1.0)
 
 func day_close(m: MarketState, day: int) -> void:
@@ -102,12 +103,16 @@ func phase() -> String:
 	if e >= 0.0: return PHASES[0] if rising else PHASES[1]
 	return PHASES[3] if rising else PHASES[2]
 
-func deposit_mult() -> float: return 1.0 + SWING * e
-## Funds: a better payout in good times, a lower fee in bad ones.
-func fund_payout_mult() -> float: return 1.0 + SWING * maxf(e, 0.0)
-func fund_fee_mult() -> float: return 1.0 + SWING * minf(e, 0.0)
-func demand_mult() -> float: return 1.0 + SWING * e
-func policy_bias() -> float: return POLICY_BIAS * e
+## v0.6 第二期 §3.4 H: the index is measured, for the screens and the news; it
+## no longer drives the deposits, the funds, the firms' demand, the crowds'
+## appetite or the rates (the cycle comes out of credit, stock and investment).
+func deposit_mult() -> float: return 1.0
+func fund_payout_mult() -> float: return 1.0
+func fund_fee_mult() -> float: return 1.0
+func demand_mult() -> float: return 1.0
+func policy_bias() -> float: return 0.0
+## What a reader that once leaned on E reads now.
+func drive() -> float: return 0.0
 
 func to_data() -> Dictionary:
 	return {"e": e, "parts": parts.duplicate(), "wave_start": wave_start, "wave_len": wave_len, "history": history.duplicate(true), "goods_days": goods_days.duplicate(),

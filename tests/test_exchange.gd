@@ -173,6 +173,9 @@ func run() -> void:
 	check("gear packs take a 收货合约 too", Exchange.forward_side_refusal("karlan", "武器包", false) == "")
 	var cold := game.material_count("寒地物资包")
 	# v0.2 §4: 喀兰贸易 favours 寒地物资 and will not part with it at the fair price.
+	# (An event on that book, 时事, would weigh in either way: none for this check.)
+	market.effects = market.effects.filter(func(e): return (e.items as Array).all(func(it): return not (it.markets as Array).has("karlan:cold")))
+	market._mods_dirty = true
 	var fair_cold := ex.forward_price("karlan", "寒地物资包", 0, false)
 	var ask_cold := ex.asking_price("karlan", "寒地物资包", 1, 0, false, 1)
 	check("it names a price above fair for goods it favours: %.1f > %.1f" % [ask_cold, fair_cold], ask_cold > fair_cold and int(ex.forward_terms("karlan", "寒地物资包", 1, 0, false, 1, ask_cold).total) > 0)
@@ -319,10 +322,12 @@ func run() -> void:
 	market.advance_to(market.t + 2)
 	game.gold = 110000
 	acct = ex.home_bars()
-	var ten_cost := ceili(10 * Economy.fx * 1.005 - 0.0001)
-	check("the terminal sells whole bars for 龙门币 at the rate plus 0.5%, rounded up", ex.convert_lmd(true, 10) == ten_cost and ex.convert(true, 10) and game.gold == 110000 - ten_cost and ex.home_bars() == acct + 10)
+	# v0.6 第三期 §3.5 D: the spread widens and narrows with 龙门币's swings.
+	var sx := Currencies.spread_mult("lmd")
+	var ten_cost := ceili(10 * Economy.fx * (1.0 + 0.005 * sx) - 0.0001)
+	check("the terminal sells whole bars for 龙门币 at the rate plus 0.5%% × the spread factor %.2f, rounded up" % sx, ex.convert_lmd(true, 10) == ten_cost and ex.convert(true, 10) and game.gold == 110000 - ten_cost and ex.home_bars() == acct + 10)
 	game.gold = 0
-	check("可露希尔 changes at 3%, rounded", game.closure_convert(false, 10) and game.gold == roundi(10 * Economy.fx * 0.97))
+	check("可露希尔 changes at 3% × the factor, rounded", game.closure_convert(false, 10) and game.gold == roundi(10 * Economy.fx * (1.0 - 0.03 * Currencies.spread_mult("lmd"))))
 	check("可露希尔 buys bars at the live rate", Economy.closure_bar_price() == roundi(Economy.fx * 0.97))
 	_currencies()
 	var fee_item := MaterialCatalog.create("螺栓", 10)

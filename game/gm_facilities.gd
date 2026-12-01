@@ -79,7 +79,10 @@ func deliver_to_order(uid: int, item: Item) -> bool:
 	if item.is_stackable() and int(result.used) < item.quantity: item.set_quantity(item.quantity - int(result.used))
 	else: _hand_over(item)
 	if result.done:
+		# v0.6 第四期 §3.6: the card's department's faction pays it.
+		RhodesLedger.party(RhodesLedger.dept_party(str(card.get("dept", ""))))
 		game.gold += int(result.gold)
+		RhodesLedger.party_end()
 		game.story_note("order")
 		game.set_message("合同完成：%s  ·  龙门币 +%s" % [text, Economy.format(result.gold)])
 	else: game.set_message("已交付 %s ×%d：%s 还差 %d" % [item.item_name, int(result.used), text, ContractBoard.remaining(card)])

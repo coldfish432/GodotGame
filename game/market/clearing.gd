@@ -32,6 +32,8 @@ var pools := {}       # currency pool -> interest waiting to be paid on
 var sales := {}       # faction -> 龙门币 its book's buyers paid it today (H2)
 var last_pay := {}    # probes only: region -> [pool, factions' claim, firms' claim]
 var why := {}         # probes only (MoneyAudit on): reason -> 龙门币 the world paid in
+## 玩家资金闭环修订案 v0.6 §3.2: 可露希尔, Rhodes' financier (RhodesLedger).
+var closure := {}
 
 ## The money the pools hold until the day pays it on (counted by the audit).
 func pool_total() -> float:
@@ -67,6 +69,8 @@ func world_goods(m: MarketState, r: String, cat: String, units: float, price: fl
 	if absf(units) < 1e-9: return
 	world_pays(m, r, units * price, reason)
 	world_stock[cat] = float(world_stock.get(cat, 0.0)) + units
+	# v0.6 第三期 §3.5 A: what abroad sells in today.
+	if units < 0.0: m.corner.imported(cat, -units)
 
 ## A round (MarketState._world_step): a share of what abroad holds back to the
 ## books: sold to a keeper with room and cash (on its book, the price feels
@@ -196,6 +200,11 @@ func _settle_share(m: MarketState, firm: String, amount: float, who: String = ""
 
 ## The crowds' money is the households' (职员 / 富裕, by their cash): `lmd` into
 ## the crowds (+) from them, as far as they have it, abroad the rest; or out (−) to them.
+## v0.6 第五期 §3.7 B: the crowds keep their four styles, but whose money it is
+## goes by country (`crowd_owner`, what each country's households put in); paid
+## out, it goes back to those households.
+var crowd_owner := {}
+
 func households_fund(m: MarketState, lmd: float) -> void:
 	if lmd == 0.0: return
 	var held := 0.0
@@ -205,17 +214,42 @@ func households_fund(m: MarketState, lmd: float) -> void:
 		if held <= 0.0:
 			world_pays(m, TERRA, lmd, "crowd_fund")
 			return
-		for r in m.households.state:
-			for s in ["clerk", "rich"]:
-				var c: Dictionary = m.households.state[r].cash
-				c[s] = float(c[s]) - lmd * maxf(0.0, float(c[s])) / held
+		var w := crowd_weights(m)
+		for r in w:
+			var x := -lmd * float(w[r])
+			var c: Dictionary = m.households.state[r].cash
+			var rh := maxf(0.0, float(c.clerk)) + maxf(0.0, float(c.rich))
+			for s in ["clerk", "rich"]: c[s] = float(c[s]) + x * (maxf(0.0, float(c[s])) / rh if rh > 0.0 else 0.5)
+			crowd_owner[r] = maxf(0.0, float(crowd_owner.get(r, 0.0)) - x)
 		return
 	var take := minf(lmd, held * RETAIL_BUY_CAP)
 	for r in m.households.state:
+		var put := 0.0
 		for s in ["clerk", "rich"]:
 			var c: Dictionary = m.households.state[r].cash
-			c[s] = float(c[s]) - take * maxf(0.0, float(c[s])) / held
+			var x := take * maxf(0.0, float(c[s])) / held
+			c[s] = float(c[s]) - x
+			put += x
+		crowd_owner[r] = float(crowd_owner.get(r, 0.0)) + put
 	if lmd > take: world_pays(m, TERRA, lmd - take, "crowd_fund")
+
+## Whose the crowds' money is: each country's share (by the households' cash before any came in).
+func crowd_weights(m: MarketState) -> Dictionary:
+	var total := 0.0
+	for r in crowd_owner: total += maxf(0.0, float(crowd_owner[r]))
+	var out := {}
+	if total <= 0.0:
+		for r in m.households.state:
+			var c: Dictionary = m.households.state[r].cash
+			total += maxf(0.0, float(c.clerk)) + maxf(0.0, float(c.rich))
+		if total <= 0.0: return out
+		for r in m.households.state:
+			var c: Dictionary = m.households.state[r].cash
+			out[r] = (maxf(0.0, float(c.clerk)) + maxf(0.0, float(c.rich))) / total
+		return out
+	for r in crowd_owner:
+		if m.households.state.has(r): out[r] = maxf(0.0, float(crowd_owner[r])) / total
+	return out
 
 ## The crowds pay `lmd` (+: they buy) or are paid (−), shared by their cash,
 ## `except` one of them; abroad what they cannot pay.
@@ -244,15 +278,23 @@ func crowds_take(m: MarketState, lmd: float, except: String = "", firm: String =
 ## Rhodes' own trade at a faction's book (the terminal, the upkeep, the field):
 ## `value` 龙门币 of base price, + Rhodes bought. Her money is her own; the
 ## faction on the other side sells from its stock (or the region's world does).
-func settle_rhodes(m: MarketState, market: String, value: float) -> void:
+## v0.6 §3.3 A: `paid` is the 龙门币 Rhodes really paid (+, a buy) or got (−,
+## a sale), fee and spread in — the faction's (the local exchange's) all of it.
+## Without it (a flow not closed yet) the faction settles at the index and the
+## difference shows as "rhodes_game"; without Rhodes in the books, "rhodes".
+func settle_rhodes(m: MarketState, market: String, value: float, paid: float = NAN) -> void:
 	var b: MarketState.Book = m.books.get(market)
 	if b == null or b.fx or absf(value) < 1e-6: return
 	var owner := b.faction
 	var price := maxf(m.index(market), 0.05)
 	var units := value
-	MoneyAudit.note(m, "rhodes", units * price)
+	var money := units * price if is_nan(paid) else paid
+	if not RhodesLedger.inside(m): MoneyAudit.note(m, "rhodes", money)
+	elif is_nan(paid): MoneyAudit.note(m, "rhodes_game", money)
+	# What Rhodes pays a unit (for the share abroad and the faction's books).
+	var unit := money / units
 	if owner.is_empty() or m.actors == null or not m.actors.factions.has(owner):
-		world_goods(m, TERRA, b.category, -units, price, "rhodes")
+		world_goods(m, TERRA, b.category, -units, unit, "rhodes")
 		return
 	var a: Dictionary = m.actors.factions[owner]
 	var cat := b.category
@@ -260,17 +302,27 @@ func settle_rhodes(m: MarketState, market: String, value: float) -> void:
 	if units > 0.0:
 		var from_stock := minf(units, maxf(0.0, have - reserve(m, owner, cat)))
 		a.inv[cat] = have - from_stock
-		a.cash = float(a.cash) + from_stock * price
-		sales[owner] = float(sales.get(owner, 0.0)) + from_stock * price
-		# What its stock could not cover came from abroad.
-		world_goods(m, region_of_faction(owner), cat, -(units - from_stock), price, "rhodes")
+		a.cash = float(a.cash) + from_stock * unit
+		sales[owner] = float(sales.get(owner, 0.0)) + from_stock * unit
+		# What its stock could not cover came from abroad (the faction keeps the
+		# fee on it: Rhodes bought at its book).
+		var rest := units - from_stock
+		if rest > 0.0:
+			world_goods(m, region_of_faction(owner), cat, -rest, price, "rhodes")
+			var fee := rest * (unit - price)
+			a.cash = float(a.cash) + fee
 	else:
 		var take := minf(-units, maxf(0.0, MarketLedgers.target(m, "f:" + owner, cat) - have))
-		take = minf(take, maxf(0.0, float(a.cash)) / price)
+		take = minf(take, maxf(0.0, float(a.cash)) / maxf(unit, 0.05))
 		if take > 0.0:
-			MarketLedgers.add_inv(m, "f:" + owner, cat, take, price)
-			a.cash = float(a.cash) - take * price
-		world_goods(m, region_of_faction(owner), cat, -units - take, price, "rhodes")
+			MarketLedgers.add_inv(m, "f:" + owner, cat, take, unit)
+			a.cash = float(a.cash) - take * unit
+		var rest := -units - take
+		if rest > 0.0:
+			# Abroad takes the rest at the index; the faction keeps what it paid
+			# Rhodes under it (its spread and fee).
+			world_goods(m, region_of_faction(owner), cat, rest, price, "rhodes")
+			a.cash = float(a.cash) + rest * (price - unit)
 
 # --- Sales off the books: retail packs, services (H2 / H3) -------------------------------
 
@@ -494,6 +546,7 @@ func _world_return(m: MarketState) -> void:
 ## cash), the rest the home region's treasury.
 func day_close(m: MarketState) -> void:
 	world_day.clear()
+	if not closure.is_empty(): RhodesLedger.closure_day(m)
 	_world_return(m)
 	_hiring_day(m)
 	m.money.central_day(m)
@@ -524,7 +577,7 @@ func day_close(m: MarketState) -> void:
 		else: world_pays(m, TERRA, -rest)
 
 func to_data() -> Dictionary:
-	return {"world": world.duplicate(), "pools": pools.duplicate(), "sales": sales.duplicate(), "services": services.duplicate(), "industry": industry.duplicate(), "local_due": local_due.duplicate(), "hiring": hiring.duplicate(), "world_stock": world_stock.duplicate(), "world_shares": world_shares.duplicate(), "world_svc": world_svc.duplicate()}
+	return {"world": world.duplicate(), "pools": pools.duplicate(), "sales": sales.duplicate(), "services": services.duplicate(), "industry": industry.duplicate(), "local_due": local_due.duplicate(), "hiring": hiring.duplicate(), "world_stock": world_stock.duplicate(), "world_shares": world_shares.duplicate(), "world_svc": world_svc.duplicate(), "closure": closure.duplicate(), "crowd_owner": crowd_owner.duplicate()}
 
 func load_data(d: Dictionary) -> void:
 	world = (d.get("world", {}) as Dictionary).duplicate() if d.get("world") is Dictionary else {}
@@ -537,4 +590,6 @@ func load_data(d: Dictionary) -> void:
 	world_stock = (d.get("world_stock", {}) as Dictionary).duplicate() if d.get("world_stock") is Dictionary else {}
 	world_shares = (d.get("world_shares", {}) as Dictionary).duplicate() if d.get("world_shares") is Dictionary else {}
 	world_svc = (d.get("world_svc", {}) as Dictionary).duplicate() if d.get("world_svc") is Dictionary else {}
+	closure = (d.get("closure", {}) as Dictionary).duplicate() if d.get("closure") is Dictionary else {}
+	crowd_owner = (d.get("crowd_owner", {}) as Dictionary).duplicate() if d.get("crowd_owner") is Dictionary else {}
 	world_day = {}

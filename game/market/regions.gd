@@ -353,15 +353,12 @@ func _fiscal_day(m: MarketState, r: String, s: Dictionary, today: Dictionary) ->
 ## BONDS_BANKED to its currency's pool (paid on to the depositors), abroad the rest.
 func _pay_bondholders(m: MarketState, r: String, lmd: float) -> void:
 	if lmd <= 0.0: return
+	# v0.6 第五期 §3.7 A: by the register (it starts at the split below).
+	if m.issues != null:
+		m.issues.pay(m, r, lmd)
+		return
 	var left := lmd
-	if m.households.state.has(r):
-		var cash: Dictionary = m.households.state[r].cash
-		cash.clerk = float(cash.clerk) + lmd * HH_BONDS * 0.4
-		cash.rich = float(cash.rich) + lmd * HH_BONDS * 0.6
-		var hh: Dictionary = m.households.state[r]
-		hh["capital_in"] = float(hh.get("capital_in", 0.0)) + lmd * HH_BONDS * 0.6
-		hh["capital_all"] = float(hh.get("capital_all", 0.0)) + lmd * HH_BONDS
-		left -= lmd * HH_BONDS
+	if m.households.pay_savers(r, lmd * HH_BONDS): left -= lmd * HH_BONDS
 	m.clearing.pay_interest(CreditPool.home_of_firm(str(RegionCatalog.info(r).get("cur", "lmd"))), lmd * BONDS_BANKED)
 	left -= lmd * BONDS_BANKED
 	m.clearing.world_pays(m, r, -left, "bonds_abroad")
@@ -406,14 +403,17 @@ func _default(m: MarketState, r: String) -> void:
 	var s: Dictionary = state[r]
 	# G4 违约连锁: the households held HH_BONDS of it, the lenders BONDS_BANKED (their loss tightens the pool).
 	var lost := float(s.debt) * DEFAULT_CUT
+	# v0.6 第五期: each holder loses its register's share.
+	var by := m.issues.lose(r, lost) if m.issues != null else {"households": lost * HH_BONDS, "pool": lost * BONDS_BANKED}
 	if m.households.state.has(r):
 		for c in ["clerk", "rich"]:
 			var cash: Dictionary = m.households.state[r].cash
 			var before := float(cash[c])
-			cash[c] = maxf(0.0, float(cash[c]) - lost * HH_BONDS * (0.4 if c == "clerk" else 0.6))
+			cash[c] = maxf(0.0, float(cash[c]) - float(by.get("households", 0.0)) * (0.4 if c == "clerk" else 0.6))
 			MoneyAudit.note(m, "bonds", float(cash[c]) - before, MarketMoney.cur_of_region(r))
-	if m.credit != null: m.credit.loss(CreditPool.home_of_firm(str(RegionCatalog.info(r).get("cur", "lmd"))), lost * BONDS_BANKED)
+	if m.credit != null: m.credit.loss(CreditPool.home_of_firm(str(RegionCatalog.info(r).get("cur", "lmd"))), float(by.get("pool", 0.0)))
 	s.debt = float(s.debt) * (1.0 - DEFAULT_CUT)
+	if m.funds != null: m.funds.write_down(r, DEFAULT_CUT)
 	s["defaulted"] = m.t
 	s.stability = clampf(float(s.stability) + DEFAULT_STAB, STAB_MIN, STAB_MAX)
 	for b in _fx_of(r): m.jump_book(b, DEFAULT_FX)
@@ -448,11 +448,13 @@ func yield_of(m: MarketState, r: String) -> float:
 	return maxf(0.0, base + premium(r))
 
 ## G4: what the regions owe, by the currency of their bonds (the pools' demand).
-func borrowing() -> Dictionary:
+func borrowing(issues: MarketIssues = null) -> Dictionary:
 	var out := {}
 	for r in RegionCatalog.ORDER:
 		var cur := CreditPool.home_of_firm(str(RegionCatalog.info(r).get("cur", "lmd")))
-		out[cur] = float(out.get(cur, 0.0)) + float(state.get(r, {}).get("debt", 0.0)) * BONDS_BANKED
+		# v0.6 第五期: the pool's share of the register.
+		var banked := issues.share(r, "pool") if issues != null else BONDS_BANKED
+		out[cur] = float(out.get(cur, 0.0)) + float(state.get(r, {}).get("debt", 0.0)) * banked
 	return out
 
 ## The share of a region's bonds its currency's lenders hold (the rest: the
@@ -493,8 +495,12 @@ func _set_rates(m: MarketState) -> void:
 		s.basket = _basket(m, r)
 		# Kept for the purchasing-power drift of the currency's anchor (MarketTrade._ppp).
 		s.infl = infl
-		var neutral := float(Currencies.info(cur).rate)
-		var target := clampf(neutral + RATE_INFL * infl + RATE_GROWTH * clampf(growth(r), -0.2, 0.2) + RATE_STAB * (60.0 - float(s.stability)) / 60.0,
+		# v0.6 第二期 §3.4 A: the neutral rate moves with long-run inflation and
+		# real growth; the money's growth over its target is one more input.
+		m.monetary.observe(m, cur, r)
+		m.monetary.currency_week(m, cur, r)
+		var neutral := m.monetary.neutral_of(cur)
+		var target := clampf(neutral + RATE_INFL * infl + RATE_GROWTH * clampf(growth(r), -0.2, 0.2) + RATE_STAB * (60.0 - float(s.stability)) / 60.0 + m.monetary.money_term(cur),
 			neutral - RATE_BAND, neutral + RATE_BAND)
 		var now := float(m.policy.get(cur, neutral))
 		m.policy[cur] = maxf(-0.01, now + (target - now) * RATE_STEP)
@@ -503,6 +509,8 @@ func _set_rates(m: MarketState) -> void:
 		if absf(moved) >= NEWS_RATE:
 			m.post_computed("rate:" + r, NEWS_RATE_ODDS, absf(moved) / NEWS_RATE, "%s央行%s政策利率至 %.2f%%" % [RegionCatalog.name_of(r), "上调" if moved > 0.0 else "下调", float(m.policy[cur]) * 100.0],
 				RegionCatalog.name_of(r), _fx_of(r), _fx_move(r, -1 if moved > 0.0 else 1))
+
+	m.monetary.neutral_quarter(m)
 
 ## The region's currency book, if it has one (赤金 has none).
 func _fx_of(r: String) -> Array:

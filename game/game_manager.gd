@@ -77,7 +77,12 @@ var _announced_tier: int:
 	get: return medical._announced_tier
 	set(value): medical._announced_tier = value
 ## 龙门币, the account balance (经济修订案: the only out-of-run money).
-var gold: int = Economy.STARTING_LMD
+## 玩家资金闭环修订案 v0.6 §3.1: a change outside a closed flow (RhodesLedger) is
+## noted for the money audit (tests and probes only).
+var gold: int = Economy.STARTING_LMD:
+	set(v):
+		if exchange != null and exchange.market != null: RhodesLedger.note_game(exchange.market, float(v - gold))
+		gold = v
 var message: String = ""
 var message_timer: float = 5.0
 
@@ -254,6 +259,8 @@ var _pending_start_camp := 0
 ## region, copied with their pay fixed at the start, and their progress. One
 ## of each kind at most, so the bounty, the handover and the depth stay single.
 var run_contracts: Array = []
+## v0.6 第四期: the settlement's rewards by department, paid each by its faction.
+var _reward_rows: Array = []
 ## Which of them finished this run already said so.
 var _contracts_announced: Array = []
 var bounty_killed := false
@@ -422,6 +429,8 @@ func _build_scene() -> void:
 
 ## The market, then the save (when saving is on), then the market's catch-up.
 func _load_save() -> void:
+	# v0.6 第四期: loading sets the balance, it is not a flow (RhodesLedger.live).
+	RhodesLedger.live = false
 	_init_market()
 	if save_enabled:
 		load_base()
@@ -430,6 +439,7 @@ func _load_save() -> void:
 		if player.operator_id != base.operator:
 			player.set_operator(base.operator)
 			refresh_look()
+	RhodesLedger.live = true
 	_catch_up_market()
 
 func _setup_input() -> void:
@@ -2326,7 +2336,10 @@ func _settle_sort_carried(extracted: bool, on_her: Array, brought_records: Dicti
 		settlement.append(entry)
 		var shown := {"item": item, "reason": reason, "x": item.grid_x, "y": item.grid_y, "page": inventory.page_of(item) if where == "pack" else 0, "w": item.width, "h": item.height}
 		settlement_view[where].append(shown)
-		if kept and item.material_id == Economy.GOLD_ID: settlement_view.gold += item.quantity
+		if kept and item.material_id == Economy.GOLD_ID:
+			settlement_view.gold += item.quantity
+			# v0.6 第四期 §3.6: 赤金 brought out of the field is mined (new to the world's stock).
+			if market != null: market.gold.found(item.quantity)
 		if kept and base.board.deliveries().any(func(c): return ContractBoard.matches(c, item)): settlement_view.orders += 1
 	return new_finds
 
@@ -2391,6 +2404,7 @@ func _settle_contract_pay(extracted: bool, progress: Array) -> int:
 		var achieved: bool = entry.done and (extracted or str(c.get("type", "")) == "deliver")
 		if achieved:
 			reward += int(c.get("reward", 0))
+			_reward_rows.append([str(c.get("dept", "")), int(c.get("reward", 0))])
 			base.board.finish(int(c.uid))
 		rows.append({"goal": entry.goal, "done": achieved, "bonus": contract_pay_text(c) if achieved else "", "dept": str(c.get("dept", ""))})
 	if not recruit_target.is_empty():
@@ -2398,9 +2412,14 @@ func _settle_contract_pay(extracted: bool, progress: Array) -> int:
 		if joined: base.recruit(str(recruit_target.operator))
 		rows.append({"goal": recruit_goal(), "done": joined, "bonus": "%s 入职" % Operators.display_name(str(recruit_target.operator)) if joined else "", "dept": "人事部"})
 	settlement_view.contracts = rows
+	# v0.6 第四期 §3.6: each card is paid by its department's faction.
 	run_contracts = []
 	recruit_target = {}
-	gold += reward
+	for pay_row in _reward_rows:
+		RhodesLedger.party(RhodesLedger.dept_party(str(pay_row[0])))
+		gold += int(pay_row[1])
+		RhodesLedger.party_end()
+	_reward_rows = []
 	settlement_view.reward = reward
 	return reward
 
@@ -2784,7 +2803,10 @@ func consign_buy(i: int) -> bool:
 		if not _pay_gold(cost): return false
 	else:
 		if gold < cost: return false
+		# v0.6 第四期: 代售 at an anchor is that anchor's faction's (or region's).
+		RhodesLedger.party(RhodesLedger.anchor_party(anchor))
 		gold -= cost
+		RhodesLedger.party_end()
 	entry.sold = true
 	var item := Item.from_data(entry.item)
 	if str(entry.kind) == "special":
@@ -2813,7 +2835,10 @@ func consign_sell(item: Item) -> bool:
 	var shown := consign_offer(item)
 	if paid <= 0 or not _hand_over(item): return false
 	traders._record_sale("consign:" + anchor, item, paid, "lmd" if cur == "lmd" else "gold", shown)
-	if cur == "lmd": gold += paid
+	if cur == "lmd":
+		RhodesLedger.party(RhodesLedger.anchor_party(anchor))
+		gold += paid
+		RhodesLedger.party_end()
 	elif not in_base: give_gold_bars(paid)
 	else:
 		var left := paid
@@ -5803,7 +5828,10 @@ func start_finance() -> void:
 	base.set_facility("exchange", BaseCatalog.facility_max("exchange"))
 	base.connect_facility("exchange")
 	exchange.relations["karlan"] = maxi(int(exchange.relations.get("karlan", 0)), Exchange.RANK_AT[2])
+	# The finance save's opening money (玩法选择策划案 v0.2): not a flow.
+	RhodesLedger.live = false
 	gold = FINANCE_START_LMD
+	RhodesLedger.live = true
 
 # --- 局内存档 (用户 2026-10-24: 局内保存并退出，读档仍在局内) -----------------------
 

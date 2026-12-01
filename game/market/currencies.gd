@@ -49,6 +49,11 @@ const TIES := {
 
 ## Live units per 赤金, kept by MarketState after every step (like Economy.fx).
 static var live := {}
+## v0.6 第三期 §3.5 D: each currency's spread factor now (MarketCorner), 1 at rest.
+static var spread_x := {}
+
+static func spread_mult(cur: String) -> float:
+	return float(spread_x.get(cur, 1.0))
 
 static func is_currency(cur: String) -> bool:
 	return LIST.has(cur)
@@ -136,5 +141,5 @@ static func live_lmd_per_unit(cur: String) -> float:
 static func spread(from: String, to: String) -> float:
 	var s := 0.0
 	for c in [from, to]:
-		if c != "gold": s += float(info(c).get("spread", 0.005))
+		if c != "gold": s += float(info(c).get("spread", 0.005)) * spread_mult(c)
 	return s * (CROSS_SHARE if from != "gold" and to != "gold" else 1.0)

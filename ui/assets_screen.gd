@@ -46,6 +46,15 @@ static var strat_days := 0
 static var strat_params := {}
 static var strat_pool: Array = []
 static var backtest := {}
+## v0.6 第六期: the 策略 page's 基金 view (RhodesFunds).
+static var strat_mode := 0
+static var rfund_pick := -1
+static var rf_seed := 1000000.0
+static var rf_mgmt := 0.02
+static var rf_perf := 0.2
+static var rf_picks: Array = [["S1", 1.0]]
+static var rf_weights: Array = []
+static var rf_bt := {}
 
 ## A small line chart: series of numbers, the first in HOLO, the second muted.
 class LineCurve extends Control:
@@ -500,7 +509,8 @@ static func _deposit_tab(menu: FieldMenu, card: VBoxContainer) -> void:
 	var redo := _redo(menu)
 	card.add_child(AK.section("存款", "DEPOSITS  %s" % _fmt(fin.deposits_lmd())))
 	var rows: Array = [
-		["活期", "龙门币", _fmt(float(fin.demand.lmd)), "%.3f%%" % (fin.demand_rate("lmd") * 100.0), "—", ""]]
+		["活期", "龙门币", _fmt(float(fin.demand.lmd)), "%.3f%%" % (fin.demand_rate("lmd") * 100.0), "—", ""],
+		["金库", "龙门币", _fmt(float(fin.vault)), "—", "—", ""]]
 	for tm in fin.terms:
 		var tid := int(tm.id)
 		rows.append(["定存 %d 天" % int(tm.days), "龙门币", _fmt(float(tm.amount)),
@@ -513,6 +523,9 @@ static func _deposit_tab(menu: FieldMenu, card: VBoxContainer) -> void:
 	var drow := _row(card)
 	_btn(drow, "存入活期", ok, func(): fin.deposit("lmd", amount); redo.call(), "blue", 130)
 	_btn(drow, "取出活期", float(fin.demand.lmd) >= amount and amount > 0.0, func(): fin.withdraw("lmd", amount); redo.call(), "plain", 130)
+	# 玩家资金闭环修订案 v0.6 §3.2: the 金库.
+	_btn(drow, "转入金库", ok, func(): fin.vault_in(roundi(amount)); redo.call(), "plain", 130)
+	_btn(drow, "转出金库", float(fin.vault) >= amount and amount > 0.0, func(): fin.vault_out(roundi(amount)); redo.call(), "plain", 130)
 	var trow := _row(card)
 	for i in range(RhodesFinance.TERM_DAYS.size()):
 		var d := int(RhodesFinance.TERM_DAYS[i])
@@ -576,12 +589,12 @@ static func _securities_tab(menu: FieldMenu, card: VBoxContainer) -> void:
 	left.custom_minimum_size.x = 348
 	cols.add_child(left)
 	left.add_child(AK.section("赤金基金", "GOLD FUNDS  %s" % _fmt(sec.value_lmd())))
-	var funds := Securities.FUNDS.keys()
+	var funds := sec.fund_ids()
 	gold_pick = posmod(gold_pick, funds.size())
 	var rows: Array = []
 	for f in funds:
 		var held := float((sec.funds.get(f, {}) as Dictionary).get("units", 0.0))
-		rows.append([str(Securities.FUNDS[f].name), "%.4f" % sec.nav(str(f)), "%.2f" % held])
+		rows.append([sec.fund_name(str(f)), "%.4f" % sec.nav(str(f)), "%.2f" % held])
 	_table(left, [["产品", 170, 0], ["净值", 80, 2], ["份额", 90, 2]], rows, gold_pick, func(i): gold_pick = i; ExchangeScreen.build(menu))
 	_gap(left, 4)
 	gold_amount = maxf(1.0, roundf(gold_amount))
@@ -852,8 +865,13 @@ static func strategies_page(menu: FieldMenu, stage: Control) -> void:
 	var ex := game.exchange
 	var sts := ex.strategies
 	var redo := _redo(menu)
+	if strat_mode == 1:
+		TutorialSpotlight.screen(game, ["交易所", "交易所/策略/基金"])  # i18n: skip
+		_funds_page(menu, stage)
+		return
 	# Left: the slots.
 	var left := _card(stage, Vector2(16, TOP + 38), Vector2(330, BOTTOM - TOP - 46), "策略槽", "SLOTS  %d / %d" % [sts.list.size(), sts.slots()])
+	left.add_child(ExchangeScreen._seg(["策略", "基金"], strat_mode, func(i): strat_mode = i; ExchangeScreen.build(menu), 12, 306.0))
 	var rows: Array = []
 	var picked := -1
 	for i in range(sts.list.size()):
@@ -997,6 +1015,125 @@ static func strategies_page(menu: FieldMenu, stage: Control) -> void:
 		if sts.create(tpl, strat_capital, strat_pool, strat_params, strat_dd, strat_days):
 			strat_pick = int(sts.list[-1].id)
 			backtest = {}
+		redo.call(), "blue", 200)
+
+## v0.6 第六期 §3.8: the funds Rhodes runs — the list, the picked one (its NAV
+## against the indices, its strategies and weights, its investors by country,
+## its fees and flows), a new one.
+static func _funds_page(menu: FieldMenu, stage: Control) -> void:
+	var game := menu.game
+	var ex := game.exchange
+	var rf := ex.rfunds
+	var redo := _redo(menu)
+	var left := _card(stage, Vector2(16, TOP + 38), Vector2(330, BOTTOM - TOP - 46), "基金", "FUNDS  %d / %d" % [rf.list.size(), RhodesFunds.FUND_MAX])
+	left.add_child(ExchangeScreen._seg(["策略", "基金"], strat_mode, func(i): strat_mode = i; ExchangeScreen.build(menu), 12, 306.0))
+	var rows: Array = []
+	var picked := -1
+	for i in range(rf.list.size()):
+		var f: Dictionary = rf.list[i]
+		if int(f.id) == rfund_pick: picked = i
+		var n := rf.nav(f)
+		rows.append([str(f.name), _fmt(rf.value(f)), "%.4f" % n, [_pct(n - 1.0), _tone(n - 1.0)]])
+	for i in range(maxi(0, RhodesFunds.FUND_MAX - rf.list.size())): rows.append([["空", AK.DIM], "", "", ""])
+	var ids: Array = rf.list.map(func(x): return int(x.id))
+	_table(left, [["基金", 100, 0], ["规模", 80, 2], ["净值", 60, 2], ["收益", 56, 2]], rows, picked, func(i):
+		if i < ids.size():
+			rfund_pick = int(ids[i])
+			rf_weights = []
+			rf_bt = {}
+		ExchangeScreen.build(menu))
+	var x := 356.0
+	var w := 524.0
+	var mid := VBoxContainer.new()
+	mid.add_theme_constant_override("separation", 6)
+	AK.put(stage, mid, Vector2(x, TOP + 38), Vector2(w, 0))
+	var f := rf.get_fund(rfund_pick)
+	if not rf_bt.is_empty():
+		var head := _row(mid, 10)
+		head.add_child(AK.section("组合回测", "BACKTEST"))
+		var close := AK.button("×", "plain", 12)
+		close.custom_minimum_size = Vector2(28, 24)
+		close.pressed.connect(func(): rf_bt = {}; ExchangeScreen.build(menu))
+		head.add_child(close)
+		_curve(mid, [rf_bt.equity], Vector2(w, 200))
+		var t := _tiles(mid, w)
+		_tile(t, "收益", _pct(float(rf_bt.ret)), _tone(float(rf_bt.ret)))
+		_tile(t, "最大回撤", _pct(-float(rf_bt.dd)), DOWN if float(rf_bt.dd) > 0.0 else AK.FG)
+		var crows: Array = []
+		for i in range(rf_bt.corr.size()):
+			var row: Array = [StrategyCatalog.name_of(str(rf_picks[i][0])) if i < rf_picks.size() else str(i)]
+			for j in range(rf_bt.corr.size()): row.append(["%.2f" % float(rf_bt.corr[i][j]), _tone(float(rf_bt.corr[i][j]))])
+			crows.append(row)
+		var ccols: Array = [["相关系数", 120, 0]]
+		for j in range(rf_bt.corr.size()): ccols.append([str(j + 1), 60, 2])
+		_table(mid, ccols, crows)
+	elif not f.is_empty():
+		var n := rf.nav(f)
+		var head := _row(mid, 10)
+		head.add_child(AK.section(str(f.name), "FUND"))
+		head.add_child(AK.label("%.4f" % n, 16, _tone(n - 1.0), AK.en()))
+		if int(f.frozen_until) > game.market.t: head.add_child(AK.tag("冻结", AK.RED, false))
+		_legend(mid, [["净值", AK.HOLO], ["指数", AK.MUTE]])
+		var bench: Array = []
+		var b0 := float(f.bench_hist[0]) if not f.bench_hist.is_empty() else 1.0
+		var n0 := float(f.nav_hist[0]) if not f.nav_hist.is_empty() else 1.0
+		for v in f.bench_hist: bench.append(float(v) / maxf(b0, 1e-9) * n0)
+		_curve(mid, [f.nav_hist, bench], Vector2(w, 104))
+		var t := _tiles(mid, w)
+		_tile(t, "规模", _fmt(rf.value(f)))
+		_tile(t, "30日", _pct(rf.score(f, 30)), _tone(rf.score(f, 30)))
+		_tile(t, "回撤", _pct(-(1.0 - n / maxf(float(f.peak), 1e-9))), DOWN if n < float(f.peak) else AK.FG)
+		_tile(t, "管理费", "%.1f%%" % (float(f.mgmt) * 100.0))
+		_tile(t, "业绩分成", "%.0f%%" % (float(f.perf) * 100.0))
+		_tile(t, "费用收入", _fmt(float(f.fees_in)))
+		if rf_weights.size() != f.subs.size(): rf_weights = f.subs.map(func(s): return float(s.weight))
+		for i in range(f.subs.size()):
+			var at := i
+			var wrow := ExchangeScreen._number(mid, StrategyCatalog.name_of(str(f.subs[i].tpl)), float(rf_weights[i]) * 100.0, 0, 5.0, 0.0, func(v): rf_weights[at] = maxf(0.0, v / 100.0); ExchangeScreen.build(menu), "%")
+			var eq_l := AK.label(_fmt(ex.strategies.equity(f.subs[i].st)), 12, AK.FG, AK.en())
+			eq_l.custom_minimum_size.x = 110
+			eq_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			wrow.get_parent().add_child(eq_l)
+		var hold := rf.by_country(f)
+		var keys := hold.keys()
+		keys.sort_custom(func(a, b): return float(hold[a]) > float(hold[b]))
+		var hrows: Array = []
+		var rest := 0.0
+		for i in range(keys.size()):
+			if i < 5: hrows.append([str(keys[i]), "%.1f%%" % (float(hold[keys[i]]) * 100.0)])
+			else: rest += float(hold[keys[i]])
+		if rest > 0.0: hrows.append(["其他", "%.1f%%" % (rest * 100.0)])
+		_table(mid, [["投资人", 300, 0], ["份额", 200, 2]], hrows)
+		var fid := int(f.id)
+		var brow := _row(mid)
+		_btn(brow, "调权重", true, func(): rf.set_weights(fid, rf_weights); redo.call(), "blue", 120)
+		_btn(brow, "再平衡", true, func(): rf.rebalance(fid); redo.call(), "plain", 120)
+		_btn(brow, "清盘", true, func(): rf.liquidate(fid); rfund_pick = -1; rf_weights = []; redo.call(), "plain", 120)
+	# Right: a new one.
+	var right := _card(stage, Vector2(890, TOP + 38), Vector2(374, BOTTOM - TOP - 46), "成立基金", "NEW")
+	ExchangeScreen._number(right, "种子资金", rf_seed, 0, 100000.0, float(RhodesFunds.FUND_SEED_MIN), func(v): rf_seed = v; ExchangeScreen.build(menu), "", func(): return float(game.gold))
+	_line(right, "有 %s / 需 %s" % [Economy.format(game.gold), Economy.format(roundi(rf_seed))], AK.FG if game.gold >= rf_seed else AK.RED, 11)
+	ExchangeScreen._number(right, "管理费", rf_mgmt * 100.0, 1, 0.5, 0.0, func(v): rf_mgmt = clampf(v / 100.0, 0.0, RhodesFunds.MGMT_MAX); ExchangeScreen.build(menu), "%")
+	ExchangeScreen._number(right, "业绩分成", rf_perf * 100.0, 0, 5.0, 0.0, func(v): rf_perf = clampf(v / 100.0, 0.0, RhodesFunds.PERF_MAX); ExchangeScreen.build(menu), "%")
+	_gap(right, 2)
+	right.add_child(AK.section("策略组合", "MIX  %d / %d" % [rf_picks.size(), RhodesFunds.FUND_STRATEGIES]))
+	var items: Array = StrategyCatalog.ORDER.map(func(t): return [str(t), StrategyCatalog.name_of(str(t))])
+	for i in range(rf_picks.size()):
+		var at := i
+		_dropdown(right, "策略 %d" % (i + 1), items, str(rf_picks[i][0]), func(id: String): rf_picks[at][0] = id; rf_bt = {}; ExchangeScreen.build(menu))
+		ExchangeScreen._number(right, "权重", float(rf_picks[i][1]) * 100.0, 0, 5.0, 0.0, func(v): rf_picks[at][1] = maxf(0.0, v / 100.0); ExchangeScreen.build(menu), "%")
+	var mrow := _row(right)
+	_btn(mrow, "＋", rf_picks.size() < RhodesFunds.FUND_STRATEGIES, func(): rf_picks.append(["S1", 1.0]); ExchangeScreen.build(menu), "plain", 60)
+	_btn(mrow, "－", rf_picks.size() > 1, func(): rf_picks.pop_back(); ExchangeScreen.build(menu), "plain", 60)
+	_gap(right, 6)
+	var arow := _row(right)
+	var bwhy := ex.strategies.backtest_refusal()
+	_btn(arow, "组合回测" if bwhy.is_empty() else bwhy, bwhy.is_empty(), func(): rf_bt = rf.backtest(rf_picks, rf_seed); ExchangeScreen.build(menu), "plain", 140)
+	var why := rf.create_refusal(rf_seed, rf_picks)
+	_btn(arow, "成立" if why.is_empty() else why, why.is_empty(), func():
+		if rf.create(rf_seed, rf_picks.duplicate(true), rf_mgmt, rf_perf):
+			rfund_pick = int(rf.list[-1].id)
+			rf_bt = {}
 		redo.call(), "blue", 200)
 
 ## The universe as dropdown rows, grouped: [id, name] or ["", group heading].

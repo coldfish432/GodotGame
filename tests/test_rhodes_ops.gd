@@ -75,6 +75,7 @@ func _upkeep(ex: Exchange, fin: RhodesFinance) -> void:
 	var personal := game.material_count("养成材料包")
 	fin.stock["养成材料包"] = need * 3
 	var seller := fin.cheapest("养成材料包")
+	var fuel_fl0 := ex.market.line_of(str(fin.cheapest_fuel().get("market", "fuel"))).fl
 	ex._new_day()
 	var bill: Dictionary = fin.bills[-1]
 	var shop: Dictionary = bill.items.filter(func(i): return i.facility == "workshop")[0]
@@ -93,7 +94,8 @@ func _upkeep(ex: Exchange, fin: RhodesFinance) -> void:
 	# MarketState.add_flow: this step's flow on the book (a faction's pending
 	# order there would be someone else's).
 	# 统一行情: a faction book's flow is its pack line's.
-	check("the bill's buying is order flow on that book", ex.market.line_of(str(fuel.market)).fl > 0.0)
+	# (The line's flow still holds the last world step's orders: the bill's is what it added.)
+	check("the bill's buying is order flow on that book", ex.market.line_of(str(fuel.market)).fl > fuel_fl0, [fuel_fl0, ex.market.line_of(str(fuel.market)).fl])
 	# Salaries in the home currency at the live rate.
 	game.base.roster.assign([Operators.AMIYA_GUARD, Operators.LAPPLAND])
 	var sal := fin.salary_lmd()
@@ -154,17 +156,23 @@ func _deposits(ex: Exchange, fin: RhodesFinance) -> void:
 	ex._new_day()
 	check("a day's interest at the floating rate", absf(float(fin.demand.lmd) - 10000.0 * (1.0 + rate)) < 0.5, fin.demand)
 	check("the balance itself earns nothing (v0.6)", true)
+	# v0.6 第二期 §3.4 C: the policy rate sets them (the cycle no longer does).
 	var e0 := ex.market.econ.e
+	var p0 := float(ex.market.policy.get("lmd", 0.02))
+	check("the deposit rate is the policy rate less the banks' margin", is_equal_approx(fin.demand_rate("lmd"), MarketMonetary.deposit_year(ex.market, "lmd") / 365.0 * BaseState.day_share()))
 	ex.market.econ.e = 1.0
-	check("the cycle lifts deposit rates by at most 30%%", is_equal_approx(fin.demand_rate("lmd"), RhodesFinance.DEMAND_RATE.lmd * 1.3))
-	ex.market.econ.e = -1.0
-	check("and lowers them by at most 30%%", is_equal_approx(fin.demand_rate("lmd"), RhodesFinance.DEMAND_RATE.lmd * 0.7))
+	var r_cycle := fin.demand_rate("lmd")
 	ex.market.econ.e = 0.0
+	check("the cycle does not move it", is_equal_approx(r_cycle, fin.demand_rate("lmd")))
+	ex.market.policy["lmd"] = p0 + 0.02
+	check("a hike of 2 points lifts it 2 points a year", absf((fin.demand_rate("lmd") - r_cycle) * 365.0 / BaseState.day_share() - 0.02) < 0.002)
+	ex.market.policy["lmd"] = p0
 	check("a 3-day term", fin.open_term("lmd", 20000, 3))
 	var t: Dictionary = fin.terms[-1]
 	var locked := float(t.rate)
-	ex.market.econ.e = 1.0
+	ex.market.policy["lmd"] = p0 + 0.02
 	check("its rate was locked when it was opened", is_equal_approx(float(fin.terms[-1].rate), locked) and fin.term_rate(3) > locked)
+	ex.market.policy["lmd"] = p0
 	ex.market.econ.e = e0
 	var g := game.gold
 	check("broken early: the principal back, no interest", fin.break_term(int(t.id)) and game.gold - g == 20000)
@@ -174,13 +182,17 @@ func _deposits(ex: Exchange, fin: RhodesFinance) -> void:
 	var out := fin.paid_total + fin.repaid_total
 	next_day()
 	var back := game.gold - g + (fin.paid_total + fin.repaid_total - out)
-	check("matured: the principal with its locked interest (%d)" % back, fin.terms.is_empty() and absi(back - roundi(20000 * (1.0 + locked))) <= 2)
+	# v0.6 §3.2: the balance itself earns 可露希尔's interest that day too.
+	var bal := roundi(maxf(0.0, float(g)) * RhodesFinance.ACCOUNT_LEND * fin.demand_rate("lmd") * (1.0 - RhodesFinance.CLOSURE_FEE))
+	var extra := back - roundi(20000 * (1.0 + locked))
+	check("matured: the principal with its locked interest (%d, the balance's interest %d)" % [back, bal], fin.terms.is_empty() and extra >= -2 and extra <= bal + 2)
 
 func _loans(ex: Exchange, fin: RhodesFinance) -> void:
 	game.gold = 100000
 	ex.loan = 0
 	var limit := fin.loan_limit()
-	check("the limit: net worth less the stock, ×0.5, never under the floor: %d" % limit, limit == maxi(RhodesFinance.LOAN_FLOOR, roundi(maxf(0.0, fin.net_worth() - fin.stock_value()) * 0.5)))
+	# v0.6 第六期 §3.9: × her rating's share of the line.
+	check("the limit: net worth less the stock, ×0.5 × the rating's share (%s), never under the floor: %d" % [fin.grade(), limit], limit == maxi(RhodesFinance.LOAN_FLOOR, roundi(maxf(0.0, fin.net_worth() - fin.stock_value()) * 0.5 * float(RhodesFinance.RATING_FACTOR[fin.grade()]))))
 	var stock_before := fin.loan_limit()
 	fin.stock["钉子"] = fin.stock_count("钉子") + 5000
 	check("the 罗德岛库存 is no collateral", fin.loan_limit() == stock_before)

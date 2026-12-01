@@ -118,12 +118,22 @@ func run() -> void:
 	check("a faction pays its staff and tax (%.0f out)" % -out, out < 0.0 and is_equal_approx(-out, wages + (50000.0 - wages) * t))
 	check("its sales are taken once", c.take_sales("karlan") == 0.0)
 	# 12. The float's dividend: 富裕 70%, 职员 30%, less the withholding.
-	var cash: Dictionary = m.households.state.lungmen.cash
-	var rich0 := float(cash.rich)
-	var clerk0 := float(cash.clerk)
-	var wht := float(RegionCatalog.info("lungmen").wht)
+	# v0.6 第五期: abroad its share of the float, the rest to the countries that fund the crowds.
+	var rich0 := {}
+	var clerk0 := {}
+	for r in m.households.state:
+		rich0[r] = float(m.households.state[r].cash.rich)
+		clerk0[r] = float(m.households.state[r].cash.clerk)
+	var wht := float(RegionCatalog.info(RegionCatalog.of_firm("swire")).wht)
+	var w_abroad := float(m.clearing.world.get(MarketClearing.TERRA, 0.0))
 	m.firms._retail_paid(m, "swire", 10000.0)
-	check("the float's dividend to the rich and the clerks", is_equal_approx(float(cash.rich) - rich0, 10000.0 * (1.0 - wht) * 0.7) and is_equal_approx(float(cash.clerk) - clerk0, 10000.0 * (1.0 - wht) * 0.3))
+	var d_rich := 0.0
+	var d_clerk := 0.0
+	for r in m.households.state:
+		d_rich += float(m.households.state[r].cash.rich) - float(rich0[r])
+		d_clerk += float(m.households.state[r].cash.clerk) - float(clerk0[r])
+	var to_abroad := w_abroad - float(m.clearing.world.get(MarketClearing.TERRA, 0.0))
+	check("the float's dividend: to the rich and the clerks 7:3, abroad its share (%.0f / %.0f / %.0f)" % [d_rich, d_clerk, to_abroad], is_equal_approx(d_rich * 3.0, d_clerk * 7.0) and is_equal_approx(d_rich + d_clerk + to_abroad, 10000.0 * (1.0 - wht)))
 	# 13. 维多利亚 (no faction): its own small trades take what its people buy (用户 2026-11-27).
 	c.local_due.erase("victoria")
 	c.hiring["victoria"] = 1.0

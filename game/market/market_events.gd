@@ -455,6 +455,10 @@ const FX_EVENTS := {
 	"F34": {"region": "萨米", "kind": "breaking", "hours": 24, "weight": 2, "title": "边境商栈克朗短缺",
 		"effects": [{"sel": "fx_sam", "jump": -0.05, "spread": 1.5}],
 		"field": [{"region": "snow", "kind": "post", "faction": "sami", "mult": 1.2}]},
+	# 玩家资金闭环修订案 v0.6 第二期 §3.4 I: 赤金's outlook (MarketGold.EVENTS); the
+	# price moves only through what it does to demand and, slowly, the mines.
+	"F35": {"region": "雷姆必拓", "kind": "breaking", "hours": 24, "weight": 1, "title": "雷姆必拓发现大型金矿", "effects": []},
+	"F36": {"region": "雷姆必拓", "kind": "breaking", "hours": 24, "weight": 1, "title": "雷姆必拓金矿事故停产", "effects": []},
 }
 
 const REGION_EVENTS := {

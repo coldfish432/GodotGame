@@ -126,6 +126,8 @@ func on_fire(m: MarketState, id: String, ev: Dictionary, picks: Dictionary, phas
 	var h: Dictionary = HOOKS.get(id, {})
 	# 资金闭环 H6: the infected's share.
 	m.households.on_event(m, id, own, phase)
+	# v0.6 第二期 §3.4 I: a find or a mine accident, on 赤金's outlook and output.
+	if phase.is_empty(): m.gold.on_event(id)
 	if phase == "true":
 		_stability(m, h.get("stab_true", {}), own)
 		_credit(m, id, h.get("credit_true", []), until)

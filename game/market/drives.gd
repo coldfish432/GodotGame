@@ -78,23 +78,49 @@ static func of(m: MarketState, pid: String, cat: String) -> Dictionary:
 	# D8: bad news on this pack in the last 6 hours, as far as it believes it.
 	var worth := inv * price
 	var frac := worth / maxf(worth + maxf(cash, 0.0), 1.0)
-	for k in range(m.news.size() - 1, maxi(-1, m.news.size() - 30), -1):
-		var n: Dictionary = m.news[k]
-		if int(n.t) < m.t - 6 * 3600: break
-		var moves: Dictionary = n.get("moves", {})
-		for q in moves:
-			if int(moves[q]) >= 0 or FactionCatalog.split(str(q))[1] != cat: continue
-			var cred := float(MarketState.CREDIBILITY.get(str(n.get("cred", "")), 0.8))
-			out.D8 = maxf(float(out.D8), cred * float(tr.get("credulity", 0.5)) * 2.0 * frac)
-	out.D8 = minf(float(out.D8), 1.0)
+	out.D8 = minf(bad_news(m, cat) * float(tr.get("credulity", 0.5)) * 2.0 * frac, 1.0)
 	# D9.
 	if m.plans != null and m.plans.policy_on(m, pid, cat): out.D9 = 1.0
 	return out
 
+## The most credible bad news on `cat` in the last 6 hours (of the last 30),
+## worked out once a step for every pack (it was read again for every
+## participant and pack: a sixth of the offline catch-up).
+static var _bad := {}
+static var _bad_id := -1
+static var _bad_t := -1
+static var _bad_n := -1
+static var _bad_last := ""
+
+static func bad_news(m: MarketState, cat: String) -> float:
+	var last: Dictionary = m.news[-1] if not m.news.is_empty() else {}
+	var last_key := str(last.get("t", 0)) + str(last.get("title", ""))
+	if _bad_id != m.get_instance_id() or _bad_t != m.t or _bad_n != m.news.size() or _bad_last != last_key:
+		_bad_id = m.get_instance_id()
+		_bad_t = m.t
+		_bad_n = m.news.size()
+		_bad_last = last_key
+		_bad = {}
+		for k in range(m.news.size() - 1, maxi(-1, m.news.size() - 30), -1):
+			var n: Dictionary = m.news[k]
+			if int(n.t) < m.t - 6 * 3600: break
+			var moves: Dictionary = n.get("moves", {})
+			for q in moves:
+				if int(moves[q]) >= 0: continue
+				var c := str(FactionCatalog.split(str(q))[1])
+				var cred := float(MarketState.CREDIBILITY.get(str(n.get("cred", "")), 0.8))
+				_bad[c] = maxf(float(_bad.get(c, 0.0)), cred)
+	return float(_bad.get(cat, 0.0))
+
 ## [rival pid, tension]: a faction's enemies; a firm's peers making the same.
+## A firm's peers come from the catalog (fixed): worked out once (they were
+## worked out for every pack every round, a tenth of the offline catch-up).
+static var _firm_rivals := {}
+
 static func rivals(m: MarketState, pid: String) -> Array:
 	var out: Array = []
 	if MarketLedgers.is_firm(pid):
+		if _firm_rivals.has(pid): return _firm_rivals[pid]
 		var mine: Dictionary = FirmCatalog.info(MarketLedgers.id_of(pid)).get("out", {})
 		for id in FirmCatalog.ORDER:
 			if id == MarketLedgers.id_of(pid): continue
@@ -103,6 +129,7 @@ static func rivals(m: MarketState, pid: String) -> Array:
 				if theirs.has(c):
 					out.append(["c:" + id, 0.3])
 					break
+		_firm_rivals[pid] = out
 		return out
 	var f := MarketLedgers.id_of(pid)
 	for b in m.actors.enemies_of(f):

@@ -143,9 +143,17 @@ func buy_back(shop: String, index: int) -> bool:
 	if not buyback_refusal(shop, index).is_empty(): return false
 	var entry: Dictionary = buyback[shop][index]
 	var cur := str(entry.currency)
+	# v0.6 第四期: bought back from whoever bought it (the faction; 可露希尔's 代售
+	# the anchor's; a field merchant abroad).
+	var undo0: Dictionary = entry.get("undo", {})
+	var who := "faction:" + str(undo0.faction) if undo0.has("faction") else (RhodesLedger.anchor_party(shop.substr(8)) if shop.begins_with("consign:") else "world")
 	if cur == "gold":
 		if not game._pay_gold(int(entry.price)): return false
-	elif not game.exchange.pay(cur, float(entry.price)): return false
+	else:
+		RhodesLedger.party(who)
+		var ok: bool = game.exchange.pay(cur, float(entry.price))
+		RhodesLedger.party_end()
+		if not ok: return false
 	buyback[shop].remove_at(index)
 	var item: Item = entry.item
 	game.inventory.add_stack(item)

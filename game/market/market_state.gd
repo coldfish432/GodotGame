@@ -308,6 +308,15 @@ var ratings := MarketRatings.new()
 var clearing := MarketClearing.new()
 ## 地区本币计价修订案 v0.2: each holder's own currency; exchange on the books.
 var money := MarketMoney.new()
+## 玩家资金闭环修订案 v0.6 第二期: the central banks' tools, saving, the fair P/E,
+## the currencies' character (MarketMonetary); 赤金's ledger (MarketGold).
+var monetary := MarketMonetary.new()
+## v0.6 第三期: imports, the lines' fair level, depth, spreads, swans (MarketCorner).
+var corner := MarketCorner.new()
+## v0.6 第五期: the regions' bond issues and register; the funds' real holdings.
+var issues := MarketIssues.new()
+var funds := MarketFunds.new()
+var gold := MarketGold.new()
 ## H0: the money audit (tests and probes only: MoneyAudit.enabled).
 var audit: MoneyAudit = null
 var stocks := {}           # firm id -> Book
@@ -348,6 +357,12 @@ func start(now: int, seed_value: int = 0) -> void:
 	hooks.load_data({})
 	clearing.load_data({})
 	money.load_data({})
+	monetary.load_data({})
+	gold.load_data({})
+	corner.load_data({})
+	issues.load_data({})
+	funds.load_data({})
+	Currencies.spread_x = {}
 	audit = MoneyAudit.new() if MoneyAudit.enabled else null
 	_init_currencies()
 	lines.clear()
@@ -522,7 +537,10 @@ func _move(b: Book, dt: int, hour: int, minute_of_day: int, lt: int) -> void:
 		b.pj += log(1.0 + size)
 		b.sh += log(1.0 + size)
 	# The day's mean wanders back to 1, slowly.
-	b.mu = exp(log(b.mu) * (1.0 - K_MEAN * dt) + rng.randfn(0.0, MEAN_NOISE * (FX_DAY * b.noise if b.fx else 1.0)) * root)
+	# v0.6 第三期 §3.5 B: a pack line's mean wanders back to its fair level (its
+	# cost × its scarcity, MarketCorner), the rest to 1.
+	var home := log(corner.fair_of(b.id)) if b.is_line and actors_on else 0.0
+	b.mu = exp(log(b.mu) * (1.0 - K_MEAN * dt) + home * K_MEAN * dt + rng.randfn(0.0, MEAN_NOISE * (FX_DAY * b.noise if b.fx else 1.0)) * root)
 	if absf(b.sh) > 0.0001: b.sh *= pow(0.5, dt / SHOCK_HALF)
 	var mult := float(m.get("mult", 1.0))
 	if b.fx: mult = 1.0 + (mult - 1.0) * FX_JUMP * b.noise
@@ -543,7 +561,8 @@ func _move(b: Book, dt: int, hour: int, minute_of_day: int, lt: int) -> void:
 		b.fe = b.fe * pow(0.5, dt / FAIR_HALF) + flow * calm
 	var move := (log(target) - x) * minf(1.0, pull * dt) + calm * (b.tr * ticks + HERDING * b.mo * dt + rng.randfn(0.0, vol) * root + beta * (_common - _crash) + IMPACT * flow)
 	# 里拉 weakens day by day (§1.4).
-	if b.fx: move += float(Currencies.info(b.cur).get("drift", 0.0)) * dt / DAY
+	# v0.6 第二期 §3.4 G: from its deficit now (里拉's 0.0003 a day is where it starts).
+	if b.fx: move += (monetary.drift_of(b.cur) if actors_on else float(Currencies.info(b.cur).get("drift", 0.0))) * dt / DAY
 	x += move
 	# News moves come in under the rate limit, the rest next window.
 	if t - b.w0 >= LIMIT_WINDOW:
@@ -637,6 +656,9 @@ func _world_step(dt: int) -> void:
 	firms.step(self, dt)
 	regions.step(self, dt)
 	fxflows.step(self, dt)
+	corner.step(self)
+	issues.step(self)
+	funds.step(self)
 	trade.step(self)
 	econ.step(self)
 	influence.step(self, dt)
@@ -647,11 +669,13 @@ func _world_step(dt: int) -> void:
 		var debt := 0.0
 		var deposits := 0.0
 		if rhodes != null:
-			debt = float(rhodes.loan)
-			deposits = rhodes.fin.deposits_lmd()
+			# v0.6 §3.2: what 可露希尔 owes the pool (she lends Rhodes), and what
+			# Rhodes keeps with her: the deposits and ACCOUNT_LEND of the balance.
+			debt = float(clearing.closure.get("pool_debt", 0.0))
+			deposits = RhodesLedger.pooled(self)
 		credit.rebuild(actors, firms, debt, deposits)
 		# G2: the households' deposits lend; G4: the regions' bonds borrow, each in its currency.
-		credit.add_pools(households.deposits(), regions.borrowing())
+		credit.add_pools(households.deposits(self), regions.borrowing(issues), monetary.facility)
 
 var _world_day := -1
 var _depth_cache := {}
@@ -679,7 +703,7 @@ func _depth_cached(market: String) -> float:
 ## factions' own flows keep the depth they were tuned on.
 const RHODES_DEPTH := 1.0
 
-func add_flow(market: String, lmd: float, who: String = "") -> void:
+func add_flow(market: String, lmd: float, who: String = "", paid: float = NAN) -> void:
 	var b: Book = books.get(market)
 	if b == null:
 		b = lines.get(market)
@@ -699,7 +723,7 @@ func add_flow(market: String, lmd: float, who: String = "") -> void:
 		b.fl += lmd
 		b.va += volume
 	if who == "rhodes_upkeep": actors.saw_upkeep(market)
-	if (who == "rhodes" or who == "rhodes_upkeep") and actors_on: clearing.settle_rhodes(self, market, volume * signf(lmd))
+	if (who == "rhodes" or who == "rhodes_upkeep") and actors_on: clearing.settle_rhodes(self, market, volume * signf(lmd), paid)
 	version += 1
 
 ## A rate book moved by `fraction` whole (an emergency intervention), released
@@ -983,6 +1007,8 @@ func depth(market: String) -> float:
 		return DEPTH_LMD
 	var d := DEPTH_LMD * float(FactionCatalog.info(b.faction).get("depth", 1.0)) * float(mods(market).get("depth", 1.0))
 	if not active(b.faction): d *= OFF_HOURS.depth
+	# v0.6 第三期 §3.5 C: as deep as its keeper's stock, cash and nerve.
+	if actors_on and not b.fx: d *= corner.depth_of(b.faction)
 	# The makers' money deepens every book (§3.8.5).
 	if actors_on: d *= 1.0 + clampf(actors.maker_share, 0.0, 0.6)
 	return maxf(d, 1000.0 * WORLD_SCALE)
@@ -1018,7 +1044,7 @@ func quota_mult(faction: String) -> float:
 
 ## Selling `value` (龙门币 of base price) into `market` pushes it down; it
 ## is order flow too (§3.4), Rhodes' own unless `who` says otherwise.
-func add_pressure(market: String, value: float, who: String = "rhodes") -> void:
+func add_pressure(market: String, value: float, who: String = "rhodes", paid: float = NAN) -> void:
 	var b: Book = books.get(market)
 	if b == null: return
 	var shown_value := value
@@ -1034,7 +1060,7 @@ func add_pressure(market: String, value: float, who: String = "rhodes") -> void:
 			if share < 1.0: _push_basis(b, -IMPACT * value * (1.0 - share) / maxf(depth(market), 1000.0 * WORLD_SCALE))
 		if who == "rhodes" and rhodes != null:
 			actors.rhodes_trade(self, b.faction, market, -shown_value)
-		if who == "rhodes": clearing.settle_rhodes(self, market, -shown_value)
+		if who == "rhodes": clearing.settle_rhodes(self, market, -shown_value, paid)
 	version += 1
 
 ## The books of a category the factions really trade (no thin ones), built
@@ -1072,7 +1098,8 @@ func rate_of(cur: String) -> float:
 ## Policy rate a year (§1.3).
 func policy_rate(cur: String) -> float:
 	# The cycle leans every rate a little (§3.6).
-	return float(policy.get(cur, Currencies.info(cur).get("rate", 0.0))) + (econ.policy_bias() if actors_on else 0.0)
+	# v0.6 第二期 §3.4 H: the cycle is measured, it no longer leans the rates.
+	return float(policy.get(cur, Currencies.info(cur).get("rate", 0.0)))
 
 func _init_currencies() -> void:
 	for cur in Currencies.ORDER:
@@ -1721,7 +1748,8 @@ func _calendar_sorted() -> bool:
 
 func _schedule_swan() -> void:
 	# 拍板: about 21 real days apart, × scale on the Rhodes clock.
-	var wait := -log(maxf(1e-9, rng.randf())) * SWAN_MEAN * BaseState.time_scale
+	# v0.6 第三期 §3.5 E: sooner in a fragile world (MarketCorner.swan_x).
+	var wait := -log(maxf(1e-9, rng.randf())) * SWAN_MEAN * BaseState.time_scale / maxf(corner.swan_x, 0.1)
 	var at := t + int(wait)
 	var id := MarketEvents.pick("swan", rng)
 	swan = {"at": at, "id": id, "precursor_at": (at - rng.randi_range(0, DAY)) if rng.randf() < 0.5 else -1, "precursor_done": false}
@@ -1791,7 +1819,7 @@ func to_data() -> Dictionary:
 		"post_boost": post_boost, "penguin": penguin, "cfd_halt": cfd_halt, "seasonal_scanned": seasonal_scanned,
 		"barter_seed": barter_seed, "next_flash": _next_flash_id, "chain": chain, "boosts": boosts, "factors": factors,
 		"policy": policy, "pegs": pegs, "caps": caps, "ripples": ripples, "field": field, "consign": consign, "custody": custody,
-		"world_scale": WORLD_SCALE, "fx_flows": fxflows.to_data(), "trade": trade.to_data(), "hooks": hooks.to_data(), "households": households.to_data(), "ratings": ratings.to_data(), "clearing": clearing.to_data(), "money": money.to_data(), "actors": actors.to_data(), "econ": econ.to_data(), "credit": credit.to_data(), "firms": firms.to_data(), "regions": regions.to_data(), "stocks": _stocks_data(), "world_day": _world_day}
+		"world_scale": WORLD_SCALE, "fx_flows": fxflows.to_data(), "trade": trade.to_data(), "hooks": hooks.to_data(), "households": households.to_data(), "ratings": ratings.to_data(), "clearing": clearing.to_data(), "money": money.to_data(), "monetary": monetary.to_data(), "gold": gold.to_data(), "corner": corner.to_data(), "issues": issues.to_data(), "funds": funds.to_data(), "actors": actors.to_data(), "econ": econ.to_data(), "credit": credit.to_data(), "firms": firms.to_data(), "regions": regions.to_data(), "stocks": _stocks_data(), "world_day": _world_day}
 
 func _stocks_data() -> Dictionary:
 	var out := {}
@@ -1904,6 +1932,14 @@ func load_data(d: Dictionary) -> void:
 	ratings.load_data(d.get("ratings", {}) if d.get("ratings") is Dictionary else {})
 	clearing.load_data(d.get("clearing", {}) if d.get("clearing") is Dictionary else {})
 	money.load_data(d.get("money", {}) if d.get("money") is Dictionary else {})
+	# v0.6 第二期: a save from before it starts them fresh; the households' savings
+	# are topped up at the next day's close (§3.4 J 旧存档迁移).
+	monetary.load_data(d.get("monetary", {}) if d.get("monetary") is Dictionary else {})
+	gold.load_data(d.get("gold", {}) if d.get("gold") is Dictionary else {})
+	corner.load_data(d.get("corner", {}) if d.get("corner") is Dictionary else {})
+	issues.load_data(d.get("issues", {}) if d.get("issues") is Dictionary else {})
+	funds.load_data(d.get("funds", {}) if d.get("funds") is Dictionary else {})
+	monetary.reapply(self)
 	if not unified_save: _migrate_unified()
 	_mods_dirty = true
 	for b in books.values():

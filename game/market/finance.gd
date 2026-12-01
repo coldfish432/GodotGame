@@ -51,6 +51,10 @@ const TERM_DAYS := [1, 3, 7]
 const TERM_RATE := {1: 0.0003, 3: 0.00045, 7: 0.0006}
 const DEPOSIT_ISSUER := {"lmd": "龙门商会", "gold": "喀兰贸易"}
 ## §3.7 / §3.5: the credit line.
+## 玩家资金闭环修订案 v0.6 §3.2: 可露希尔 places ACCOUNT_LEND of the balance in
+## the 龙门币 pool and passes its interest on less CLOSURE_FEE.
+const ACCOUNT_LEND := 0.8
+const CLOSURE_FEE := 0.1
 const LOAN_FACTOR := 0.5
 const LOAN_FLOOR := 20000
 const LOAN_BASE_RATE := 0.001
@@ -74,6 +78,11 @@ var harvest_to_stock := false
 ## paid out by Exchange.migrate_money.
 var demand := {"lmd": 0}
 var terms: Array = []          # {id, cur, amount, rate, days, due}
+## v0.6 §3.2: 罗德岛金库 — 龙门币 out of 可露希尔's hands: no interest, not lent,
+## not in the money the central bank counts.
+var vault := 0
+## What the balance has earned at 可露希尔 so far (for the tests and the bill).
+var account_interest := 0
 var auto_repay := true
 var reserve_days := RESERVE_DAYS
 var hot_day := -1
@@ -312,12 +321,13 @@ func _pay_family(facility: String, out: Dictionary) -> float:
 		if not seller.is_empty():
 			bought = ceili(need / unit_lmd(material))
 			cost = float(seller.unit_lmd) * bought
-			if not str(seller.market).is_empty(): ex.market.add_flow(str(seller.market), unit_lmd(material) * bought, "rhodes_upkeep")
+			# v0.6 第四期: the seller is paid what the bill pays it (_charge), not now.
+			if not str(seller.market).is_empty(): ex.market.add_flow(str(seller.market), unit_lmd(material) * bought, "rhodes_upkeep", 0.0)
 			need -= bought * unit_lmd(material)
 	# Whole units: what they came to over the share is the next days' (§6.3;
 	# at scale 1 each day rounds up on its own, as before).
 	carry[facility] = maxf(0.0, -need) if BaseState.time_scale > 1 else 0.0
-	out.items.append({"facility": facility, "material": material, "from_stock": used, "bought": bought, "cost": roundi(cost)})
+	out.items.append({"facility": facility, "material": material, "from_stock": used, "bought": bought, "cost": roundi(cost), "seller": str(seller_of(material)) if bought > 0 else ""})
 	return cost
 
 # --- 燃料储备 (燃料储备修订案 v0.6) -----------------------------------------------------
@@ -375,11 +385,13 @@ func burn_fuel(units: int) -> Dictionary:
 	var got := take_fuel(maxi(0, units))
 	var bought := int(got.short)
 	var cost := 0.0
+	var who := ""
 	if bought > 0:
 		var seller := cheapest_fuel()
 		cost = (float(seller.unit_lmd) if not seller.is_empty() else Fuel.unit_lmd()) * bought
-		if not seller.is_empty() and not str(seller.market).is_empty(): ex.market.add_flow(str(seller.market), Fuel.unit_lmd() * bought, "rhodes_upkeep")
-	return {"reserve": int(got.reserve), "tanks": int(got.tanks), "bought": bought, "cost": cost}
+		if not seller.is_empty() and not str(seller.market).is_empty(): ex.market.add_flow(str(seller.market), Fuel.unit_lmd() * bought, "rhodes_upkeep", 0.0)
+		who = str(seller.get("faction", ""))
+	return {"reserve": int(got.reserve), "tanks": int(got.tanks), "bought": bought, "cost": cost, "seller": who}
 
 ## The hub's day (§4): its units, held fuel first.
 func _pay_fuel(out: Dictionary) -> float:
@@ -391,7 +403,7 @@ func _pay_fuel(out: Dictionary) -> float:
 	var used := {}
 	if int(r.reserve) > 0: used["燃料储备"] = int(r.reserve)
 	if int(r.tanks) > 0: used[Fuel.TANK] = int(r.tanks)
-	out.items.append({"facility": "hub", "material": Fuel.RESERVE, "from_stock": used, "bought": int(r.bought), "cost": roundi(float(r.cost))})
+	out.items.append({"facility": "hub", "material": Fuel.RESERVE, "from_stock": used, "bought": int(r.bought), "cost": roundi(float(r.cost)), "seller": str(r.seller)})
 	return float(r.cost)
 
 ## Why `item` cannot be poured into the reserve ("" when it can).
@@ -446,6 +458,22 @@ func salary_lmd() -> float:
 		total += Exchange.live_lmd(cur, amount)
 	return total
 
+## v0.6 第四期: the salaries by each operator's home region (its currency's).
+func salary_by_region() -> Dictionary:
+	var out := {}
+	var idx := Economy.income_index(tier())
+	for id in _game().base.roster:
+		var cur := str(HOME.get(str(id), "lmd"))
+		var r := MarketMoney._home(cur)
+		if r.is_empty(): r = "lungmen"
+		var amount := Exchange.live_lmd(cur, Exchange.from_lmd(cur, SALARY_LMD * idx * BaseState.day_share()))
+		out[r] = float(out.get(r, 0.0)) + amount
+	return out
+
+## The seller of `material` today (the cheapest), "" when none.
+func seller_of(material: String) -> String:
+	return str(cheapest(material).get("faction", ""))
+
 ## The 08:00 boundary (Exchange._new_day): the bill, rations, deposits, the loan.
 func new_day() -> void:
 	var g := _game()
@@ -457,7 +485,14 @@ func new_day() -> void:
 	bill.salary = roundi(sal)
 	total += sal
 	bill.total = roundi(total)
-	_charge(total, bill)
+	# v0.6 第四期 §3.6: who the bill pays — each pack's seller, each operator's
+	# home (their pay to its households, its income tax to its treasury).
+	var dues: Array = []
+	for it in bill.items:
+		if float(it.cost) > 0.0: dues.append(["faction:" + str(it.seller) if not str(it.get("seller", "")).is_empty() else "world", float(it.cost)])
+	var by_home := salary_by_region()
+	for r in by_home: dues.append(["wages:" + str(r), float(by_home[r])])
+	_charge(total, bill, dues)
 	# The canteen's rations and 热餐.
 	if rations() > 0:
 		if _eat_rations():
@@ -473,6 +508,7 @@ func new_day() -> void:
 		stop_day = -1
 	_mature_terms()
 	_deposit_interest()
+	_balance_interest()
 	bill.interest = _loan_interest()
 	if auto_repay: _auto_repay(bill)
 	bill.stopped = stopped.duplicate()
@@ -484,7 +520,10 @@ func new_day() -> void:
 	today_out = 0.0
 	_mail_bill(bill)
 
-func _charge(total: float, bill: Dictionary) -> void:
+## What the bills still owe, by party (v0.6 第四期: paid pro rata when there is money).
+var owed := {}
+
+func _charge(total: float, bill: Dictionary, dues: Array = []) -> void:
 	var g := _game()
 	var lmd := ceili(total)
 	if g.gold < lmd:
@@ -493,14 +532,32 @@ func _charge(total: float, bill: Dictionary) -> void:
 		var take := mini(short, can)
 		if take > 0:
 			ex.loan += take
-			g.gold += take
+			_from_closure(take)
 			bill.borrowed = take
 	var paid := mini(lmd, g.gold)
-	g.gold -= paid
+	_pay_parties(paid, lmd, dues)
 	paid_total += paid
 	today_out += paid
 	arrears += lmd - paid
 	_update_stops()
+
+## Rhodes pays `paid` of `due`: each party its share; what is short is owed it.
+func _pay_parties(paid: int, due: int, dues: Array) -> void:
+	var g := _game()
+	var m := ex.market
+	RhodesLedger.begin()
+	g.gold -= paid
+	RhodesLedger.end()
+	var sum := 0.0
+	for d in dues: sum += float(d[1])
+	# The rounding up of the bill, and anything not itemised: the services.
+	if float(due) > sum: dues = dues + [["services", float(due) - sum]]
+	sum = maxf(sum, float(due))
+	var share := float(paid) / sum if sum > 0.0 else 0.0
+	for d in dues:
+		var x := float(d[1])
+		if m != null and RhodesLedger.inside(m): RhodesLedger.settle(m, str(d[0]), x * share)
+		if share < 1.0: owed[str(d[0])] = float(owed.get(str(d[0]), 0.0)) + x * (1.0 - share)
 
 func _update_stops() -> void:
 	stopped.clear()
@@ -516,8 +573,15 @@ func _pay_arrears() -> void:
 	var g := _game()
 	var pay := mini(ceili(arrears), g.gold)
 	if pay <= 0: return
-	g.gold -= pay
+	# v0.6 第四期: to whom it was owed, pro rata.
+	var dues: Array = []
+	for k in owed: dues.append([str(k), float(owed[k])])
+	var all := 0.0
+	for d in dues: all += float(d[1])
+	owed.clear()
+	_pay_parties(pay, maxi(pay, ceili(all)), dues)
 	arrears = maxf(0.0, arrears - pay)
+	if arrears <= 0.5: owed.clear()
 	_update_stops()
 
 func _mail_bill(bill: Dictionary) -> void:
@@ -533,30 +597,113 @@ func cycle_mult() -> float:
 	return ex.market.econ.deposit_mult() if ex.market.econ != null and ex.market.actors_on else 1.0
 
 ## Rates a trading day: the design's ÷ scale (§6.3).
+## v0.6 第二期 §3.4 C: they follow the policy rate (MarketMonetary.deposit_year:
+## the policy rate less the banks' margin; the terms a few points over); the
+## fixed table only before the world runs.
+func _live() -> bool:
+	return ex.market != null and ex.market.actors_on and ex.market.credit != null
+
 func demand_rate(cur: String) -> float:
+	if _live(): return MarketMonetary.deposit_year(ex.market, cur) / 365.0 * BaseState.day_share()
 	return float(DEMAND_RATE.get(cur, 0.0)) * cycle_mult() * BaseState.day_share()
 
 func term_rate(days: int) -> float:
+	if _live(): return MarketMonetary.term_year(ex.market, days) / 365.0 * BaseState.day_share()
 	return float(TERM_RATE.get(days, 0.0)) * cycle_mult() * BaseState.day_share()
+
+# --- 可露希尔 and Rhodes' money (v0.6 §3.2) --------------------------------------------------
+
+func _mk() -> MarketState: return ex.market
+
+func _ensure_closure() -> void:
+	if _mk() != null and _mk().clearing != null: RhodesLedger.seed_closure(_mk(), float(maxi(LOAN_FLOOR, loan_limit())))
+
+## 可露希尔 lends `lmd` to Rhodes (her cash, then the pool, then the central bank).
+func _from_closure(lmd: int) -> void:
+	_ensure_closure()
+	RhodesLedger.begin()
+	RhodesLedger.closure_pay(_mk(), lmd)
+	_game().gold += lmd
+	RhodesLedger.end()
+
+## Rhodes pays `lmd` back to 可露希尔.
+func _to_closure(lmd: int) -> void:
+	if lmd <= 0: return
+	_ensure_closure()
+	RhodesLedger.begin()
+	_game().gold -= lmd
+	RhodesLedger.closure_take(_mk(), lmd)
+	RhodesLedger.end()
+
+## Interest owed to Rhodes on what she keeps with 可露希尔: out of the 龙门币
+## pool's interest, then her own cash. Returns the whole 龙门币 paid.
+func _interest_due(lmd: float) -> int:
+	var whole := roundi(lmd)
+	if whole <= 0: return 0
+	var m := _mk()
+	if m != null and m.clearing != null:
+		var pot := float(m.clearing.pools.get(CreditPool.LMD, 0.0))
+		var from_pot := minf(pot, float(whole))
+		m.clearing.pools[CreditPool.LMD] = pot - from_pot
+		if float(whole) - from_pot > 0.0:
+			_ensure_closure()
+			RhodesLedger.closure_pay(m, float(whole) - from_pot)
+	return whole
+
+## Moves 龙门币 between the balance and the 金库 (both Rhodes': nothing to settle).
+func vault_in(amount: int) -> bool:
+	if ex.blocked() or amount <= 0 or _game().gold < amount: return false
+	RhodesLedger.begin()
+	_game().gold -= amount
+	vault += amount
+	RhodesLedger.end()
+	return true
+
+func vault_out(amount: int) -> bool:
+	if ex.blocked() or amount <= 0 or vault < amount: return false
+	RhodesLedger.begin()
+	vault -= amount
+	_game().gold += amount
+	RhodesLedger.end()
+	return true
+
+## The balance's day at 可露希尔: ACCOUNT_LEND of it lent, the interest less her fee.
+func _balance_interest() -> void:
+	var g := _game()
+	if g.gold <= 0: return
+	var gain := g.gold * ACCOUNT_LEND * demand_rate("lmd") * (1.0 - CLOSURE_FEE)
+	RhodesLedger.begin()
+	var paid := _interest_due(gain)
+	g.gold += paid
+	RhodesLedger.end()
+	account_interest += paid
+	today_in += paid
 
 func deposit(cur: String, amount: float) -> bool:
 	var whole := roundi(amount)
 	if ex.blocked() or cur != "lmd" or whole <= 0: return false
-	if not ex.pay(cur, whole): return false
-	demand.lmd = int(demand.get("lmd", 0)) + whole
-	return true
+	RhodesLedger.begin()
+	var ok := ex.pay(cur, whole)
+	if ok: demand.lmd = int(demand.get("lmd", 0)) + whole
+	RhodesLedger.end()
+	return ok
 
 func withdraw(cur: String, amount: float) -> bool:
 	var whole := roundi(amount)
 	if ex.blocked() or cur != "lmd" or whole <= 0 or int(demand.get("lmd", 0)) < whole: return false
+	RhodesLedger.begin()
 	demand.lmd = int(demand.lmd) - whole
 	ex.credit(cur, whole)
+	RhodesLedger.end()
 	return true
 
 func open_term(cur: String, amount: float, days: int) -> bool:
 	var whole := roundi(amount)
 	if ex.blocked() or cur != "lmd" or not days in TERM_DAYS or whole <= 0: return false
-	if not ex.pay(cur, whole): return false
+	RhodesLedger.begin()
+	var ok := ex.pay(cur, whole)
+	RhodesLedger.end()
+	if not ok: return false
 	terms.append({"id": _next_id, "cur": cur, "amount": whole, "rate": term_rate(days), "days": days, "due": today() + days})
 	_next_id += 1
 	return true
@@ -566,26 +713,32 @@ func break_term(id: int) -> bool:
 	if ex.blocked(): return false
 	for d in terms:
 		if int(d.id) == id:
+			RhodesLedger.begin()
 			terms.erase(d)
 			ex.credit(str(d.cur), float(d.amount))
+			RhodesLedger.end()
 			return true
 	return false
 
 func _mature_terms() -> void:
 	for d in terms.duplicate():
 		if int(d.due) <= today():
+			RhodesLedger.begin()
 			terms.erase(d)
-			var paid := roundi(float(d.amount) * pow(1.0 + float(d.rate), int(d.days)))
-			ex.credit(str(d.cur), paid)
-			today_in += Exchange.live_lmd(str(d.cur), paid - float(d.amount))
+			var gain := _interest_due(float(d.amount) * pow(1.0 + float(d.rate), int(d.days)) - float(d.amount))
+			ex.credit(str(d.cur), float(d.amount) + gain)
+			RhodesLedger.end()
+			today_in += Exchange.live_lmd(str(d.cur), gain)
 
 ## A day's interest on the demand deposit, rounded on its own (no remainder kept).
 func _deposit_interest() -> void:
 	for cur in demand.keys():
 		var held := int(demand[cur])
 		if held <= 0: continue
-		var gain := roundi(held * demand_rate(str(cur)))
+		RhodesLedger.begin()
+		var gain := _interest_due(held * demand_rate(str(cur)))
 		demand[cur] = held + gain
+		RhodesLedger.end()
 		today_in += Exchange.live_lmd(str(cur), gain)
 
 func deposits_lmd() -> float:
@@ -598,7 +751,7 @@ func deposits_lmd() -> float:
 
 ## Everything at the live rate less the debt, the 罗德岛库存 included.
 func net_worth() -> float:
-	return ex.account_value() + deposits_lmd() + holdings_lmd() + stock_value()
+	return ex.account_value() + deposits_lmd() + holdings_lmd() + stock_value() + vault
 
 ## Securities and strategies (P3–P5), at market.
 func holdings_lmd() -> float:
@@ -609,8 +762,57 @@ func holdings_lmd() -> float:
 
 # --- The credit line (§3.7, §3.7.1) -------------------------------------------------------
 
+# --- v0.6 第六期 §3.9: Rhodes' credit rating ------------------------------------------------
+
+## The grade's share of the credit line, and a notch's spread a year (Q37 / Q4).
+const RATING_FACTOR := {"AAA": 1.0, "AA": 0.95, "A": 0.9, "BBB": 0.8, "BB": 0.65, "B": 0.5, "CCC": 0.35, "C": 0.2}
+const RATING_NOTCH := 0.005
+## A mark (an overdue day's fifth, a forced sale, a margin call unmet) costs MARK_POINTS;
+## marks fade MARK_FADE a day.
+const MARK_POINTS := 12.0
+const MARK_FADE := 0.97
+var rating := ""
+var marks := 0.0
+
+func rating_score() -> float:
+	var nw := net_worth()
+	var lev := float(ex.loan) / maxf(nw + float(ex.loan), 1.0)
+	var size := clampf((log(maxf(nw, 1.0)) / log(10.0) - 5.0) / 3.0, 0.0, 1.0)
+	return 84.0 - 80.0 * lev - MARK_POINTS * marks + 10.0 * size
+
+static func grade_of(score: float) -> String:
+	var bands := [[90.0, "AAA"], [80.0, "AA"], [70.0, "A"], [60.0, "BBB"], [50.0, "BB"], [40.0, "B"], [25.0, "CCC"]]
+	for b in bands:
+		if score >= float(b[0]): return str(b[1])
+	return "C"
+
+func grade() -> String:
+	if rating.is_empty(): rating = grade_of(rating_score())
+	return rating
+
+## Notches under AAA.
+func notches() -> int:
+	return maxi(0, MarketRatings.GRADES.find(grade()))
+
+## A mark against her (an overdue day, a forced sale, a margin call unmet).
+func mark(amount := 1.0) -> void:
+	marks += amount
+	_regrade()
+
+func rating_day() -> void:
+	if ex.loan > 0 and loan_locked(): marks += 0.2
+	else: marks *= MARK_FADE
+	_regrade()
+
+func _regrade() -> void:
+	var was := grade()
+	rating = grade_of(rating_score())
+	if rating != was and ex.market != null:
+		var down := MarketRatings.GRADES.find(rating) > MarketRatings.GRADES.find(was)
+		ex.market.post_news("罗德岛信用评级%s至 %s" % ["下调" if down else "上调", rating], "罗德岛", [], {})
+
 func loan_limit() -> int:
-	var base := maxf(0.0, net_worth() - stock_value()) * LOAN_FACTOR
+	var base := maxf(0.0, net_worth() - stock_value()) * LOAN_FACTOR * float(RATING_FACTOR.get(grade(), 1.0))
 	var limit := maxi(LOAN_FLOOR, roundi(base))
 	return roundi(limit * 1.5) if _game().base.researched("loan_terms") else limit
 
@@ -619,7 +821,7 @@ func loan_limit() -> int:
 func loan_rate(debt: int = -1) -> float:
 	if debt < 0: debt = ex.loan
 	var base: float = ex.market.credit.base_rate(ex.market) if ex.market.credit != null and ex.market.actors_on else LOAN_BASE_RATE
-	var r := base + LOAN_DEBT_PREMIUM * step_share(debt)
+	var r := base + LOAN_DEBT_PREMIUM * step_share(debt) + notches() * RATING_NOTCH / 365.0
 	if _game().base.researched("loan_terms"): r *= LOAN_RESEARCH
 	return r * BaseState.day_share()
 
@@ -652,20 +854,23 @@ func severe() -> bool:
 func borrow(amount: int) -> bool:
 	if ex.blocked(): return false
 	if amount <= 0 or loan_locked() or ex.loan + amount > loan_limit(): return false
+	# v0.6 §3.2: and what 可露希尔 can raise (her cash and the pool's room; the
+	# central bank stands behind her, so this only bites when both are dry).
+	if _mk() != null and _mk().clearing != null:
+		_ensure_closure()
+		if float(amount) > RhodesLedger.closure_room(_mk()) and _mk().credit != null and not _mk().credit.can_lend(float(amount)): return false
 	ex.loan += amount
-	_game().gold += amount
+	_from_closure(amount)
 	_gold_mark = _game().gold
-	if ex.market.credit != null: ex.market.credit.player_borrowed(amount)
 	return true
 
 func repay(amount: int) -> bool:
 	if ex.blocked(): return false
 	amount = mini(amount, ex.loan)
 	if amount <= 0 or _game().gold < amount: return false
-	_game().gold -= amount
+	_to_closure(amount)
 	ex.loan -= amount
 	_gold_mark = _game().gold
-	if ex.market.credit != null: ex.market.credit.player_repaid(amount)
 	return true
 
 ## Compounded once a trading day; a 商业联合会担保函 waives the day (§3.7.1).
@@ -686,11 +891,10 @@ func _auto_repay(bill: Dictionary) -> void:
 	var spare := _game().gold - reserve()
 	if spare <= 0: return
 	var pay := mini(spare, ex.loan)
-	_game().gold -= pay
+	_to_closure(pay)
 	ex.loan -= pay
 	repaid_total += pay
 	bill["repaid"] = pay
-	if ex.market.credit != null: ex.market.credit.player_repaid(pay)
 
 ## Every step: arrears first; an overdue debt takes all 龙门币 income; past
 ## twice the limit the holdings are sold back to 1.5× (§3.7.1).
@@ -704,7 +908,7 @@ func step() -> void:
 	if ex.loan > 0 and loan_locked() and g.gold > _gold_mark:
 		var take := mini(g.gold - maxi(_gold_mark, 0), ex.loan)
 		if take > 0:
-			g.gold -= take
+			_to_closure(take)
 			ex.loan -= take
 			repaid_total += take
 	if ex.loan > 0 and severe(): liquidate()
@@ -713,23 +917,28 @@ func step() -> void:
 ## Sells in the plan's order until the debt is back to 1.5× the limit:
 ## strategies → shares, bonds, funds → term deposits → demand deposits.
 func liquidate() -> void:
+	mark()
 	var target := func(): return ex.loan <= roundi(loan_limit() * OVERDUE)
 	if ex.strategies != null and not target.call(): ex.strategies.liquidate_all("强制变卖")
 	if ex.securities != null and not target.call(): ex.securities.liquidate_until(target)
 	for d in terms.duplicate():
 		if target.call(): break
+		RhodesLedger.begin()
 		terms.erase(d)
 		ex.credit(str(d.cur), float(d.amount))
+		RhodesLedger.end()
 	for cur in demand.keys():
 		if target.call(): break
 		var held := float(demand[cur])
 		if held > 0.0:
+			RhodesLedger.begin()
 			demand[cur] = 0
 			ex.credit(str(cur), held)
+			RhodesLedger.end()
 	# What came in pays the debt.
 	var g := _game()
 	var pay := mini(g.gold, ex.loan)
-	g.gold -= pay
+	_to_closure(pay)
 	ex.loan -= pay
 	g.broadcast("PRTS：欠款超过额度两倍，已变卖持仓还款。")
 
@@ -737,9 +946,9 @@ func liquidate() -> void:
 
 func to_data() -> Dictionary:
 	return {"stock": stock.duplicate(), "harvest_to_stock": harvest_to_stock, "demand": demand.duplicate(), "terms": terms.duplicate(true),
-		"auto_repay": auto_repay, "reserve_days": reserve_days, "hot_day": hot_day, "stop_day": stop_day, "arrears": arrears,
+		"auto_repay": auto_repay, "reserve_days": reserve_days, "hot_day": hot_day, "stop_day": stop_day, "arrears": arrears, "owed": owed.duplicate(), "rating": rating, "marks": marks,
 		"stopped": stopped.duplicate(), "bills": bills.duplicate(true), "worth": worth.duplicate(true), "today_in": today_in, "today_out": today_out, "next_id": _next_id,
-		"carry": carry.duplicate(), "ration_carry": ration_carry}
+		"carry": carry.duplicate(), "ration_carry": ration_carry, "vault": vault}
 
 func load_data(d: Dictionary) -> void:
 	stock = {}
@@ -767,10 +976,14 @@ func load_data(d: Dictionary) -> void:
 	ration_carry = float(d.get("ration_carry", 0.0))
 	stop_day = int(d.get("stop_day", -1))
 	arrears = maxf(0.0, float(d.get("arrears", 0.0)))
+	owed = (d.get("owed", {}) as Dictionary).duplicate() if d.get("owed") is Dictionary else {}
+	rating = str(d.get("rating", ""))
+	marks = maxf(0.0, float(d.get("marks", 0.0)))
 	stopped = (d.get("stopped", []) as Array).duplicate() if d.get("stopped") is Array else []
 	bills = (d.get("bills", []) as Array).duplicate(true) if d.get("bills") is Array else []
 	worth = (d.get("worth", []) as Array).duplicate(true) if d.get("worth") is Array else []
 	today_in = float(d.get("today_in", 0.0))
 	today_out = float(d.get("today_out", 0.0))
 	_next_id = maxi(1, int(d.get("next_id", 1)))
+	vault = maxi(0, int(d.get("vault", 0)))
 	_gold_mark = -1

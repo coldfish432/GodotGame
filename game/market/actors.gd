@@ -30,6 +30,16 @@ const OUT_RANGE := Vector2(0.5, 4.0)
 ## 资金闭环 Q3: past ±CROWD_BAND of the start, CROWD_RETURN a day of the excess flows abroad (or in).
 const CROWD_BAND := 0.5
 const CROWD_RETURN := 0.02
+## v0.6 第二期 §3.4 B: a point of credit over the neutral rate, this much less keen to borrow.
+const BORROW_RATE_K := 10.0
+## v0.6 第二期 §3.4 B: how keen a faction is to borrow — less the dearer its
+## home pool's credit is against the neutral rate (0.2–1.5, 1 at neutral).
+static func borrow_keen(m: MarketState, f: String) -> float:
+	if m.credit == null: return 1.0
+	var home_c := CreditPool.home_of_faction(f)
+	var dear := m.credit.base_rate(m, home_c) * 365.0 - (m.monetary.neutral_of(home_c) if Currencies.LIST.has(home_c) else 0.02)
+	return clampf(1.0 - BORROW_RATE_K * dear, 0.2, 1.5)
+
 ## §3.8.7 drift.
 const DRIFT_STEP := 0.02
 const DRIFT_RANGE := 0.3
@@ -183,7 +193,7 @@ func place(m: MarketState, market: String, lmd: float, who: String, stock := fal
 	# 资金闭环 H1: the other side is paid (the caller moves its own cash).
 	if who.begins_with("rhodes") and not stock: m.clearing.settle_rhodes(m, market, amount)
 	else:
-		if who.begins_with("rhodes"): MoneyAudit.note(m, "rhodes", amount * (m.stocks[market] as MarketState.Book).i if m.stocks.has(market) else 0.0)
+		if who.begins_with("rhodes"): RhodesLedger.boundary(m, amount * (m.stocks[market] as MarketState.Book).i if m.stocks.has(market) else 0.0, who)
 		m.clearing.settle(m, market, amount, who, stock, pay)
 	return amount
 
@@ -312,7 +322,8 @@ func _decide_faction(m: MarketState, f: String) -> void:
 	if float(a.cash) < use_day * 3.0 and not held_firm.is_empty():
 		cands.append({"kind": "divest", "firm": held_firm, "amt": use_day * 5.0, "score": 0.7})
 	elif float(a.cash) < use_day * BORROW_BELOW and not bool(info.get("no_credit", false)) and int(a.get("borrowed_day", -1)) != _day and float(a.debt) < use_day * DEBT_DAYS:
-		cands.append({"kind": "borrow", "amt": use_day * 5.0, "score": 0.6})
+		var keen := borrow_keen(m, f)
+		cands.append({"kind": "borrow", "amt": use_day * 5.0 * keen, "score": 0.6 * keen})
 	if float(a.debt) > 0.0 and float(a.cash) > use_day * REPAY_ABOVE:
 		cands.append({"kind": "repay", "amt": minf(float(a.debt), float(a.cash) - use_day * REPAY_ABOVE), "score": 0.3 + (m.credit.debt_rate(m, CreditPool.home_of_faction(f), float(a.debt), float(a.get("debt_lmd", 0.0))) * 200.0 if m.credit != null else 0.2)})
 	# 资金闭环 H2: it invests what it has past its start (before, 5% of all its
@@ -411,7 +422,7 @@ func _act(m: MarketState, f: String, c: Dictionary) -> bool:
 			var spend := float(c.amt)
 			var got := m.firms.buy_shares(m, str(c.firm), spend, "faction:" + f)
 			if got <= 0.0: return false
-			a.cash = float(a.cash) - spend
+			a.cash = float(a.cash) - got * m.firms.share_price_lmd(str(c.firm), m)
 			a.shares[c.firm] = float(a.shares.get(c.firm, 0.0)) + got
 			return true
 	return false
@@ -435,7 +446,7 @@ func _friends_take(m: MarketState, seller: String, category: String, amount: flo
 # --- The crowds (§3.8.5) ---------------------------------------------------------------------
 
 func _decide_groups(m: MarketState) -> void:
-	var e := m.econ.e if m.econ != null else 0.0
+	var e := m.econ.drive() if m.econ != null else 0.0
 	maker_share = clampf(float(groups.maker.cash) / maxf(1.0, _crowd_total()), 0.0, 0.6)
 	m._depth_slot = -1
 	# 统一行情: the crowds trade the pack lines and the rate books.
@@ -817,7 +828,8 @@ func _army(m: MarketState, f: String, use_total: float) -> void:
 	if m.regions != null and m.regions.state.has(r):
 		var today: Dictionary = m.regions.state[r].today
 		today["wages"] = float(today.get("wages", 0.0)) + cost * 0.5
-	else: MoneyAudit.note(m, "army", -cost * 0.5)
+	# v0.6 §3.1: a faction with no region pays its army abroad (was lost).
+	else: m.clearing.world_pays(m, MarketClearing.TERRA, -cost * 0.5, "army")
 	for cat in ["weapon", "armor"]:
 		var market := best_seller(m, f, cat)
 		if market.is_empty(): continue

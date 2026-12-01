@@ -151,7 +151,8 @@ func fair_index(id: String) -> float:
 	if int(f.get("fair_round", -1)) == _round: return float(f.fair_i)
 	var r := cached_ratios(id)
 	var e := _e
-	var pe := float(FAIR_PE.get(str(r.class_id), 15.0)) * (1.0 + 0.2 * e)
+	# v0.6 第二期 §3.4 D: 1 ÷ (the policy rate + premium − growth); a rise cheapens it.
+	var pe := MarketMonetary.pe_at(float(FAIR_PE.get(str(r.class_id), 15.0)), float(_rate_shift.get(str(f.get("cur", "lmd")), 0.0))) * (1.0 + 0.2 * e)
 	var fair := maxf(float(r.eps_year) * pe, 0.5 * float(r.book_ps))
 	if (f.quarters as Array).size() < 2: fair = lerpf(base_lmd(id), fair, 0.3)
 	var v := clampf(fair / maxf(base_lmd(id), 0.01), 0.05, 20.0)
@@ -160,6 +161,9 @@ func fair_index(id: String) -> float:
 	return v
 
 var _e := 0.0
+## v0.6 第二期: each currency's policy rate less its opening rate, at the round's start.
+var _rate_shift := {}
+var _shift_round := -1
 var _fair_cache := {}
 var _ratio_cache := {}
 
@@ -178,7 +182,10 @@ func step(m: MarketState, dt: int) -> void:
 	if not _pending_new.is_empty():
 		for id in _pending_new: _add_firm(m, str(id), false)
 		_pending_new = []
-	_e = m.econ.e if m.econ != null else 0.0
+	_e = m.econ.drive() if m.econ != null else 0.0
+	if int(m.t / ROUND) != _shift_round:
+		_shift_round = int(m.t / ROUND)
+		for c in Currencies.ORDER: _rate_shift[c] = m.policy_rate(c) - float(Currencies.info(c).get("rate", 0.02))
 	for id in firms: _index_cache[id] = (m.stocks[id] as MarketState.Book).i if m.stocks.has(id) else 1.0
 	_ratio_cache.clear()
 	var day := MarketState.day_key(m.t)
@@ -251,13 +258,16 @@ func freight_income(m: MarketState, id: String, lmd: float, payer := "rhodes") -
 	t.ni = float(t.ni) + lmd * FREIGHT_MARGIN
 	t["freight"] = float(t.get("freight", 0.0)) + lmd
 	# A firm's books are in 龙门币 (FirmCatalog); the fare was converted twice before.
-	f.cash = float(f.cash) + lmd * FREIGHT_MARGIN
-	var paid := lmd * FREIGHT_MARGIN
+	# v0.6 §3.1: all the fare reaches the world: the margin and the fuel it buys;
+	# what it cannot buy this round stays with the firm.
+	var bought := 0.0
 	if m.actors != null and m.lines.has("fuel"):
 		var market := MarketActors.best_seller(m, "", "fuel")
-		if not market.is_empty(): paid += m.actors.place(m, market, fuel / maxf(m.index(market), 0.05), "firm:" + id) * m.index(market)
-	if payer == "world": m.clearing.world_pays(m, RegionCatalog.of_firm(id) if not RegionCatalog.of_firm(id).is_empty() else MarketClearing.TERRA, paid)
-	else: MoneyAudit.note(m, payer, paid)
+		if not market.is_empty(): bought = m.actors.place(m, market, fuel / maxf(m.index(market), 0.05), "firm:" + id) * m.index(market)
+	f.cash = float(f.cash) + lmd - bought
+	if payer == "world": m.clearing.world_pays(m, RegionCatalog.of_firm(id) if not RegionCatalog.of_firm(id).is_empty() else MarketClearing.TERRA, lmd)
+	elif payer == "rhodes": RhodesLedger.boundary(m, lmd)
+	else: MoneyAudit.note(m, payer, lmd)
 	if id == "penguin": freight += lmd
 
 ## Freight between two regions shared among the carriers by capacity, those
@@ -429,7 +439,8 @@ func _produce(m: MarketState, id: String, rounds := 1) -> void:
 	f.cash = float(f.cash) + rev - cogs - sga - rd - wages - interest
 	_overheads(m, region, sga + rd)
 	m.clearing.pay_interest(CreditPool.home_of_firm(str(f.cur)), interest)
-	if not (m.regions != null and m.regions.state.has(region)): MoneyAudit.note(m, "firm_wages", -wages)
+	# v0.6 §3.1: a firm with no region pays its staff abroad (was lost).
+	if not (m.regions != null and m.regions.state.has(region)): m.clearing.world_pays(m, MarketClearing.TERRA, -wages, "firm_wages")
 
 # --- The day and the quarter -----------------------------------------------------------------
 
@@ -456,12 +467,13 @@ func _day_close(m: MarketState) -> void:
 			var cost := float(f.capital) * 0.1
 			# 资金闭环 H3: the money raised is spent — half the builders' pay, half 建材 on the books.
 			if float(f.cash) >= cost: pass
-			elif m.credit != null and m.credit.tightness(home) < 1.0 and not m.credit.lender(Exchange.live_lmd(str(f.cur), cost), home).is_empty():
+			elif m.credit != null and m.credit.tightness(home) < 1.0 and not m.credit.lender(cost, home).is_empty():
 				# 货币与资金流修订案 v0.2 F3: its own currency's pool, else 龙门币's.
-				var from := m.credit.lender(Exchange.live_lmd(str(f.cur), cost), home)
+				# (v0.6 第二期: a firm's amounts are 龙门币 already; no second conversion.)
+				var from := m.credit.lender(cost, home)
 				f.debt = float(f.debt) + cost
 				if from != home: f.debt_lmd = float(f.get("debt_lmd", 0.0)) + cost
-				m.credit.borrowed(Exchange.live_lmd(str(f.cur), cost), from)
+				m.credit.borrowed(cost, from)
 				f.cash = float(f.cash) + cost
 				MoneyAudit.note(m, "credit", cost, str(f.cur))
 			else: _issue(m, str(id), cost)
@@ -573,7 +585,7 @@ func _stake(m: MarketState, id: String) -> void:
 	var spend := float(f.cash) * STAKE_SPEND
 	var n := buy_shares(m, best, spend, "firm:" + id)
 	if n <= 0.0: return
-	f.cash = float(f.cash) - spend
+	f.cash = float(f.cash) - n * share_price_lmd(best, m)
 	if not f.has("stakes"): f["stakes"] = {}
 	f.stakes[best] = float(f.stakes.get(best, 0.0)) + n
 
@@ -651,7 +663,7 @@ func _settle_tender(m: MarketState, e: Dictionary) -> void:
 					(h.get("stakes", {}) as Dictionary).erase(id)
 		if m.rhodes != null: m.rhodes.on_delist(id, price)
 		# 资金闭环 H1: Rhodes and the float are paid too, out of the bidder's cash.
-		MoneyAudit.note(m, "rhodes", -float(f.holders.get("rhodes", 0.0)) * price)
+		RhodesLedger.boundary(m, -float(f.holders.get("rhodes", 0.0)) * price)
 		m.clearing.crowds_take(m, -crowd * price)
 		f.holders = {"firm:" + bidder: shares}
 		if not bf.has("stakes"): bf["stakes"] = {}
@@ -674,7 +686,7 @@ func _settle_tender(m: MarketState, e: Dictionary) -> void:
 			bought += n
 			if w == "rhodes":
 				if m.rhodes != null and m.rhodes.securities != null: m.rhodes.securities.on_tender(id, price)
-				MoneyAudit.note(m, "rhodes", -n * price)
+				RhodesLedger.boundary(m, -n * price)
 			elif w.begins_with("faction:"):
 				var a: Dictionary = m.actors.factions.get(w.substr(8), {})
 				if not a.is_empty():
@@ -769,7 +781,7 @@ func _shortfall(m: MarketState, id: String, amount: float) -> void:
 		amount -= got
 	if amount <= 0.0: return
 	var home := CreditPool.home_of_firm(str(f.cur))
-	var lmd := Exchange.live_lmd(str(f.cur), amount)
+	var lmd := amount
 	if m.credit != null and float(f.debt) + amount <= float(f.capital) * DEBT_CAP and m.credit.tightness(home) < 1.5:
 		var from := m.credit.lender(lmd, home)
 		if not from.is_empty():
@@ -790,7 +802,7 @@ func _shortfall(m: MarketState, id: String, amount: float) -> void:
 func _default(m: MarketState, id: String) -> void:
 	var f := f_of(id)
 	var lost := float(f.debt) * DEFAULT_WRITE
-	if m.credit != null: m.credit.loss(CreditPool.home_of_firm(str(f.cur)), Exchange.live_lmd(str(f.cur), lost))
+	if m.credit != null: m.credit.loss(CreditPool.home_of_firm(str(f.cur)), lost)
 	f.debt = float(f.debt) - lost
 	if f.has("debt_lmd"): f.debt_lmd = float(f.debt_lmd) * (1.0 - DEFAULT_WRITE)
 	f.cap = float(f.cap) * DEFAULT_CAP
@@ -870,8 +882,12 @@ func _close_quarter(m: MarketState, id: String) -> void:
 ## Holders get their share: factions in cash, Rhodes through its account (§3.3).
 func _pay_holders(m: MarketState, id: String, per_share: float) -> void:
 	var f := f_of(id)
+	# (A register that holds more than there are — an old save — is paid by its share of them.)
+	var named_all := 0.0
+	for who in f.holders: named_all += maxf(0.0, float(f.holders[who]))
+	var scale := minf(1.0, float(f.shares) / maxf(named_all, 1e-9))
 	for who in f.holders:
-		var n := float(f.holders[who])
+		var n := float(f.holders[who]) * scale
 		if n <= 0.0: continue
 		var w := str(who)
 		if w.begins_with("faction:"):
@@ -883,28 +899,49 @@ func _pay_holders(m: MarketState, id: String, per_share: float) -> void:
 			# G4 交叉持股: a firm holder takes its dividend, less the withholding.
 			var h := f_of(w.substr(5))
 			if not h.is_empty(): h.cash = float(h.cash) + n * per_share - (m.regions.withhold(id, n * per_share) if m.regions != null else 0.0)
-	if m.rhodes != null and m.rhodes.securities != null: m.rhodes.securities.on_dividend(id, per_share)
+		elif w.begins_with("fund:") and m.funds != null:
+			# v0.6 第五期: a fund holds its shares on the register.
+			m.funds.dividend(w.substr(5), n * per_share - (m.regions.withhold(id, n * per_share) if m.regions != null else 0.0))
+	var due_rhodes := float(f.holders.get("rhodes", 0.0)) * per_share
+	var paid_rhodes := 0.0
+	if m.rhodes != null and m.rhodes.securities != null: paid_rhodes = m.rhodes.securities.on_dividend(id, per_share)
 	# 资金闭环 §7.1: the float's dividend to the retail (富裕 70% / 职员 30%), Rhodes' to her.
 	var named := 0.0
 	for who in f.holders:
 		if str(who) != "rhodes": named += float(f.holders[who])
-	MoneyAudit.note(m, "rhodes", -float(f.holders.get("rhodes", 0.0)) * per_share)
+	# v0.6: Rhodes in the books took what she was paid (a day's share, 时间缩放);
+	# the rest of hers stays with the firm.
+	if RhodesLedger.inside(m): f.cash = float(f.cash) + due_rhodes - paid_rhodes
+	else: MoneyAudit.note(m, "rhodes", -due_rhodes)
 	_retail_paid(m, id, maxf(0.0, float(f.shares) - named - float(f.holders.get("rhodes", 0.0))) * per_share)
 
 ## The retail of the firm's region paid `lmd` (a dividend, a tender, a buy-out):
 ## 富裕 70% / 职员 30% (§7.1), less the withholding its region keeps.
+## v0.6 第五期 §3.7 B / F: abroad takes its share of the float (what it bought
+## of it); the rest is the crowds', paid to the households of the countries that
+## funded them (before, all to the firm's region).
 func _retail_paid(m: MarketState, id: String, lmd: float) -> void:
 	if lmd <= 0.0: return
-	var r := RegionCatalog.of_firm(id)
-	if not m.households.state.has(r):
-		m.clearing.world_pays(m, MarketClearing.TERRA, -lmd)
-		return
 	var tax := m.regions.withhold(id, lmd) if m.regions != null else 0.0
-	var cash: Dictionary = m.households.state[r].cash
-	for s in MarketClearing.RETAIL: cash[s] = float(cash[s]) + (lmd - tax) * float(MarketClearing.RETAIL[s])
-	var hh: Dictionary = m.households.state[r]
-	hh["capital_in"] = float(hh.get("capital_in", 0.0)) + (lmd - tax) * float(MarketClearing.RETAIL.rich)
-	hh["capital_all"] = float(hh.get("capital_all", 0.0)) + lmd - tax
+	var net := lmd - tax
+	var f := f_of(id)
+	var named := 0.0
+	for who in f.get("holders", {}): named += float(f.holders[who])
+	var float_n := maxf(float(f.shares) - named, 1e-9)
+	var abroad_n := float(m.clearing.world_shares.get(id, 0.0)) / maxf(share_price_lmd(id, m), 0.01)
+	var to_abroad := net * clampf(abroad_n / float_n, 0.0, 1.0)
+	if to_abroad > 0.0: m.clearing.world_pays(m, MarketClearing.TERRA, -to_abroad, "float_abroad")
+	var w := m.clearing.crowd_weights(m)
+	if w.is_empty():
+		m.clearing.world_pays(m, MarketClearing.TERRA, -(net - to_abroad))
+		return
+	for r in w:
+		var x := (net - to_abroad) * float(w[r])
+		var cash: Dictionary = m.households.state[r].cash
+		for s in MarketClearing.RETAIL: cash[s] = float(cash[s]) + x * float(MarketClearing.RETAIL[s])
+		var hh: Dictionary = m.households.state[r]
+		hh["capital_in"] = float(hh.get("capital_in", 0.0)) + x * float(MarketClearing.RETAIL.rich)
+		hh["capital_all"] = float(hh.get("capital_all", 0.0)) + x
 
 func _restructure(m: MarketState, id: String) -> void:
 	var f := f_of(id)
@@ -1029,11 +1066,28 @@ func pick_for(faction: String, m: MarketState) -> String:
 			best = str(id)
 	return best
 
-## Buys `spend_lmd` of `id` for `who`; returns the shares (orders move the book over the round).
+## v0.6 第五期: the float never goes under MIN_FLOAT of the shares (the
+## registered holders could hold more than there are: a fund buying week after
+## week did, and was paid dividends on shares that did not exist — 压测: the
+## money ×10,000 in two years).
+const MIN_FLOAT := 0.2
+
+## The shares still to be had on the float (past MIN_FLOAT).
+func float_room(id: String) -> float:
+	var f := f_of(id)
+	if f.is_empty(): return 0.0
+	var named := 0.0
+	for who in f.get("holders", {}): named += maxf(0.0, float(f.holders[who]))
+	return maxf(0.0, float(f.shares) * (1.0 - MIN_FLOAT) - named)
+
+## Buys up to `spend_lmd` of `id` for `who` (no more than the float has);
+## returns the shares (orders move the book over the round). The caller pays
+## what they cost: the shares × share_price_lmd.
 func buy_shares(m: MarketState, id: String, spend_lmd: float, who: String) -> float:
 	var f := f_of(id)
 	if f.is_empty() or spend_lmd <= 0.0: return 0.0
-	var n := spend_lmd / maxf(share_price_lmd(id, m), 0.01)
+	var n := minf(spend_lmd / maxf(share_price_lmd(id, m), 0.01), float_room(id))
+	if n <= 0.0: return 0.0
 	f.holders[who] = float(f.holders.get(who, 0.0)) + n
 	_place_share(m, id, n * base_lmd(id), who)
 	return n
@@ -1054,7 +1108,7 @@ func sell_shares(m: MarketState, id: String, n: float, who: String) -> float:
 func _place_share(m: MarketState, id: String, lmd: float, who: String) -> void:
 	var done := m.actors.place(m, id, lmd, who, true)
 	if absf(lmd - done) > 1e-6:
-		if who.begins_with("rhodes"): MoneyAudit.note(m, "rhodes", (lmd - done) * ((m.stocks[id] as MarketState.Book).i if m.stocks.has(id) else 1.0))
+		if who.begins_with("rhodes"): RhodesLedger.boundary(m, (lmd - done) * ((m.stocks[id] as MarketState.Book).i if m.stocks.has(id) else 1.0), who)
 		m.clearing._settle_share(m, id, lmd - done, who)
 
 func holding(id: String, who: String) -> float:
@@ -1254,7 +1308,7 @@ func _list(m: MarketState, e: Dictionary) -> void:
 	f.shares = float(f.shares) + fresh
 	f.cash = float(f.cash) + value
 	# 资金闭环 H1: Rhodes paid for hers; the retail of its region (and abroad) the rest.
-	MoneyAudit.note(m, "rhodes", got * price)
+	RhodesLedger.boundary(m, got * price)
 	m.clearing.crowds_take(m, value - got * price)
 	f.listed = true
 	f.st = 0
@@ -1308,7 +1362,7 @@ func delist(m: MarketState, id: String) -> void:
 	var named := 0.0
 	for who in f.holders: named += float(f.holders[who])
 	m.clearing.crowds_take(m, -maxf(0.0, float(f.shares) - named) * per)
-	MoneyAudit.note(m, "rhodes", -float(f.holders.get("rhodes", 0.0)) * per)
+	RhodesLedger.boundary(m, -float(f.holders.get("rhodes", 0.0)) * per)
 	for who in f.holders:
 		var w := str(who)
 		if w.begins_with("faction:"):

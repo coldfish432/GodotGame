@@ -103,6 +103,8 @@ func step(m: MarketState, dt: int) -> void:
 	_trend_step(m)
 	_fund(m, rounds)
 	_banks(m, rounds)
+	# v0.6 第二期 §3.4 I: where demand puts 赤金 (its ledger), then the pull to it.
+	m.gold.step(m)
 	_gold_supply(m, rounds)
 	_extremes(m)
 
@@ -110,7 +112,7 @@ func step(m: MarketState, dt: int) -> void:
 
 ## Risk appetite: the cycle up, a panic and a wild market down; it falls fast and recovers slowly.
 func _risk_step(m: MarketState, dt: int) -> void:
-	var e := m.econ.e if m.econ != null else 0.0
+	var e := m.econ.drive() if m.econ != null else 0.0
 	var panic := maxf(0.0, m.factor("panic"))
 	var target := clampf(0.65 + 0.2 * e - 1.2 * maxf(0.0, panic - PANIC_FLOOR) - 0.3 * maxf(0.0, _wild(m, dt) - 1.0), 0.05, 0.95)
 	var half := RISK_DOWN_HALF if target < risk else RISK_UP_HALF
@@ -140,7 +142,8 @@ static func anchor(m: MarketState, c: String) -> float:
 ## How far a currency is over its anchor (+ = dearer than it should be); for
 ## 赤金, how far gold is over its anchor in 龙门币.
 static func off(m: MarketState, a: String) -> float:
-	if a == GOLD: return m.index(Currencies.book("lmd")) / maxf(anchor(m, "lmd"), 1e-6) - 1.0
+	# v0.6 第二期 §3.4 I: against where demand puts it (MarketGold.premium), not a fixed anchor.
+	if a == GOLD: return m.index(Currencies.book("lmd")) / maxf(anchor(m, "lmd") * exp(m.gold.premium), 1e-6) - 1.0
 	return anchor(m, a) / maxf(m.index(Currencies.book(a)), 1e-6) - 1.0
 
 func safety(m: MarketState, a: String) -> float:
@@ -282,7 +285,8 @@ var day_var := {}      # currency -> mean square of its daily log move
 func day_drop(c: String) -> float:
 	return maxf(CB_DAY_DROP, DROP_SDS * sqrt(float(day_var.get(c, 0.0))))
 
-## 赤金's supply: dear, it is sold out of mines and scrap; cheap, it is bought.
+## 赤金's supply: dear against where demand puts it (off reads MarketGold's
+## premium), it is sold out of hoards and scrap; cheap, it is bought.
 func _gold_supply(m: MarketState, rounds: int) -> void:
 	var dev := off(m, GOLD)
 	if absf(dev) < 0.01: return

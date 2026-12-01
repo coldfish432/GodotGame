@@ -257,7 +257,6 @@ func _consider(m: MarketState, pid: String) -> void:
 		if not on_cat(pid, str(cat)).is_empty(): continue
 		var line: MarketState.Book = m.lines.get(cat)
 		if line == null: continue
-		var d := MarketDrives.of(m, pid, str(cat))
 		var inv := MarketLedgers.inv(m, pid, str(cat))
 		var target := MarketLedgers.target(m, pid, str(cat))
 		var cap := MarketLedgers.capacity(m, pid, str(cat))
@@ -270,11 +269,18 @@ func _consider(m: MarketState, pid: String) -> void:
 		if inv > target * 1.5 and _cooled(m, pid, str(cat), "B5"): cands.append("B5")
 		# It steadies what it has a stake in: a pack it uses or makes.
 		var stake := made > 0.0 or MarketLedgers.use_day(m, pid, str(cat)) > 0.0
-		if not firm and stake and float(tr.order) >= 0.5 and absf(float(d.dev)) > STEADY_IN and _cooled(m, pid, str(cat), "B6"): cands.append("B6")
+		# (Its drives are weighed only when a plan is open to it: they cost most of the round.)
+		var d := {}
+		var steady := not firm and stake and float(tr.order) >= 0.5 and _cooled(m, pid, str(cat), "B6")
+		if steady:
+			d = MarketDrives.of(m, pid, str(cat))
+			if absf(float(d.dev)) > STEADY_IN: cands.append("B6")
 		if made > 0.0 and made / maxf(float(totals.prod), 1.0) >= 0.15 and _cooled(m, pid, str(cat), "B7"): cands.append("B7")
 		if not firm and float(tr.ambition) >= 0.6 and inv / maxf(float(totals.inv), 1.0) >= CORNER_SHARE and cash > float(totals.inv) * line.i * 0.5 and _cooled(m, pid, str(cat), "B8"): cands.append("B8")
 		if made > 0.0 and line.i < CUT_BELOW and MarketLedgers.pm(m, pid, str(cat)) == 1.0 and _cooled(m, pid, str(cat), "B10"): cands.append("B10")
 		if made > 0.0 and line.i > RAISE_ABOVE and MarketLedgers.pm(m, pid, str(cat)) == 1.0 and _cooled(m, pid, str(cat), "B11"): cands.append("B11")
+		if cands.is_empty(): continue
+		if d.is_empty(): d = MarketDrives.of(m, pid, str(cat))
 		for kind in cands:
 			var s := _score(str(kind), d)
 			if kind in ["B10", "B11"]: s += 0.2

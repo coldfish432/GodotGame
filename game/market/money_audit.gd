@@ -14,13 +14,18 @@ extends RefCounted
 
 static var enabled := false
 
-const REGISTERED := ["credit", "bonds", "world", "rhodes", "central", "fx"]
+## v0.6 §3.1: "rhodes" is Rhodes at the boundary when she is not in the books
+## (the market's own tests); "rhodes_game" the balance's changes no phase has
+## closed yet; "gold_bars" 赤金 bars passing between her and a holder's cash.
+## v0.6 第二期: "gold_mine", 雷姆必拓's miners paid in new money (its money is 赤金).
+const REGISTERED := ["credit", "bonds", "world", "rhodes", "central", "fx", "rhodes_game", "gold_bars", "gold_mine"]
 
 var buckets := {}      # bucket -> total since the start
 var today := {}        # bucket -> since the last close
 var history: Array = []   # {day, total, delta, noted, residual, leaks, buckets}
 var _last_total := NAN
 var _day := -1
+var _rhodes_in := false
 
 ## `cur`: the currency money was created in (credit, bonds, the opening
 ## savings: 地区本币计价 v0.2, not exchange); noted for the exchange whether
@@ -53,6 +58,16 @@ static func holdings(m: MarketState) -> Dictionary:
 			out.pending += float(td.get("wages", 0.0)) + float(td.get("firm_wages", 0.0)) + float(td.get("tax", 0.0))
 			out.pending += float(st.get("last_gov_pay", float(st.get("last_services", 0.0)) * MarketHouseholds.GOV_WAGE))
 	if m.clearing != null: out.pools = m.clearing.pool_total()
+	# v0.6 §3.1: Rhodes and 可露希尔.
+	out["rhodes"] = RhodesLedger.holdings(m) if RhodesLedger.inside(m) else 0.0
+	out["closure"] = float(m.clearing.closure.get("cash", 0.0)) if m.clearing != null else 0.0
+	# v0.6 第六期: Rhodes' funds' money (their investors').
+	out["rhodes_funds"] = 0.0
+	if RhodesLedger.inside(m) and (m.rhodes as Exchange).rfunds != null: out.rhodes_funds = (m.rhodes as Exchange).rfunds.cash_all()
+	# v0.6 第五期: the funds' cash.
+	out["funds"] = 0.0
+	if m.funds != null:
+		for id in m.funds.funds: out.funds += float(m.funds.funds[id].get("cash", 0.0))
 	return out
 
 static func total(m: MarketState) -> float:
@@ -67,6 +82,11 @@ func close(m: MarketState) -> void:
 	if day == _day: return
 	_day = day
 	var now := total(m)
+	# v0.6 §3.1: Rhodes joining the books (the game's start) starts the count afresh.
+	var rin := RhodesLedger.inside(m)
+	if rin != _rhodes_in:
+		_rhodes_in = rin
+		_last_total = NAN
 	if is_nan(_last_total):
 		_last_total = now
 		today.clear()

@@ -122,7 +122,11 @@ func sell_gold_bars(bars: int) -> bool:
 	if not (game.in_camp or game.in_base) or bars <= 0 or gold_available() < bars: return false
 	_pay_gold(bars)
 	var paid := bars * Economy.closure_bar_price()
+	# v0.6: 可露希尔 pays for the bars out of her books.
+	RhodesLedger.begin()
 	game.gold += paid
+	if game.exchange != null and game.exchange.market != null: RhodesLedger.closure_pay(game.exchange.market, float(paid))
+	RhodesLedger.end()
 	game.save_base(not game.in_base)
 	game.set_message("卖出赤金 ×%d：龙门币 +%s" % [bars, Economy.format(paid)])
 	return true

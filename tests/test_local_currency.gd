@@ -63,7 +63,7 @@ func run() -> void:
 	turn(m)
 	var size := mo._size(m, "vic")
 	check("money out of 维多利亚 to abroad: 1000 of 维多利亚镑 sold (× its size %.2f on the book)" % size, is_equal_approx(float(mo.pending.get("vic", 0.0)), -1000.0 * size) and size >= MarketMoney.SMALL_MIN and size <= 1.0, mo.pending)
-	check("its spread to 维多利亚's treasury", is_equal_approx(float(m.regions.state.victoria.treasury) - tr0, 1000.0 * float(Currencies.info("vic").get("spread", 0.005))))
+	check("its spread to 维多利亚's treasury", is_equal_approx(float(m.regions.state.victoria.treasury) - tr0, 1000.0 * float(Currencies.info("vic").get("spread", 0.005)) * Currencies.spread_mult("vic")))
 	# 3. Within the currency: nothing changed.
 	mo.pending.clear()
 	turn(m)

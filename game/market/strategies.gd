@@ -75,7 +75,11 @@ func default_pool(tpl: String) -> Array:
 
 func create(tpl: String, capital: float, pool: Array = [], params: Dictionary = {}, stop_dd := 0.2, end_days := 0) -> bool:
 	if ex.blocked() or not create_refusal(tpl, capital).is_empty(): return false
+	# v0.6 第六期: her money moves into the strategy's account (still hers).
+	RhodesLedger.begin()
 	ex.game.gold -= ceili(capital)
+	RhodesLedger.end()
+	capital = float(ceili(capital))
 	var p := StrategyCatalog.defaults(tpl)
 	for k in params: p[k] = params[k]
 	var st := {"id": _next_id, "tpl": tpl, "capital": capital, "cash": capital, "pos": {}, "params": p, "pool": pool if not pool.is_empty() else default_pool(tpl),
@@ -85,6 +89,35 @@ func create(tpl: String, capital: float, pool: Array = [], params: Dictionary = 
 	_next_id += 1
 	list.append(st)
 	return true
+
+## v0.6 第六期: a strategy for a fund (RhodesFunds): not in her slots, its money the fund's.
+func make_sub(tpl: String, capital: float) -> Dictionary:
+	var pool := default_pool(tpl)
+	var st := {"id": 0, "tpl": tpl, "capital": capital, "cash": capital, "pos": {}, "params": StrategyCatalog.defaults(tpl), "pool": pool,
+		"stop_dd": 1.0, "end_day": -1, "equity": [], "bench": [], "bench_start": {}, "peak": capital, "trades": 0, "wins": 0, "running": true, "state": {}, "start_t": m().t, "marks": []}
+	for mk in pool: st.bench_start[mk] = price(str(mk))
+	return st
+
+## Her strategies' money (RhodesLedger.holdings: hers).
+func cash_all() -> float:
+	var t := 0.0
+	for st in list: t += float(st.cash)
+	return t
+
+## Her strategies' longs on a pack line, base-price 龙门币 (hoarding), and shares of a firm (disclosure).
+func pack_value(category: String) -> float:
+	var t := 0.0
+	for st in list:
+		var p: Dictionary = st.pos.get(category, {})
+		if not p.is_empty() and float(p.qty) > 0.0: t += float(p.qty)
+	return t
+
+func shares_of(firm: String) -> float:
+	var t := 0.0
+	for st in list:
+		var p: Dictionary = st.pos.get("stock:" + firm, {})
+		if not p.is_empty() and float(p.qty) > 0.0: t += float(p.qty)
+	return t
 
 func get_strategy(id: int) -> Dictionary:
 	for st in list:
@@ -96,7 +129,13 @@ func stop(id: int, reason := "手动") -> bool:
 	var st := get_strategy(id)
 	if st.is_empty(): return false
 	_close_all(st)
-	ex.credit("lmd", maxf(0.0, float(st.cash)))
+	# v0.6 第六期: back to her balance (whole: the rounding abroad's; what is
+	# under nothing she owes no one, the exchange has taken it).
+	var back := maxf(0.0, float(st.cash))
+	RhodesLedger.begin()
+	ex.credit("lmd", back)
+	RhodesLedger.end()
+	m().clearing.world_pays(m(), MarketClearing.TERRA, float(roundi(back)) - back - minf(0.0, float(st.cash)), "rounding")
 	list.erase(st)
 	ex._say("策略 %s 已停止（%s）" % [StrategyCatalog.name_of(str(st.tpl)), reason], "strategy")
 	return true
@@ -134,7 +173,11 @@ func equity(st: Dictionary) -> float:
 # --- Trading -----------------------------------------------------------------------------
 
 ## Moves a position to `target_lmd` (signed value at today's price).
-func _trade_to(st: Dictionary, market: String, target_lmd: float) -> void:
+## v0.6 第六期: with their counterparty. What it pays (or is paid), cost in,
+## goes to the other side: the float for shares (the fee and spread to 喀兰贸易,
+## the exchange); abroad for a pack line or a currency. `who` "rhodes_fund":
+## a fund's, watched for self-dealing (RhodesFunds).
+func _trade_to(st: Dictionary, market: String, target_lmd: float, who := "rhodes_strategy", fund: Object = null) -> void:
 	var p := price(market) * unit_lmd(market)
 	if p <= 0.0: return
 	var pos: Dictionary = st.pos.get(market, {"qty": 0.0, "entry": p, "adds": 0})
@@ -144,6 +187,8 @@ func _trade_to(st: Dictionary, market: String, target_lmd: float) -> void:
 	var spread := m().spread(market) * 0.5 if not market.begins_with("stock:") else 0.002
 	var cost := absf(delta) * (StrategyCatalog.FEE + spread)
 	st.cash = float(st.cash) - delta - cost
+	if fund != null: fund.on_trade(market, delta)
+	elif ex.rfunds != null: ex.rfunds.note_personal(market, delta)
 	var closing := signf(delta) != signf(float(pos.qty)) and absf(float(pos.qty)) > 0.0
 	if closing:
 		var realised := (p - float(pos.entry)) * minf(absf(delta) / p, absf(float(pos.qty))) * signf(float(pos.qty))
@@ -156,24 +201,30 @@ func _trade_to(st: Dictionary, market: String, target_lmd: float) -> void:
 	else: st.pos[market] = pos
 	# The order moves the book (base-price 龙门币 of flow).
 	var flow := delta / maxf(price(market), 0.01) / unit_lmd(market) * unit_lmd(market)
-	if market.begins_with("stock:") and m().firms != null: m().firms._place_share(m(), market.substr(6), flow, "rhodes_strategy")
-	elif market.begins_with("stock:"): m().actors.place(m(), market.substr(6), flow, "rhodes_strategy", true)
-	else: m().actors.place(m(), market, flow, "rhodes_strategy")
+	if market.begins_with("stock:") and m().firms != null:
+		m().firms._place_share(m(), market.substr(6), flow, who)
+		ex.to_faction("karlan", cost)
+	elif market.begins_with("stock:"): m().actors.place(m(), market.substr(6), flow, who, true)
+	else:
+		m().actors.place(m(), market, flow, who)
+		if RhodesLedger.inside(m()):
+			if Currencies.is_fx(market): m().clearing.world_pays(m(), MarketClearing.TERRA, -(delta + cost), "strategy_fx")
+			else: m().clearing.world_goods(m(), MarketClearing.TERRA, market, -flow, (delta + cost) / flow if absf(flow) > 1e-9 else price(market), "strategy")
 	st.marks.append([m().t, market, delta])
 	if st.marks.size() > 60: st.marks = st.marks.slice(st.marks.size() - 60)
 
-func _close_all(st: Dictionary) -> void:
-	for mk in st.pos.keys(): _trade_to(st, str(mk), 0.0)
+func _close_all(st: Dictionary, who := "rhodes_strategy", fund: Object = null) -> void:
+	for mk in st.pos.keys(): _trade_to(st, str(mk), 0.0, who, fund)
 
 ## Weights (−1…1 of equity) into positions; the gross capped at 2× equity.
-func _apply(st: Dictionary, weights: Dictionary) -> void:
+func _apply(st: Dictionary, weights: Dictionary, who := "rhodes_strategy", fund: Object = null) -> void:
 	var eq := maxf(equity(st), 0.0)
 	var gross := 0.0
 	for k in weights: gross += absf(float(weights[k]))
 	var scale := minf(1.0, StrategyCatalog.MAX_GROSS / gross) if gross > 0.0 else 1.0
 	for mk in st.pos.keys():
-		if not weights.has(mk): _trade_to(st, str(mk), 0.0)
-	for mk in weights: _trade_to(st, str(mk), float(weights[mk]) * scale * eq)
+		if not weights.has(mk): _trade_to(st, str(mk), 0.0, who, fund)
+	for mk in weights: _trade_to(st, str(mk), float(weights[mk]) * scale * eq, who, fund)
 
 # --- The round ---------------------------------------------------------------------------
 
@@ -198,13 +249,18 @@ func new_day() -> void:
 		var eq := equity(st)
 		# A trading day is ÷ scale of the design's day (时间缩放策划案 v0.2 §6.3).
 		var share := BaseState.day_share()
-		st.cash = float(st.cash) - maxf(eq, 0.0) * StrategyCatalog.CUSTODY * share
+		# v0.6 第六期: custody and the carry with 喀兰贸易 (the exchange).
+		var custody := maxf(eq, 0.0) * StrategyCatalog.CUSTODY * share
+		st.cash = float(st.cash) - custody
+		ex.to_faction("karlan", custody)
 		for mk in st.pos:
 			var cur := Currencies.of_book(str(mk))
 			if cur.is_empty(): continue
 			# Short the book = holding the currency: it earns that currency's rate.
 			var lmd := float(st.pos[mk].qty) * price(str(mk))
-			st.cash = float(st.cash) - lmd * (m().policy_rate(cur) - m().policy_rate("lmd")) / 365.0 * share
+			var carry := lmd * (m().policy_rate(cur) - m().policy_rate("lmd")) / 365.0 * share
+			st.cash = float(st.cash) - carry
+			ex.to_faction("karlan", carry)
 		st.equity.append(roundi(equity(st)))
 		var bench := 0.0
 		for mk in st.bench_start: bench += price(str(mk)) / maxf(float(st.bench_start[mk]), 1e-6)

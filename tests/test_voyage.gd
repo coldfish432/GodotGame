@@ -201,9 +201,12 @@ func _stays() -> void:
 	v.set_stay("infected", true, now())
 	gold = game.gold
 	var paid_before := game.exchange.fin.paid_total + game.exchange.fin.repaid_total
+	var interest_before := game.exchange.fin.account_interest
 	later(3600 * 10)
 	# 运营策划案 §2: a trading day's bill may fall in those hours too.
 	var billed := game.exchange.fin.paid_total + game.exchange.fin.repaid_total - paid_before
+	# 玩家资金闭环修订案 v0.6 §3.2: the balance earns 可露希尔's interest too.
+	billed -= game.exchange.fin.account_interest - interest_before
 	check("ten hours away settle ten hours", gold - game.gold == inf * 10 + billed and ex.standing("rat") == 30 and ex.standing("lungmen") == 10, [gold - game.gold, ex.relations])
 	v.set_stay("infected", false, now())
 

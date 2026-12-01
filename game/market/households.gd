@@ -25,7 +25,11 @@ const SHARE := {"labor": 0.6, "clerk": 0.3, "rich": 0.1}
 const WAGE_SPLIT := {"labor": 0.45, "clerk": 0.40, "rich": 0.15}
 const PARTICIPATION := 0.6
 ## What a class spends of what it keeps, and of its savings a day.
-const MPC := {"labor": 0.9, "clerk": 0.75, "rich": 0.5}
+## v0.6 第二期 §3.4 J (Q48: 工资的 85%): the classes' shares, by the wage split a
+## mean of 0.85 (before 0.9 / 0.75 / 0.5, a mean of 0.78, with 1% of savings
+## spent a day on top; with the savings spent at WEALTH_DRAW it left 22% of pay saved).
+const MPC := {"labor": 0.95, "clerk": 0.84, "rich": 0.6}
+## (v0.6 第二期 §3.4 J: replaced by MarketMonetary.WEALTH_DRAW; kept for reference.)
 const DRAW := 0.01
 const SEED_DAYS := 30.0
 ## Of what it spends, the share on packs (the rest on services), and its basket.
@@ -77,8 +81,7 @@ const INFECT_NEWS_BACK_ODDS := 0.3
 ## authorities' services spending, its wage share.
 const FIRM_WAGE := 0.2
 const GOV_WAGE := 0.7
-## Deposits: the share the pool lends on, the share of the pool's rate paid on them.
-const DEPOSIT_LEND := 0.1
+## The share of the pool's rate paid on deposits.
 const DEPOSIT_RATE := 0.5
 ## People: growth a year; past MIGRATE_STAB and MIGRATE_U, MIGRATE_SHARE a
 ## month leaves for the calmest region.
@@ -150,6 +153,8 @@ func day_close(m: MarketState, r: String, today: Dictionary, gov_wages: float) -
 	var relief := u * lf * float(h.wage) * RELIEF
 	var rate := float(RegionCatalog.info(r).get("income", 0.0))
 	var spend := {}
+	var mpc_x := m.monetary.mpc_mult(m, r)
+	h["mpc_x"] = mpc_x
 	var total_tax := 0.0
 	var total_cons := 0.0
 	var total_pack := 0.0
@@ -158,7 +163,9 @@ func day_close(m: MarketState, r: String, today: Dictionary, gov_wages: float) -
 		var income := bill * float(WAGE_SPLIT[s]) + (relief if s == "labor" else 0.0)
 		var tax := (bill * float(WAGE_SPLIT[s])) * rate * float(PROGRESSIVE[s])
 		var keep := income - tax
-		var cons := maxf(0.0, keep * float(MPC[s]) + float(h.cash[s]) * DRAW)
+		# v0.6 第二期 §3.4 C / J: of what it keeps, by class, less when the real
+		# deposit rate is high; of its savings, a little (a wealth effect).
+		var cons := maxf(0.0, keep * float(MPC[s]) * mpc_x + float(h.cash[s]) * MarketMonetary.WEALTH_DRAW)
 		h.cash[s] = maxf(0.0, float(h.cash[s]) + keep - cons)
 		total_tax += tax
 		total_cons += cons
@@ -363,14 +370,30 @@ func month(m: MarketState) -> void:
 			dest.infected = (float(dest.pop) * float(dest.infected) + gone * float(h.infected)) / maxf(float(dest.pop) + gone, 1e-9)
 			dest.pop = float(dest.pop) + gone
 
-## Deposits a currency's pool lends on (CreditPool.rebuild).
-func deposits() -> Dictionary:
+## v0.6: capital income (interest, a fund's redemption) to `r`'s clerks (40%)
+## and rich (60%), counted as theirs for the rich's share of income (§7.1).
+func pay_savers(r: String, lmd: float) -> bool:
+	if lmd == 0.0 or not state.has(r): return false
+	var h: Dictionary = state[r]
+	var cash: Dictionary = h.cash
+	cash.clerk = float(cash.clerk) + lmd * 0.4
+	cash.rich = float(cash.rich) + lmd * 0.6
+	h["capital_in"] = float(h.get("capital_in", 0.0)) + lmd * 0.6
+	h["capital_all"] = float(h.get("capital_all", 0.0)) + lmd
+	return true
+
+## Deposits a currency's pool lends on (CreditPool.rebuild): v0.6 第二期 §3.4 J,
+## all of them less the reserve (雷姆必拓, on 赤金, keeps RIM_RESERVE back), and
+## the treasuries' too.
+func deposits(m: MarketState = null) -> Dictionary:
 	var out := {}
 	for r in state:
 		var cur := CreditPool.home_of_firm(str(RegionCatalog.info(str(r)).get("cur", "lmd")))
 		var total := 0.0
-		for s in STRATA: total += float(state[r].cash[s])
-		out[cur] = float(out.get(cur, 0.0)) + total * DEPOSIT_LEND
+		for s in STRATA: total += maxf(0.0, float(state[r].cash[s]))
+		if m != null and m.regions != null and m.regions.state.has(r): total += maxf(0.0, float(m.regions.state[r].treasury))
+		var keep := MarketMonetary.RIM_RESERVE if str(RegionCatalog.info(str(r)).get("cur", "lmd")) == "gold" else MarketMonetary.POOL_RESERVE
+		out[cur] = float(out.get(cur, 0.0)) + total * (1.0 - keep)
 	return out
 
 ## Consumption against its first month: what the service firms read (G3).
