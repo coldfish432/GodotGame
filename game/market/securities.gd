@@ -122,6 +122,13 @@ func sell_stock(firm: String, n: float) -> bool:
 func held(firm: String) -> float: return float((shares.get(firm, {}) as Dictionary).get("n", 0.0))
 
 ## A firm's dividend (Firms._pay_holders): cash into the firm's currency, or in kind (§3.3).
+## `lmd` in `cur` at the live rate (2026-11-30: the opening rate made a bond
+## bought in a currency stronger than at the start worth more than was paid at
+## once — 金券 +3.4%, bought and sold back for a sure gain — and dividends paid
+## in one off by the same).
+static func _in_cur(cur: String, lmd: float) -> float:
+	return lmd / maxf(Currencies.live_lmd_per_unit(cur), 1e-12)
+
 func on_dividend(firm: String, per_share_lmd: float) -> float:
 	var n := held(firm)
 	if n <= 0.0: return 0.0
@@ -142,9 +149,9 @@ func on_dividend(firm: String, per_share_lmd: float) -> float:
 		var each := RhodesFinance.unit_lmd(mat) if MaterialCatalog.MATERIALS.has(mat) else 0.0
 		var count := int(total / each) if each > 0.0 else 0
 		if count > 0: ex._deliver_goods(mat, count)
-		ex.credit(cur, Exchange.from_lmd(cur, total - count * each))
+		ex.credit(cur, _in_cur(cur, total - count * each))
 	elif kind != "none":
-		ex.credit(cur, Exchange.from_lmd(cur, total))
+		ex.credit(cur, _in_cur(cur, total))
 	ex.fin.today_in += total
 	dividends.append([today(), firm, roundi(total), kind])
 	if dividends.size() > 30: dividends = dividends.slice(dividends.size() - 30)
@@ -283,8 +290,8 @@ func buy_bond(issuer: String, lmd: float, days: int) -> bool:
 	else: _bond_payer_pay(issuer, cur, -lmd)
 	ex.to_faction(FX_DESK, float(paid) - lmd)
 	RhodesLedger.end()
-	bonds.append({"id": _next_id, "issuer": issuer, "cur": cur, "face": Exchange.from_lmd(cur, lmd), "coupon": bond_coupon(issuer), "rate0": m().policy_rate(cur),
-		"due": today() + days, "corp": issuer.begins_with("firm:"), "t0": m().t, "held": true})
+	bonds.append({"id": _next_id, "issuer": issuer, "cur": cur, "face": _in_cur(cur, lmd), "coupon": bond_coupon(issuer), "rate0": m().policy_rate(cur),
+		"due": today() + days, "corp": issuer.begins_with("firm:"), "t0": m().t, "held": true, "cost": paid})
 	_next_id += 1
 	return true
 
@@ -314,6 +321,15 @@ func nav(fund: String) -> float:
 	if m().funds != null and m().funds.funds.has(fund): return m().funds.nav(m(), fund)
 	return float(fund_nav.get(fund, 1.0))
 
+## 用户 2026-11-30 (浮动线、浮动盈亏): a fund's NAV a day (live funds only).
+func nav_history(fund: String) -> Array:
+	return m().funds.nav_history(fund) if m().funds != null else []
+
+## A bond's mark against what was paid for it, 龙门币 (NAN for one bought
+## before its cost was kept).
+func bond_gain(b: Dictionary) -> float:
+	return bond_value(b) - float(b.cost) if b.has("cost") else NAN
+
 func fund_ids() -> Array:
 	if m().funds != null and not m().funds.funds.is_empty(): return m().funds.funds.keys()
 	return FUNDS.keys()
@@ -339,8 +355,8 @@ func on_allotment(e: Dictionary, got: float) -> void:
 		if back > 0: ex.game.gold += back
 		RhodesLedger.end()
 		if take > 0.0:
-			bonds.append({"id": _next_id, "issuer": str(s.cur), "cur": str(s.cur), "face": Exchange.from_lmd(str(s.cur), take), "coupon": float(e.rate), "rate0": m().policy_rate(str(s.cur)),
-				"due": today() + int(e.term), "corp": false, "t0": m().t, "held": true, "issue": int(e.id)})
+			bonds.append({"id": _next_id, "issuer": str(s.cur), "cur": str(s.cur), "face": _in_cur(str(s.cur), take), "coupon": float(e.rate), "rate0": m().policy_rate(str(s.cur)),
+				"due": today() + int(e.term), "corp": false, "t0": m().t, "held": true, "issue": int(e.id), "cost": int(s.paid) - back})
 			_next_id += 1
 		ex._say("%s国债配售 %s（%.0f%%），利率 %.2f%%" % [RegionCatalog.name_of(str(e.region)), Economy.format(roundi(take)), share * 100.0, float(e.rate) * 100.0], "fill")
 		got = 0.0

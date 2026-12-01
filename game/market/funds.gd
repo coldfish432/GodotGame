@@ -48,6 +48,13 @@ func start(m: MarketState) -> void:
 	_add_index_funds(m)
 	for id in funds: _seed(m, str(id))
 
+## The days of NAV a fund keeps for its line.
+const NAV_KEEP := 240
+
+## Its NAV a day, oldest first (empty before its first close).
+func nav_history(id: String) -> Array:
+	return (funds.get(id, {}) as Dictionary).get("nav_hist", [])
+
 func _add_index_funds(m: MarketState) -> void:
 	for r in RegionCatalog.ORDER:
 		var id := index_id(r)
@@ -123,6 +130,10 @@ func step(m: MarketState) -> void:
 	_add_index_funds(m)
 	for id in funds:
 		var f: Dictionary = funds[id]
+		# 用户 2026-11-30 (加上走势线): its NAV once a day, for the 证券 page's line.
+		if not f.has("nav_hist"): f["nav_hist"] = []
+		(f.nav_hist as Array).append(snappedf(nav(m, str(id)), 0.0001))
+		if (f.nav_hist as Array).size() > NAV_KEEP: f.nav_hist = (f.nav_hist as Array).slice((f.nav_hist as Array).size() - NAV_KEEP)
 		# The fee to its issuer.
 		var fee := value_lmd(m, str(id)) * FEE_DAY * BaseState.day_share()
 		if fee > 0.0 and m.actors.factions.has(str(f.issuer)):

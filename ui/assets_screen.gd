@@ -596,6 +596,19 @@ static func _securities_tab(menu: FieldMenu, card: VBoxContainer) -> void:
 		var held := float((sec.funds.get(f, {}) as Dictionary).get("units", 0.0))
 		rows.append([sec.fund_name(str(f)), "%.4f" % sec.nav(str(f)), "%.2f" % held])
 	_table(left, [["产品", 170, 0], ["净值", 80, 2], ["份额", 90, 2]], rows, gold_pick, func(i): gold_pick = i; ExchangeScreen.build(menu))
+	# 用户 2026-11-30: the picked fund's NAV line, and what it cost against what it is worth.
+	if not funds.is_empty():
+		var fid := str(funds[gold_pick])
+		var hist := sec.nav_history(fid)
+		if hist.size() >= 2: _curve(left, [hist], Vector2(348, 64))
+		var hf: Dictionary = sec.funds.get(fid, {})
+		if not hf.is_empty():
+			var worth := float(hf.units) * sec.nav(fid)
+			var gain := worth - float(hf.get("cost", 0.0))
+			var ft := _tiles(left, 348)
+			_tile(ft, "成本", "%.2f" % float(hf.get("cost", 0.0)))
+			_tile(ft, "市值", "%.2f" % worth)
+			_tile(ft, "浮动盈亏", "%+.2f" % gain, _tone(gain))
 	_gap(left, 4)
 	gold_amount = maxf(1.0, roundf(gold_amount))
 	ExchangeScreen._number(left, "赤金", gold_amount, 0, 1.0, 1.0, func(v): gold_amount = maxf(1.0, roundf(v)); ExchangeScreen.build(menu), "块", func(): return float(ex.home_bars()))
@@ -639,8 +652,10 @@ static func _securities_tab(menu: FieldMenu, card: VBoxContainer) -> void:
 	for b in sec.bonds:
 		var bid := int(b.id)
 		var name := FirmCatalog.name_of(str(b.issuer).substr(5)) if bool(b.corp) else Currencies.name_of(str(b.cur))
-		held_rows.append([name, _fmt(sec.bond_value(b)), "%d 天" % (int(b.due) - ex.fin.today()), _cell_btn("卖出", true, func(): sec.sell_bond(bid); redo.call(), 52)])
-	_table(right, [["持有债券", 130, 0], ["市值", 80, 2], ["到期", 60, 2], ["", 70, 2]], held_rows)
+		var gain := sec.bond_gain(b)
+		var gain_cell: Variant = "—" if is_nan(gain) else [("+" if gain >= 0.0 else "") + _fmt(gain), _tone(gain)]
+		held_rows.append([name, _fmt(sec.bond_value(b)), gain_cell, "%d 天" % (int(b.due) - ex.fin.today()), _cell_btn("卖出", true, func(): sec.sell_bond(bid); redo.call(), 52)])
+	_table(right, [["持有债券", 96, 0], ["市值", 72, 2], ["浮动盈亏", 72, 2], ["到期", 44, 2], ["", 56, 2]], held_rows)
 
 # --- 企业 ---------------------------------------------------------------------------------
 

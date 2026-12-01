@@ -84,7 +84,9 @@ func _securities() -> void:
 	check("the shares at today's price: %.1f" % n, absf(n - 100000.0 / m.firms.share_price_lmd("blacksteel", m)) < 0.01 and absf(m.firms.holding("blacksteel", "rhodes") - n) < 1e-6)
 	var lmd_before := game.gold
 	sec.on_dividend("blacksteel", 2.0)
-	check("a 金券 cash dividend lands as whole 龙门币 at the live rate", game.gold - lmd_before == roundi(Exchange.live_lmd("col", Exchange.from_lmd("col", n * 2.0))))
+	# (2026-11-30: its 龙门币 in 金券 at the live rate, so it lands as what it was —
+	# the opening rate paid it off by 金券's move since.)
+	check("a 金券 cash dividend lands as whole 龙门币: what it was (%d / %.1f)" % [game.gold - lmd_before, n * 2.0 * BaseState.day_share()], absi(game.gold - lmd_before - roundi(n * 2.0 * BaseState.day_share())) <= 1)
 	check("its order is on the share book", m.actors.pending.has("s|blacksteel"))
 	# 用户 2026-11-24: 主要持有人只显示势力和其他公司，散户不显示.
 	m.firms.buy_shares(m, "blacksteel", 50000.0, "faction:rhine")

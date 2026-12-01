@@ -64,6 +64,9 @@ func run() -> void:
 	var off := 0.0
 	for firm in w: off = maxf(off, absf(m.firms.holding(str(firm), "fund:" + idx) * m.firms.share_price_lmd(str(firm), m) / v - float(w[firm])))
 	check("near its weights after the rebalance (worst %.3f)" % off, off < 0.05)
+	# 用户 2026-11-30 (浮动线): a fund keeps its NAV a day for the 证券 page's line.
+	var hist := sec.nav_history(idx)
+	check("%s keeps its NAV a day (%d days, last %.4f)" % [idx, hist.size(), float(hist[-1]) if not hist.is_empty() else 0.0], hist.size() >= 2 and absf(float(hist[-1]) - fs.nav(m, idx)) < 0.05)
 	# Rhodes buys and redeems, balanced.
 	game.base.receive(MaterialCatalog.create(Economy.GOLD_ID, 60))
 	var r_buy := residual(func(): sec.buy_fund(idx, 8.0))
@@ -132,6 +135,16 @@ func run() -> void:
 	check("an issue announced %d days ahead, in the news" % MarketIssues.NOTICE_DAYS, str(e.status) == "notice" and m.news.slice(maxi(0, m.news.size() - 3)).any(func(x): return "将于" in str(x.title)))
 	var r_sec := residual(func(): sec.buy_bond("col", 100000.0, 7))
 	check("before it opens, a 金券 bond is bought from the float (residual %.2f)" % r_sec, sec.bonds.size() > 0 and absf(r_sec) < 2.0)
+	var bb: Dictionary = sec.bonds[-1]
+	check("its cost is kept: the gain is its mark less what was paid (%.0f − %.0f)" % [sec.bond_value(bb), float(bb.get("cost", -1))], bb.has("cost") and float(bb.cost) >= 100000.0 and is_equal_approx(sec.bond_gain(bb), sec.bond_value(bb) - float(bb.cost)))
+	# (2026-11-30: its face was at the opening rate, its mark at the live one — 金券
+	# stronger than at the start, bought and sold back at once paid 3.4%.)
+	var g_rt := game.gold
+	sec.buy_bond("col", 100000.0, 7)
+	var rt: Dictionary = sec.bonds[-1]
+	check("worth what it cost less the exchange's spread (%.0f against %.0f)" % [sec.bond_value(rt), float(rt.cost)], sec.bond_gain(rt) <= 0.0 and sec.bond_gain(rt) > -float(rt.cost) * 0.02)
+	sec.sell_bond(int(rt.id))
+	check("bought and sold back at once: no gain (%d)" % (game.gold - g_rt), game.gold <= g_rt)
 	iss._day_step(m, int(e.open))
 	check("open for subscriptions", str(e.status) == "open" and iss.open_in("col") != null)
 	var gold0 := game.gold
@@ -141,6 +154,7 @@ func run() -> void:
 	var r_close := residual(func(): iss._day_step(m, int(e.close)))
 	check("closed: covered %.1f×, priced at %.2f%% (%.2f%%–%.2f%%), in the news (residual %.2f)" % [float(e.cover), float(e.rate) * 100.0, float(e.lo) * 100.0, float(e.hi) * 100.0, r_close], str(e.status) == "done" and float(e.rate) >= float(e.lo) - 1e-9 and float(e.rate) <= float(e.hi) + 1e-9 and absf(r_close) < 2.0)
 	check("Rhodes allotted pro rata: a bond at the issue's rate", sec.subs.is_empty() and sec.bonds.size() == n_bonds + 1 and is_equal_approx(float(sec.bonds[-1].coupon), float(e.rate)))
+	check("an allotted bond's cost is what she paid for her share (%d)" % int(sec.bonds[-1].get("cost", -1)), int(sec.bonds[-1].get("cost", -1)) > 0 and int(sec.bonds[-1].cost) <= int(gold0 - game.gold) + 600000)
 	tot = 0.0
 	for k in iss.register("columbia"): tot += float(iss.register("columbia")[k])
 	check("the register moved by the issue, still Σ 1 (%.4f)" % tot, absf(tot - 1.0) < 1e-6)
