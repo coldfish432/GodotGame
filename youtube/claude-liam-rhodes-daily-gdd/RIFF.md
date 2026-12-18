@@ -38,6 +38,8 @@ B16 — Verdict. The document's loop, content and controls are in the build, and
 
 B19 — Plausibility auditing: the lower city's bridges passed every test, but playing showed they hid the fight, so commit one F B C removed them. Problem formulation: the jungle camp pursuit rule, written before any code. Tool orchestration: this assignment's order, the brief first, the audit failing before its fix, the films last. Interpretive judgement: every sprite must read as its Arknights original. Executive integration: one repository since Assignment two, every layer in one game.
 
+B20 — One more record, from the repository itself. The first GDScript file is dated September sixteenth, and git begins on October third. By December fourth there were fifty eight commits and about one hundred thirty two thousand lines of GDScript, built up assignment by assignment.
+
 B17 — Your turn. Pick one human decision pending line, say no single correct time to leave. Ask Walker to rewrite it as a hypothesis with a test: five new players, and a log of the floor each one leaves on. If they all leave on the same floor, the pillar failed. This is Liam, signing off.
 
 B18 — (no narration: stock jingle only)

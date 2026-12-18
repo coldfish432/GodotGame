@@ -1,0 +1,59 @@
+hash,date,subject,GDScript,Shader,Python,Scene
+722c8111,2026-10-03T11:17:20-04:00,Downfall: Godot project with in-run relic system and Arknights-scale combat,14042,68,9115,6
+0ba7d279,2026-10-04T12:57:46-04:00,"Relics from Integrated Strategies only, special gear, inventory UI; stop tracking .md docs",15335,68,9115,6
+2c5fa1ac,2026-10-07T16:13:40-04:00,"Add generated audio, relic and item icons, GUI screens, revised base and run rules",22240,68,14215,6
+b26ed1d7,2026-10-07T16:16:29-04:00,Create ../evidence before running suites so a fresh clone passes,22240,68,14215,6
+100dce3e,2026-10-07T16:23:35-04:00,Commit the music and stings that a broad ignore rule left out,22240,68,14215,6
+b413e29a,2026-10-12T12:20:32-04:00,Terraced field maps with ramps and walled cliffs; route markers in a random far room,30885,163,20648,6
+ceada157,2026-10-12T14:02:24-04:00,Add the first Blender terrace assets with a preview scene and checks,31064,163,21229,63
+141c7589,2026-10-13T23:53:07-04:00,"Map kit, encounter set pieces, NPC art, English language option, relic drop rates",35486,300,25643,63
+2ebf2fb2,2026-10-15T11:32:05-04:00,"Equipment prefixes, rolled stats, city streets, threat patrols and more",39775,321,27492,63
+448151ee,2026-10-18T23:28:49-04:00,"Ignore official PRTS character references, review zips and engine logs",39775,321,27492,63
+892c7277,2026-10-18T23:30:39-04:00,Base rooms rebuilt as 3D models with painted materials,39830,321,28209,63
+a44d0be2,2026-10-18T23:30:40-04:00,"City, Siracusa and terrain kit models with their Blender scripts",39830,321,32747,63
+c61a5993,2026-10-18T23:30:42-04:00,"Recruited operator, doctor and base crew sprites",39889,321,33384,63
+942d3842,2026-10-18T23:30:43-04:00,"Gear icons, N4 enemy boards and UI art",39916,321,36012,63
+f32c8051,2026-10-18T23:30:44-04:00,"Exchange and factions, recruit kits, base 3D scene, Siracusa map, contamination and loot changes",53874,484,36443,63
+14df8d8c,2026-10-18T23:34:02-04:00,Keep the Siracusa street comparison sheet local,53874,484,36443,63
+dce6b134,2026-10-22T18:16:43-04:00,"Faction specials, Rhodes deck 2 farm and canteen, and pending base, field and UI work",73819,492,46885,63
+cea374d6,2026-10-22T23:08:27-04:00,"Tutorial, base main line, first-run rules, Dobermann and Kal'tsit",75489,492,47140,63
+3bef11b1,2026-10-23T14:12:42-04:00,"Trade packs at the exchange, Closure's consignment, and order-panel layout fixes",76744,492,47140,63
+08cf2739,2026-10-23T15:33:10-04:00,Standalone exchange terminal and ticker with a one-writer save lock,77441,492,47140,63
+34cf5a0c,2026-10-23T15:33:43-04:00,"Loading screen, E to open vaults, Rhodes protective-line icons, exit crash fix, and pending work",77811,492,47366,63
+de918ed6,2026-10-23T23:11:12-04:00,"Save slots, warehouse revision, tutorial tour, base movement and pending work",78018,492,47527,63
+ad2c118f,2026-10-24T13:12:14-04:00,"Elemental damage, six-colour rarity ladder, regional affixes, and pending work",79724,492,47719,63
+214764a5,2026-10-24T13:37:05-04:00,"First base visit: three-station intro right after the waking talk, then move and dodge",79817,492,47719,63
+704f89ba,2026-10-24T14:16:45-04:00,"D3D12 on Windows with a graphics-card setting, and the workbench tutorial step",80010,492,47719,63
+d75b6000,2026-10-25T00:05:40-04:00,"Relic balance revision, route map, in-run saves, enemy aggro, depth-only rarity",83073,492,47967,63
+0fb55b32,2026-11-05T22:29:27-05:00,"Boss showcases, lost operators, faction rewards, GameManager modules and lean export",95097,769,49999,277
+5708a67e,2026-11-11T15:02:45-05:00,"Base station hotkeys, a breathing E prompt, auto-treat after a fall, tips wait out fights",95677,769,49999,277
+4b06eaec,2026-11-11T15:03:47-05:00,"GPU particle rollout (策划案 v0.6): hits, weather on the ground, status looks",99223,924,49999,1822
+fee5c8f9,2026-11-11T15:03:58-05:00,"Snowfield props rebuilt: fallen pines, angular rocks, the arena stump",99371,924,50513,1822
+d83ec4f9,2026-11-17T12:49:38-05:00,"Rhodes upkeep, finance and market AI (运营与资产管理策划案 v0.12 P1–P5)",103916,924,50746,1822
+a0981717,2026-11-17T12:49:55-05:00,"Exchange asset pages, first-open screen intros and the economy tutorial",105739,924,50746,1822
+385f916b,2026-11-17T12:50:08-05:00,Rename the game to 罗德岛日常 / Rhodes Daily,105746,924,50746,1822
+2db2efcd,2026-11-17T21:00:57-05:00,"Fuel reserve (燃料储备修订案 v0.6): fuel units, cans, barrels",106601,924,50746,1822
+969e4869,2026-11-17T21:01:15-05:00,Two whole monies (货币精简与取整修订案 v1.0): 龙门币 and 赤金 bars,106669,924,50746,1822
+ac0b2ed2,2026-11-17T21:01:16-05:00,"Fix the terminal, item-icon and Siracusa suites",106672,924,50746,1822
+e2732607,2026-11-18T12:38:13-05:00,Add a game README with screenshots,106672,924,50746,1822
+37ea53d3,2026-11-21T00:39:56-05:00,"Expand the README: gameplay, loot and the economy",106514,924,50746,1822
+3d4caaeb,2026-11-21T00:45:08-05:00,Contract board (合同板修订案 v0.1): department cards replace the order board,107007,924,50746,1822
+3bac73db,2026-11-21T01:13:26-05:00,Rhodes time scale (罗德岛时间缩放策划案 v0.2): Rhodes runs ×8 on its own clock,107535,924,50746,1822
+22651e36,2026-11-21T15:05:19-05:00,"Overpass bridges (立交桥修订案 v0.1): six floors in ten, in every region",108008,924,50931,1822
+456ba631,2026-11-22T16:57:17-05:00,"A7 methods in the game: strike frames, wave rig, enemy frame table, animation cleanup",110452,924,51117,2062
+4678647b,2026-11-22T21:19:44-05:00,"Exchange: one K line per pack, faction quotes as line x (1 + basis)",112393,924,51117,2062
+1fbc309a,2026-11-22T21:26:36-05:00,City: no lower-city skybridges; vault mouth where the floor really opens,112440,924,51117,2062
+5adad996,2026-11-24T13:08:26-05:00,"Tutorial cards for every page left, exchange order tutorials, English overflow fixes",112920,924,51117,2062
+5025de4d,2026-11-25T13:26:09-05:00,"Resistance matters (抗性为王修订案 v0.4), element conversion affixes, element ring and reactions, boss and field music",116181,924,51448,2062
+ce3aa722,2026-11-28T15:44:54-05:00,"Economy model: regions, firms, households, money closure, local currency, central banks, indices",125696,924,51448,2062
+a7c5bb79,2026-11-28T15:46:52-05:00,README: the economy model and how to play the market,125696,924,51448,2062
+99092240,2026-11-28T17:24:34-05:00,Rename to 罗德岛的日常; goods CFD from the market page trades the pack line,125697,924,51448,2062
+f2df2282,2026-11-30T21:33:34-05:00,"Money closure v0.6 phases 1-6: Rhodes in the books, money and gold, market shocks, regional bonds and funds, Rhodes funds",130763,924,51448,2062
+29aa3468,2026-11-30T21:34:33-05:00,Close the post arbitrage: a faction never buys back for more than it sells,130785,924,51448,2062
+ec438270,2026-11-30T21:38:31-05:00,Size service firms and faction industries to what each region spends on services,130976,924,51448,2062
+32e2a4c2,2026-11-30T21:38:41-05:00,"Fix the audit's one-day residuals: funds paid in tenders and delistings, prices never move inside a trade",131238,924,51448,2062
+7ae94baf,2026-11-30T23:34:25-05:00,New-save page with market size (vast / moderate / small),131590,924,51448,2062
+76bf20b0,2026-11-30T23:34:35-05:00,"Securities page: fund NAV line, cost and floating P&L; bonds valued at the live rate",131765,924,51448,2062
+da0d66ff,2026-12-01T00:35:08-05:00,Show Rhodes' credit rating on the credit page; funds among a firm's holders,131775,924,51448,2062
+5566c9e6,2026-12-01T00:50:40-05:00,Export whitelist for v0.2.0 (tools/export_manifest.py),131775,924,51448,2062
+dd66ee56,2026-12-04T19:02:55-05:00,Add an English README; bring both up to the money-closure features,131775,924,51448,2062

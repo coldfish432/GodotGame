@@ -39,3 +39,14 @@
   the export was rebuilt from the clean clone at the filmed game source, with the
   same 8241 paths and a clean smoke run (the repository's
   `evidence/a10/EXPORT.txt`, second record); the board's claims hold for both.
+
+## Added after the second render (B20)
+
+- B20 shows the from-zero chart made for the student on 2026-12-08
+  (`D:/CSYE 7370/evidence/from-zero/`, `plot_en.py` over `commits.csv`), drawn
+  again from the same data at 3840 × 2160 so it is not upscaled; copy in
+  `stills/`. Checked against the repository: 58 commits up to 2026-12-04
+  (`git log --until=2026-12-04T23:59:59 | wc -l`), GDScript 131,775 lines at
+  `dd66ee56`, first commit 2026-10-03. "First GDScript file September 16" is the
+  oldest `.gd` file's date on disk, as the chart itself notes; git does not
+  record it. The chart stops at December 4; A10 added 18 commits after it.

@@ -18,5 +18,6 @@
 - B15 · 16.2 s · GodotDesignBoard · § Revisions · R11 · observed
 - B16 · 18.27 s · ClaudeVerdictArtifact
 - B19 · 26.7 s · ClaudeVerdictArtifact
+- B20 · 15.7 s · still (from-zero chart)
 - B17 · 15.57 s · ClaudeComposerAsk
 - B18 · 12.679979 s · ClaudeTitleOutro

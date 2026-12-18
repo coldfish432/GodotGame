@@ -49,8 +49,8 @@ Walkthrough film URL, filename, SHA-256: URL to be added by the student after up
   claude-liam-rhodes-daily-walkthrough.mp4 (3840x2160, 30 fps, 279.1 s)
   d9f428de539935b5f3dce97b5b8c01eb9ada607f7a2afcad1084e20e8fa0ed6e
 GDD film URL, filename, SHA-256: URL to be added by the student after upload;
-  claude-liam-rhodes-daily-gdd.mp4 (3840x2160, 30 fps, 329.4 s)
-  8d80547b15183ae62a9527cc391fe2770a23d948077596497975b358bb09fc49
+  claude-liam-rhodes-daily-gdd.mp4 (3840x2160, 30 fps, 345.1 s)
+  140eba5531c172e2556ec40e45046e8838667de09319c73208b2f7da191f207d
 Summary of my work: In the student's words (translated from Chinese): I did the
   design, building and tuning every system, and the design of the characters'
   looks, their attack effects and their skills. The AI generated the assets and
@@ -62,8 +62,9 @@ Summary of my work: In the student's words (translated from Chinese): I did the
 Known limitations:
   - Balance and fun are unproven: a few players have tried the game, but the
     sample is too small to judge either.
-  - The human checks are the student's and are open in TEST-REPORT.md: playing
-    against the AI, quit and relaunch, a full session, the exported build by hand.
+  - The human checks in TEST-REPORT.md (playing against the AI, quit and relaunch,
+    a full session, the exported build) rest on the student's statement, 2026-12-18:
+    "I have played it; no problems" (translated). No session notes or log were kept.
   - Both films are scripted input, not a person playing; the walkthrough covers
     part of the game (CAPTURE.md "Not shown"), with logged setup steps.
   - Clean-clone sweep: 152 suites, 149 passed on first run; test_builds was a real

@@ -18,6 +18,10 @@ a10 only with the student's go-ahead).
 - Eight captures at `d0f3625d` by `build/a10/capture.sh` (raw hashes in the
   walkthrough's CAPTURE.md). Both films assembled at 3840x2160, 30 fps; both
   pass their toolkit checks and frame check (each reel's `_qc/`).
+- After the documents commit, at the student's request, the from-zero chart
+  became GDD beat B20 (redrawn at 4K from the same data, `stills/`); GDD film
+  now `140eba55…`, 345.1 s, verify_gdd PASS, frame check 42 / 0 / 0. The
+  student reported playing the game with no problems (TEST-REPORT human checks).
 - Export rebuilt from the clean clone (EXPORT.txt second record): pack and
   release exit 0, 8241 paths, smoke exit 0, 0 errors / 0 warnings.
 
@@ -43,8 +47,8 @@ bash scripts/check-teach.sh
 
 ### Unverified
 
-- Human checks (TEST-REPORT.md): playing against the AI, quit-and-relaunch,
-  a full session, the exported build played by hand.
+- Human checks (TEST-REPORT.md): the student reports playing with no problems
+  (2026-12-18, translated); no session notes, so nothing beyond that statement.
 - Why the ward header names Amiya after a Lappland death (`settle_medical`).
 - `test_market` and `test_new_enemies` real-time intermittents.
 

@@ -45,7 +45,7 @@ All at `--fixed-fps 60`, physics 60 Hz, time_scale 1, fixed seeds.
 | audit_a10_save_chase (own audit) | before fix: 18 checks / 4 failures; after: 18 / 0 | `evidence/a10/audit_save_chase_{before,after}_fix.log` |
 | check-teach.sh: teach/solution passes, teach/starter fails on assertions | clean clone | exit 0 (every solution exercise PASS, every starter exercise FAIL on its assertion) |
 
-**HUMAN CHECK — play against it:** pending (student).
+**HUMAN CHECK — play against it:** done by the student, 2026-12-18: "I have played it; no problems" (translated from Chinese). That is the student's own statement; no session notes or log were kept.
 
 ## Persistence
 
@@ -61,7 +61,7 @@ All at `--fixed-fps 60`, physics 60 Hz, time_scale 1, fixed seeds.
 | real save folder untouched by the whole sweep | a10-sweep.sh | unchanged |
 | in-run save keeps enemy AI state | audit_a10_save_chase | pass after fix |
 
-**HUMAN CHECK — quit, relaunch, confirm:** pending (student). The walkthrough
+**HUMAN CHECK — quit, relaunch, confirm:** done by the student, 2026-12-18: "I have played it; no problems" (translated from Chinese). That is the student's own statement; no session notes or log were kept. The walkthrough
 film shows `records.json` written by one process (extract take) and read back
 by a new one (front take), by scripted input.
 
@@ -87,7 +87,7 @@ embedded); headless smoke run of the exported executable with scratch
 from the clean clone at the filmed game source (same 8241 paths, release exe
 SHA-256 `b93e508b…`, smoke exit 0, 0 errors / 0 warnings; EXPORT.txt second
 record). **HUMAN CHECK — play the exported build:**
-pending (student).
+done by the student, 2026-12-18: "I have played it; no problems" (translated from Chinese). That is the student's own statement; no session notes or log were kept.
 
 ## Clean clone
 
@@ -125,5 +125,5 @@ README.en.md "Pitch ledger".
 
 ## Human playtest
 
-Pending (student): one full session from launch to end. A scripted route is
-not a playtest.
+Done by the student, 2026-12-18: "I have played it; no problems" (translated from Chinese). That is the student's own statement; no session notes or log were kept. A scripted route is
+not a playtest; this one was played by hand.

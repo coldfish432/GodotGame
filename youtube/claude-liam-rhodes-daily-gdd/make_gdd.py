@@ -230,6 +230,17 @@ beats = [
              'IJ     c61a5993     sprites must read as the originals',
              'EI     one repository since A2     every layer, one game'],
          'brandLabel': 'Rhodes Daily    /    A10     ·     B19'}}}},
+    {'beat_id': 'B20', 'act': 'VERDICT',
+     'narration_text': "One more record, from the repository itself. The first GDScript file is dated September "
+                       "sixteenth, and git begins on October third. By December fourth there were fifty eight "
+                       "commits and about one hundred thirty two thousand lines of GDScript, built up assignment "
+                       "by assignment.",
+     'still': {'file': 'evidence/from-zero/evidence_1080p_en.png', 'rendered': 'evidence_4k_en.png',
+               'how': 'evidence/from-zero/plot_en.py, same commits.csv, saved at 200 dpi (3840x2160)'},
+     'shot': {'source': 'own', 'treatment': 'none', 'motion': 'hold'},
+     'qc': {'full_bleed': True, 'contrast_regions': [{'label': 'chart title', 'box': [0.05, 0.03, 0.56, 0.1]}],
+            'contrast_reason': 'A dark chart drawn edge to edge; the title row carries the claim and holds '
+                               'at every sample, since the image does not move.'}},
     {'beat_id': 'B17', 'act': 'YOUR-TURN',
      'narration_text': "Your turn. Pick one human decision pending line, say no single correct time to leave. "
                        "Ask Walker to rewrite it as a hypothesis with a test: five new players, and a log of the "
@@ -252,14 +263,14 @@ if (reel / 'beat_sheet.json').exists():
     old = {b['beat_id']: b for b in json.loads((reel / 'beat_sheet.json').read_text(encoding='utf-8'))['beats']}
 subs = json.loads((reel / 'pitch.json').read_text(encoding='utf-8')) if (reel / 'pitch.json').exists() else {}
 for b in beats:
-    for c in b['shot']['remotion']['props'].get('cards', []):
+    for c in b['shot'].get('remotion', {}).get('props', {}).get('cards', []):
         c['text'] = subs.get(c['text'], c['text'])
     o = old.get(b['beat_id'], {})
     if o.get('narration_text') == b['narration_text']:
         for k in ('actual_duration_s', 'audio_file', 'render_duration_s'):
             if k in o:
                 b[k] = o[k]
-    if 'actual_duration_s' in b:
+    if 'actual_duration_s' in b and 'remotion' in b['shot']:
         b['shot']['remotion']['props']['durationSeconds'] = b['actual_duration_s'] + b.get('lead_silence_s', 0)
         n = len(b['shot']['remotion']['props'].get('cards', []))
         if n and b['shot']['remotion']['pattern'] == 'GodotDesignBoard' and b['shot']['remotion']['props']['layout'] != 'image':

@@ -390,7 +390,7 @@ Both films show game-source revision `d0f3625d`; every take is scripted input, l
 | Film | File | SHA-256 | Link |
 |---|---|---|---|
 | Walkthrough (279.1 s, 4K) | `claude-liam-rhodes-daily-walkthrough.mp4` | `d9f428de539935b5f3dce97b5b8c01eb9ada607f7a2afcad1084e20e8fa0ed6e` | to be added after upload |
-| GDD defence (329.4 s, 4K) | `claude-liam-rhodes-daily-gdd.mp4` | `8d80547b15183ae62a9527cc391fe2770a23d948077596497975b358bb09fc49` | to be added after upload |
+| GDD defence (345.1 s, 4K) | `claude-liam-rhodes-daily-gdd.mp4` | `140eba5531c172e2556ec40e45046e8838667de09319c73208b2f7da191f207d` | to be added after upload |
 
 ### License
 
