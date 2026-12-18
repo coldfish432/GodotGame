@@ -22,7 +22,7 @@ extends SceneTree
 ##   death    the driver stands in a group without fighting until she falls;
 ##            the loss screen, and back at the base
 ##   regions  Lungmen, Sami and Siracusa, 12 s each
-##   route    the descent marker, E, the route map, the next floor
+##   route    camp 10|11, Closure, Continue, the route map, floor 11
 ##   base     base walk and three stations
 
 const FPS := 30.0
@@ -408,25 +408,35 @@ func regions() -> void:
 		game.settle(true)
 		await seconds(1.0)
 
-## The route map. Setup: one teleport beside the descent marker (logged),
-## standing in for clearing the floor.
+## The route map, from camp 10|11: Closure's "Continue" opens the next
+## ten-floor block's map. Setup: the camp unlocked in memory (logged), standing
+## in for floors 1-10. (The first take teleported beside a floor-1 descent
+## marker; an elite stood there and she fell in a second, so no map was shown.)
 func route() -> void:
-	await game.start_contract("mine")
+	game.base.unlock_camp("mine", 10)
+	note("setup_unlock_camp", {"region": "mine", "depth": 10, "why": "stands in for walking floors 1-10"})
+	note("start_contract", {"region": "mine", "camp": 10, "how": "GameManager.start_contract, what the dispatch console calls"})
+	await game.start_contract("mine", 10)
+	await seconds(2.0)
+	expect("in the camp", game.in_camp, {"floor": game.floor_number})
+	var closure: Vector3 = game.world_map.encounter_node.global_position if is_instance_valid(game.world_map.encounter_node) else game.player.global_position
+	await walk_to(closure, 1.6, 25.0)
+	await seconds(0.5)
+	await tap(KEY_E, 2.0)
+	await dismiss_cards()
 	await seconds(1.0)
-	var node: Node3D = game.world_map.route_nodes[0]
-	var near := game.world_map.nearest_walkable(node.global_position + Vector3(3.0, 0, 3.0))
-	game.player.teleport(near)
-	game.camera.global_position = game.player.global_position + game.camera_offset()
-	note("setup_teleport", {"to": [near.x, near.y, near.z], "why": "beside the descent marker, standing in for clearing the floor"})
-	await seconds(1.0)
-	await walk_to(node.global_position, 1.6, 10.0)
-	await tap(KEY_E, 4.5)
+	await click_button(["Continue", "继续"])
+	await seconds(1.5)
+	await dismiss_cards()
 	note("modal", {"modal": game.modal})
+	expect("the route map is open", game.modal == "route", {"modal": game.modal, "floor": game.floor_number})
+	await seconds(5.0)
 	if game.modal == "route":
-		note("driver_choice", {"modal": "route", "call": "GameManager.advance(0)"})
+		note("driver_choice", {"modal": "route", "call": "GameManager.advance(0)", "why": "what the first node's button calls"})
 		game.advance(0)
 	await seconds(7.0)
 	note("floor", {"floor": game.floor_number})
+	expect("on floor 11", game.floor_number == 11, {"floor": game.floor_number})
 
 ## The base: walk, then three stations. Setup: exchange and research set
 ## built in memory (a fresh state has them unbuilt); screens opened through
