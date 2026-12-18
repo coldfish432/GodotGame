@@ -3,4 +3,14 @@
 *.jpg binary
 *.wav binary
 *.ogg binary
-*.import text
+
+# Godot writes these files with LF line endings. Keeping them LF in every
+# checkout means a fresh clone's first import leaves `git status` clean on
+# Windows, where core.autocrlf=true would otherwise check them out as CRLF
+# and Godot's rewrite would mark thousands of .import files modified.
+*.import text eol=lf
+*.uid text eol=lf
+*.tscn text eol=lf
+*.tres text eol=lf
+*.godot text eol=lf
+*.cfg text eol=lf
