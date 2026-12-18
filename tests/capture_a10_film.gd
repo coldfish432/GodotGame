@@ -12,10 +12,10 @@ extends SceneTree
 ## godot --path <capture clone> --script res://tests/capture_a10_film.gd
 ##       --write-movie <out>.avi --fixed-fps 30 -- <clip> [seed] [--records]
 ## Clips (run in this order; they share the clone's user data folder):
-##   extract  camp 10|11 -> walk to the beacon -> E -> Extract -> settlement
-##            (writes records.json: the deepest mine floor reached)
-##   front    the launch path: title (records row), keyboard menus, settings,
-##            new save, the base, pause and resume
+##   extract  the launch path into a new save, camp 10|11 -> Closure -> E ->
+##            Extract -> settlement (writes records.json: deepest mine floor)
+##   front    a restart: the title reads the record back; keyboard menus,
+##            settings, the save, the base, pause and resume
 ##   mine     a mine floor fought by the driver with the F3 AI overlay on
 ##   chase    a chase, then Esc -> 保存并退出 by keyboard, the reload, the
 ##            title, the save picked by keyboard, and the chase still running
@@ -196,11 +196,11 @@ func run() -> void:
 		"window": [root.size.x, root.size.y], "records": Records.path})
 	match clip:
 		"front": await front()
+		"extract": await extract()
 		"chase": await chase(seed)
 		_:
 			await boot(seed)
 			match clip:
-				"extract": await extract()
 				"mine": await mine()
 				"death": await death()
 				"regions": await regions()
@@ -214,61 +214,72 @@ func run() -> void:
 	await create_timer(0.3).timeout
 	quit(1 if failed else 0)
 
-## Camp 10|11 and its fixed extraction, then the settlement, which writes the
-## record. Setup: the camp unlocked in memory, standing in for floors 1-10.
+## Esc until the pause menu is up (each Esc first closes a first-visit card),
+## then Enter on Resume: the base with nothing open.
+func clear_to_play() -> void:
+	for i in range(8):
+		if game.modal == "pause": break
+		await tap(KEY_ESCAPE, 1.0)
+	expect("pause open, Resume focused", game.modal == "pause" and focus_name() == "Resume", {"modal": game.modal, "focus": focus_name()})
+	await seconds(1.0)
+	await tap(KEY_ENTER, 1.0)
+
+## The real launch path into a new save, then camp 10|11 and its fixed
+## extraction through Closure, then the settlement, which writes the record.
+## Setup: the camp unlocked in memory, standing in for floors 1-10.
 func extract() -> void:
+	await launch()
+	await seconds(1.5)
+	expect("title up, 开始游戏 focused, no record yet", focus_name() == "Start game", {"focus": focus_name(), "record_mine": Records.best("mine"), "path": Records.path})
+	await tap(KEY_ENTER, 1.5)
+	expect("slot 1 empty and focused", focus_name() == "Save 1, empty", {"focus": focus_name()})
+	await tap(KEY_ENTER, 2.0)
+	expect("new-save page, Start focused", focus_name() == "Start", {"focus": focus_name()})
+	await tap(KEY_ENTER, 0.5)
+	await wait_for_game()
+	await seconds(3.0)
+	expect("in the base", game != null and game.in_base)
+	await clear_to_play()
 	game.base.unlock_camp("mine", 10)
 	note("setup_unlock_camp", {"region": "mine", "depth": 10, "why": "stands in for walking floors 1-10"})
 	note("start_contract", {"region": "mine", "camp": 10, "how": "GameManager.start_contract, what the dispatch console calls"})
 	await game.start_contract("mine", 10)
 	await seconds(2.0)
 	expect("in the camp", game.in_camp, {"floor": game.floor_number})
-	var beacon: Vector3 = game.world_map.exit_node.global_position if is_instance_valid(game.world_map.exit_node) else game.player.global_position
-	await walk_to(beacon, 1.8, 25.0)
+	var closure: Vector3 = game.world_map.encounter_node.global_position if is_instance_valid(game.world_map.encounter_node) else game.player.global_position
+	await walk_to(closure, 1.6, 25.0)
 	await seconds(0.5)
-	# Point at the beacon so E picks it, then E.
-	var at: Vector2 = game.camera.unproject_position(beacon)
-	var vp := game.camera.get_viewport()
-	at = vp.get_screen_transform() * at if vp != root else at
-	var m := InputEventMouseMotion.new()
-	m.position = at
-	m.global_position = at
-	Input.parse_input_event(m)
-	await frames(2)
 	await tap(KEY_E, 2.0)
 	note("modal", {"modal": game.modal})
 	if not await click_button(["Extract", "撤离"]):
 		note("fallback_camp_extract", {"why": "no Extract button on screen; GameManager.camp_extract is what that button calls"})
 		game.camp_extract()
-	await seconds(9.0)
-	expect("records.json has the mine record", Records.best("mine") >= 10, {"best": Records.best("mine"), "path": Records.path})
+	await seconds(10.0)
+	expect("records.json has the mine record", Records.best("mine") >= 10 and FileAccess.file_exists(Records.path), {"best": Records.best("mine"), "path": Records.path})
 
-## The launch path by keyboard only, then the base, pause and resume.
+## A new process: the title reads records.json back (the restart), then the
+## launch path by keyboard only, the base, pause and resume.
 func front() -> void:
 	await launch()
-	await seconds(2.0)
-	expect("title up, 开始游戏 focused", focus_name() == "Start game", {"focus": focus_name(), "record_mine": Records.best("mine")})
+	await seconds(2.5)
+	expect("title up, 开始游戏 focused, record read back", focus_name() == "Start game" and Records.best("mine") >= 10, {"focus": focus_name(), "record_mine": Records.best("mine")})
 	await tap(KEY_DOWN)
 	await tap(KEY_DOWN)
 	await tap(KEY_UP)
 	expect("settings focused", focus_name() == "Settings", {"focus": focus_name()})
 	await tap(KEY_ENTER, 2.5)
 	await tap(KEY_ENTER, 1.0)
-	await tap(KEY_UP)
+	expect("back on 开始游戏", focus_name() == "Start game", {"focus": focus_name()})
 	await tap(KEY_ENTER, 1.5)
-	expect("slots up", focus_name().begins_with("Save 1"), {"focus": focus_name()})
-	await tap(KEY_ENTER, 2.5)
-	expect("new-save page", focus_name() == "Start", {"focus": focus_name()})
+	expect("slots up, slot 1 used", focus_name() == "Save 1, used", {"focus": focus_name()})
 	await tap(KEY_ENTER, 0.5)
 	await wait_for_game()
 	await seconds(3.0)
 	expect("in the base", game != null and game.in_base)
-	# First-visit cards close with Esc; then Esc opens the pause menu.
-	for i in range(6):
-		if game.modal == "pause": break
-		await tap(KEY_ESCAPE, 1.2)
+	await tap(KEY_ESCAPE, 1.5)
 	expect("pause open, Resume focused", game.modal == "pause" and focus_name() == "Resume", {"modal": game.modal, "focus": focus_name()})
-	await seconds(1.5)
+	await tap(KEY_DOWN, 0.6)
+	await tap(KEY_UP, 0.6)
 	await tap(KEY_ENTER, 1.5)
 	expect("resumed", game.modal != "pause", {"modal": game.modal})
 	# A short walk at the base (the click path: set_move_target).
