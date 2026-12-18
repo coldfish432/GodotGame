@@ -680,6 +680,25 @@ func begin_chase(force: bool = false) -> void:
 	_last_seen_position = game.player.global_position
 	_repath_timer = 0
 
+## A10 (audit_a10_save_chase): the in-run save puts back where it stood, what
+## it was doing, its aggro and its home, so a chase survives "保存并退出". The
+## enemy stays the only writer of its own state; RunSave only hands the values in.
+func ai_data() -> Dictionary:
+	return {"at": var_to_str(global_position), "state": int(state), "aggro": aggro, "home": var_to_str(home_position)}
+
+func restore_ai(data: Dictionary) -> void:
+	if _dead or data.is_empty(): return
+	global_position = str_to_var(str(data.get("at", var_to_str(global_position))))
+	home_position = str_to_var(str(data.get("home", var_to_str(home_position))))
+	state = clampi(int(data.get("state", State.IDLE)), State.IDLE, State.RETURNING) as State
+	aggro = clampf(float(data.get("aggro", 0.0)), 0.0, AGGRO_MAX)
+	_repath_timer = 0
+	_last_destination = Vector3.INF
+	if state == State.CHASING:
+		if game.player != null: _last_seen_position = game.player.global_position
+		# A chasing guard means its post was up when she saved.
+		if behavior == Behavior.GUARD and is_instance_valid(guard_post): guard_post.active = true
+
 ## Where its ring is centred and how wide: a guard's is its post's.
 func leash_centre() -> Vector3:
 	return guard_post.global_position if behavior == Behavior.GUARD and is_instance_valid(guard_post) else home_position

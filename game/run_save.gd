@@ -151,10 +151,12 @@ static func floor_data(game: GameManager) -> Dictionary:
 	var new_boxes: Array = []
 	var new_caches: Array = []
 	var enemies: Array = []
+	var ai := {}
 	for node in floor_pieces(game):
 		var id := int(node.get_meta("floor_id", -1))
 		if node is Enemy and (node as Enemy)._dead: continue
 		if id >= 0: present[id] = true
+		if node is Enemy and id >= 0 and not node is Boss: ai[id] = (node as Enemy).ai_data()
 		if node is LootContainer:
 			var box := node as LootContainer
 			if id >= 0: boxes[id] = box_data(box)
@@ -174,14 +176,14 @@ static func floor_data(game: GameManager) -> Dictionary:
 			enemies.append({"at": var_to_str(enemy.global_position), "type": enemy.enemy_type, "elite": enemy.elite, "ranged": enemy.ranged,
 				"max": enemy.max_health, "hp": enemy.health, "atk": enemy.atk, "def": enemy.defense, "patrol": enemy.patrol_wave,
 				"called": enemy.called_in, "guardian": game._vault_guardians.has(enemy), "reckoning": enemy.is_in_group("reckoning"),
-				"elem": enemy.elem_spec.duplicate(true)})
+				"elem": enemy.elem_spec.duplicate(true), "ai": enemy.ai_data()})
 	var loot: Array = []
 	for node in game.get_children():
 		var drop := node as Loot
 		if drop == null or drop.item == null or drop.is_queued_for_deletion(): continue
 		loot.append({"at": var_to_str(drop._rest if drop._fly > 0.0 else drop.global_position), "item": drop.item.to_data(), "sealed": drop.sealed})
 	return {"made": game._floor_made, "present": present.keys(), "boxes": boxes, "traps": traps, "fires": fires, "showers": showers,
-		"caches": caches, "new_boxes": new_boxes, "new_caches": new_caches, "enemies": enemies, "loot": loot,
+		"caches": caches, "ai": ai, "new_boxes": new_boxes, "new_caches": new_caches, "enemies": enemies, "loot": loot,
 		"fog": Marshalls.raw_to_base64(game.fog._revealed), "fog_count": game.fog._revealed_count}
 
 static func box_data(box: LootContainer) -> Dictionary:
@@ -217,13 +219,15 @@ static func apply_floor(game: GameManager, data: Dictionary) -> bool:
 	var fires: Dictionary = data.get("fires", {})
 	var showers: Dictionary = data.get("showers", {})
 	var caches: Dictionary = data.get("caches", {})
+	var ai: Dictionary = data.get("ai", {})
 	for node in floor_pieces(game):
 		var id := int(node.get_meta("floor_id", -1))
 		var key := str(id)
 		if not present.has(id):
 			_take_away(game, node)
 			continue
-		if node is LootContainer and boxes.has(key): apply_box(node, boxes[key])
+		if node is Enemy and ai.has(key) and not node is Boss: (node as Enemy).restore_ai(ai[key])
+		elif node is LootContainer and boxes.has(key): apply_box(node, boxes[key])
 		elif node is FieldTrap and bool(traps.get(key, false)): (node as FieldTrap).mark_spent()
 		elif node is FirePit and fires.has(key):
 			(node as FirePit).burn_left = float(fires[key])
@@ -259,6 +263,7 @@ static func apply_floor(game: GameManager, data: Dictionary) -> bool:
 		if entry.has("elem"): enemy.elem_spec = (entry.elem as Dictionary).duplicate(true) if entry.elem is Dictionary else {}
 		if bool(entry.reckoning): enemy.add_to_group("reckoning")
 		if bool(entry.guardian): game._vault_guardians.append(enemy)
+		if entry.get("ai") is Dictionary: enemy.restore_ai(entry.ai)
 	for entry in data.get("loot", []):
 		var drop := Loot.new()
 		drop.game = game

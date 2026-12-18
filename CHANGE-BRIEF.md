@@ -188,3 +188,26 @@ writes it. A fix found by the audit goes in its own commit with a dated
 revision below.
 
 ## Revisions
+
+### R1 — 2026-12-18: the audit's answer, and the fix (inspect and revise)
+
+- **What the audit found** (`tests/audit_a10_save_chase.gd`,
+  `evidence/a10/audit_save_chase_before_fix.log`). Prediction 1 was half
+  right. The run save does drop `state`, `aggro` and position for the floor's
+  original enemies: they are rebuilt from the seed at their spawn points. But
+  their home did **not** move — the spawn point *is* the home — so the leash
+  ring stayed put. Case A (saved while she was in sight) hid the loss: the
+  rebuilt enemy simply saw her again. Case B (saved while she was 19 m away and
+  it chased on aggro 95) came back IDLE, aggro 0, 2.14 m away at its spawn.
+- **Revision.** The audit gained case B, and its aggro tolerance is 3, not 1:
+  the reloaded game runs a few physics ticks before the read, and unseen aggro
+  drains 0.25 a tick. Both were set before the fix was written.
+- **Fix.** `Enemy.ai_data()` / `Enemy.restore_ai()` (the enemy stays the only
+  writer of its state); `RunSave` stores them per floor id for the original
+  enemies and per entry for later spawns, and restores them after the floor is
+  rebuilt. A chasing guard sets its post active. An older save has no `ai` key
+  and loads as before.
+- **After** (`evidence/a10/audit_save_chase_after_fix.log`): 18 checks, 0
+  failures; B comes back CHASING, aggro 94.3, 0.13 m from where it was.
+  Re-run: `test_run_save`, the eight A9 rule tests, `test_a9_overlay`,
+  `test_guards`, `test_view_cone` all pass.
