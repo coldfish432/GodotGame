@@ -1,0 +1,12 @@
+# A10 export record, 2026-12-18T06:55Z
+engine: 4.7.2.stable.official.ed1daf0bf
+preset: Windows Desktop (export_presets.cfg), whitelist from tools/export_manifest.py
+
+--export-pack ../build/a10/RhodesDaily.pck  -> exit 0, 40 s
+  size 585314208 bytes  sha256 6c98c28726b3321fda96e78c03ae5841887dd5dc22c43630ab6d0aa5119b1bdc
+  entries 8241 (export_pack_listing.txt); under tests/ tools/ teach/ design/ evidence/ docs/ prompts/ logs/ youtube/: 0; music/ audio/: 20
+
+--export-release ../build/a10/RhodesDaily.exe -> exit 0 (release template windows_release_x86_64.exe is installed, 4.7.2.stable)
+  size 694441904 bytes  sha256 ec718a65967bb8ed1c57844b4aad77326df59bf2f5b780a978b6e5391a2f0d3b  (pck embedded)
+
+smoke: APPDATA=scratch RhodesDaily.exe --headless --quit-after 900 -> exit 0 in 15.4 s; godot.log has 0 ERROR / 0 WARNING lines (export_smoke_godot.log)

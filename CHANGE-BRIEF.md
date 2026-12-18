@@ -214,3 +214,16 @@ revision below.
   failures; B comes back CHASING, aggro 94.3, 0.13 m from where it was.
   Re-run: `test_run_save`, the eight A9 rule tests, `test_a9_overlay`,
   `test_guards`, `test_view_cone` all pass.
+
+### R2 — 2026-12-18: export state, prediction 4 was wrong
+
+- The template folder does hold `windows_release_x86_64.exe` (and its
+  console twin) beside the debug ones; the survey that wrote "no release
+  template" misread the listing. `--export-release` exits 0 and writes a
+  694 MB executable with the pack embedded; a headless smoke run of it
+  (scratch `APPDATA`, `--quit-after 900`) exits 0 with a clean log.
+  **State: export-ready for Windows Desktop**, not source-ready.
+- F6 checked: the pack lists 8241 entries, none under tests/, tools/, teach/,
+  design/, evidence/, docs/, prompts/ or logs/; 20 under music/ and audio/.
+  `tools/export_manifest.py` now also skips teach/, prompts/, docs/, a2/,
+  pitch/ and bilibili/. Record: `evidence/a10/EXPORT.txt`.

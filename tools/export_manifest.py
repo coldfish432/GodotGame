@@ -18,7 +18,7 @@ import os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEXT_EXT = {".gd", ".tscn", ".tres", ".gdshader", ".gdshaderinc", ".json", ".cfg", ".godot", ".csv", ".txt"}
 # never shipped even if a path string mentions them
-SKIP_TOP = {".godot", ".git", "tests", "tools", "design", "evidence", "logs", "youtube", "a3", "a5", "build"}
+SKIP_TOP = {".godot", ".git", "tests", "tools", "design", "evidence", "logs", "youtube", "a2", "a3", "a5", "build", "teach", "prompts", "docs", "bilibili", "pitch", "scratch"}
 SKIP_PART = re.compile(r"(^|/)(batch_[^/]*|refs(_[^/]*)?|[^/]*_inputs[^/]*|baseline|_to_sol|review_[^/]*|work_[^/]*)(/|$)")
 JUNK_EXT = {".import", ".uid", ".md", ".zip", ".py", ".ps1", ".sh", ".blend", ".blend1", ".log", ".mp4", ".psd", ".kra"}
 
