@@ -185,6 +185,10 @@ static func style_button(b: Button, kind: String) -> void:
 	b.add_theme_color_override("font_color", text_color)
 	b.add_theme_color_override("font_hover_color", text_color)
 	b.add_theme_color_override("font_pressed_color", text_color)
+	# A10 keyboard focus: the focused text keeps its colour (the default focus
+	# colour is white, unreadable on a light box).
+	b.add_theme_color_override("font_focus_color", text_color)
+	b.add_theme_color_override("font_hover_pressed_color", text_color)
 	b.add_theme_color_override("font_disabled_color", Color(text_color.r, text_color.g, text_color.b, 0.45))
 
 ## A small tag: dark text on a colour, or light on dark.

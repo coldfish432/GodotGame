@@ -227,3 +227,19 @@ revision below.
   design/, evidence/, docs/, prompts/ or logs/; 20 under music/ and audio/.
   `tools/export_manifest.py` now also skips teach/, prompts/, docs/, a2/,
   pitch/ and bilibili/. Record: `evidence/a10/EXPORT.txt`.
+
+### R3 — 2026-12-18: a focus bug seen in the film frames
+
+- **Observation.** Frames from the first `chase` capture showed the pause
+  menu's lit item (white box, dark text) turning white on white when the
+  keyboard focus reached it: the focus font colour was Godot's default
+  white. `test_menu_keyboard` passed, because it checked which button had the
+  focus, not whether its label could be read.
+- **Revision.** The test gained two checks that the focused button's
+  `font_focus_color` equals its `font_color` (title and pause menu); both
+  failed on the unfixed code (`24 checks / 2 failures`).
+- **Fix.** `AK.style_button` and the pause buttons set `font_focus_color` and
+  `font_hover_pressed_color` to the button's own text colour. After: 24 / 0;
+  `test_save_slots`, `test_play_mode`, `test_story`, `test_tutorial` pass.
+  The game-source revision for the films moves to this commit; the pause
+  clips are recaptured.

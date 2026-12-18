@@ -1127,7 +1127,7 @@ static func pause(menu: FieldMenu) -> void:
 			style.content_margin_left = 26
 			b.add_theme_stylebox_override(s, style)
 		var colour := AK.INK if on else (AK.RED if i == 3 else AK.FG)
-		for c in ["font_color", "font_hover_color", "font_pressed_color"]: b.add_theme_color_override(c, colour)
+		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]: b.add_theme_color_override(c, colour)
 		AK.put(stage, b, Vector2(0, y), Vector2(280, 46))
 		var index := i
 		b.pressed.connect(func(): _pause_pick(menu, index))

@@ -46,6 +46,12 @@ func focus_name() -> String:
 	var f := root.gui_get_focus_owner()
 	return "" if f == null else str(f.accessibility_name)
 
+## The focused button's text keeps its own colour (found in the A10 film
+## frames: a lit pause item went white on white when it took the focus).
+func focus_readable() -> bool:
+	var f := root.gui_get_focus_owner() as Button
+	return f != null and f.get_theme_color("font_focus_color") == f.get_theme_color("font_color")
+
 func run() -> void:
 	DirAccess.make_dir_recursive_absolute(DIR)
 	SaveSlots.folder = DIR
@@ -68,6 +74,7 @@ func run() -> void:
 
 	# The title.
 	check("the title opens with 开始游戏 focused", focus_name() == "Start game", focus_name())
+	check("its focused text keeps its colour", focus_readable())
 	await key(KEY_DOWN)
 	check("down: 设置", focus_name() == "Settings", focus_name())
 	await key(KEY_DOWN)
@@ -120,6 +127,7 @@ func run() -> void:
 		await key(KEY_DOWN)
 		seen.append(focus_name())
 	check("down walks 设置, 按键设置, 回到标题", seen == ["Settings", "Key bindings", "Back to title"], seen)
+	check("a focused pause item keeps its text colour", focus_readable())
 	await key(KEY_ENTER)
 	check("Enter asks 是否保存 with 保存 focused", focus_name() == "Save", focus_name())
 	await key(KEY_ENTER)
