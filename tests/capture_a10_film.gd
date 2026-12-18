@@ -123,6 +123,13 @@ func click_button(texts: Array) -> bool:
 	note("button_missing", {"texts": texts})
 	return false
 
+## First-visit PRTS cards: a real click on 知道了 ("Got it") until none is up.
+func dismiss_cards() -> void:
+	for i in range(4):
+		if find_button(root, "知道了") == null: return
+		await click_button(["知道了"])
+		await seconds(0.8)
+
 ## Moves her toward `goal` the way a click on the ground does
 ## (Player.set_move_target), until within `near` m or `limit` s.
 func walk_to(goal: Vector3, near: float = 1.4, limit: float = 15.0) -> void:
@@ -251,6 +258,8 @@ func extract() -> void:
 	await seconds(0.5)
 	await tap(KEY_E, 2.0)
 	note("modal", {"modal": game.modal})
+	await dismiss_cards()
+	await seconds(1.0)
 	if not await click_button(["Extract", "撤离"]):
 		note("fallback_camp_extract", {"why": "no Extract button on screen; GameManager.camp_extract is what that button calls"})
 		game.camp_extract()
