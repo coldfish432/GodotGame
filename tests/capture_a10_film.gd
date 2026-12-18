@@ -343,10 +343,10 @@ func chase(seed: int) -> void:
 		n += 1
 	game.player.clear_move_target()
 	expect("it chases", target.state == Enemy.State.CHASING, {"aggro": target.aggro})
-	# Walk away from it, back the way she came, for a few seconds.
-	var away := game.player.global_position + (game.player.global_position - target.global_position).normalized() * 12.0
+	# Step back from it for a moment, still in its sight, so it keeps after her.
+	var away := game.player.global_position + (game.player.global_position - target.global_position).normalized() * 6.0
 	away = game.world_map.nearest_walkable(away)
-	await walk_to(away, 1.0, 3.0)
+	await walk_to(away, 1.0, 1.2)
 	var id := int(target.get_meta("floor_id", -1))
 	var before := {"state": target.state, "aggro": snappedf(target.aggro, 0.1), "at": [snappedf(target.global_position.x, 0.01), snappedf(target.global_position.z, 0.01)], "floor_id": id}
 	note("before_save", before)
@@ -362,11 +362,13 @@ func chase(seed: int) -> void:
 	expect("slot 1 focused after the reload", focus_name() == "Save 1, used", {"focus": focus_name()})
 	await tap(KEY_ENTER, 0.5)
 	await wait_for_game()
-	await seconds(0.5)
-	await tap(KEY_F3, 0.2)
 	var again: Enemy = null
 	for e in RunSave.floor_pieces(game):
 		if e is Enemy and int(e.get_meta("floor_id", -1)) == id: again = e
+	if again != null:
+		note("first_frame_after_load", {"state": again.state, "aggro": snappedf(again.aggro, 0.1), "at": [snappedf(again.global_position.x, 0.01), snappedf(again.global_position.z, 0.01)], "home": [snappedf(again.home_position.x, 0.01), snappedf(again.home_position.z, 0.01)]})
+	await seconds(0.5)
+	await tap(KEY_F3, 0.2)
 	if again != null:
 		note("after_load", {"state": again.state, "aggro": snappedf(again.aggro, 0.1), "at": [snappedf(again.global_position.x, 0.01), snappedf(again.global_position.z, 0.01)]})
 	expect("the chase survived the reload", again != null and again.state == Enemy.State.CHASING)
