@@ -35,6 +35,17 @@ art/items/batch_*/references/
 *.md
 !/README.md
 !/README.en.md
+# Assignment 10 submission documents (the Chinese design notes stay local)
+!/GDD.md
+!/CLAUDE.md
+!/CHANGE-BRIEF.md
+!/HANDOFF.md
+!/TEST-REPORT.md
+!/PERFORMANCE.md
+!/FRICTIONAL.md
+!/SOURCES.md
+!/SUBMISSION.md
+!/teach/**/*.md
 design/
 youtube/
 
