@@ -45,10 +45,10 @@ Pitch ledger (delivered / changed / dropped counts): 3 delivered / 1 changed /
   0 dropped (README.en.md "Pitch ledger")
 License for my contributions: MIT (LICENSE); Arknights names and designs belong
   to Hypergryph and are not covered
-Walkthrough film URL, filename, SHA-256: URL to be added by the student after upload;
+Walkthrough film URL, filename, SHA-256: https://youtu.be/Sl7tyJlK4jM
   claude-liam-rhodes-daily-walkthrough.mp4 (3840x2160, 30 fps, 279.1 s)
   d9f428de539935b5f3dce97b5b8c01eb9ada607f7a2afcad1084e20e8fa0ed6e
-GDD film URL, filename, SHA-256: URL to be added by the student after upload;
+GDD film URL, filename, SHA-256: https://youtu.be/QgXgpED9Yys
   claude-liam-rhodes-daily-gdd.mp4 (3840x2160, 30 fps, 345.1 s)
   140eba5531c172e2556ec40e45046e8838667de09319c73208b2f7da191f207d
 Summary of my work: In the student's words (translated from Chinese): I did the
