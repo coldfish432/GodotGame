@@ -67,4 +67,8 @@ art/**/*_prts.png
 # Assignment 5 write-ups/sessions (go to the course repo), local evidence and test logs
 a5/
 evidence/
+!/evidence/
+/evidence/*
+# A10 audit and run evidence is committed.
+!/evidence/a10/
 logs/

@@ -1,0 +1,29 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS A (in sight): found an idle NORMAL enemy on the floor
+PASS A (in sight): the enemy starts CHASING once she is in sight  1
+A (in sight) before save: state=1 aggro=100.0 enemy=(41.18341, 0.65, 23.37834) home=(39.88142, 0.65, 23.37834) gap=4.70 m
+PASS A (in sight): saving in the field works
+PASS A (in sight): the same enemy is on the reloaded floor
+A (in sight) after load:  state=1 aggro=100.0 enemy=(40.00742, 0.65, 23.37834) home=(39.88142, 0.65, 23.37834) gap=5.87 m
+PASS A (in sight): after the reload it is still CHASING  state 1
+PASS A (in sight): its aggro is within 3 of the saved value  100.0 -> 100.0
+PASS A (in sight): its home has not moved  (39.88142, 0.65, 23.37834) -> (39.88142, 0.65, 23.37834)
+FAIL A (in sight): it is where it was when saved  1.18 m apart
+PASS B (out of sight): found an idle NORMAL enemy on the floor
+PASS B (out of sight): the enemy starts CHASING once she is in sight  1
+PASS B (out of sight): a walkable spot out of sight inside the leash
+PASS B (out of sight): out of sight it keeps chasing on draining aggro  state 1 aggro 95.0
+B (out of sight) before save: state=1 aggro=95.0 enemy=(42.02341, 0.65, 23.37834) home=(39.88142, 0.65, 23.37834) gap=16.86 m
+PASS B (out of sight): saving in the field works
+PASS B (out of sight): the same enemy is on the reloaded floor
+B (out of sight) after load:  state=0 aggro=0.0 enemy=(39.88142, 0.65, 23.37834) home=(39.88142, 0.65, 23.37834) gap=19.00 m
+FAIL B (out of sight): after the reload it is still CHASING  state 0
+FAIL B (out of sight): its aggro is within 3 of the saved value  95.0 -> 0.0
+PASS B (out of sight): its home has not moved  (39.88142, 0.65, 23.37834) -> (39.88142, 0.65, 23.37834)
+FAIL B (out of sight): it is where it was when saved  2.14 m apart
+DOWNFALL AUDIT_A10_SAVE_CHASE: 18 checks / 4 failures
+WARNING: 735 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 25 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
