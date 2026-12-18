@@ -1,0 +1,8 @@
+{"adapter":"NVIDIA GeForce RTX 4060 Laptop GPU","clip":"regions","driver":"d3d12","engine":"4.7.2-stable (official)","event":"start","frame":0,"records":"","renderer":"forward_plus","seed":1729,"t":0.0,"wall_ms":16006,"window":[2564,1570]}
+{"event":"start_contract","frame":20,"region":"city","t":0.667,"wall_ms":34265}
+{"event":"settle_for_next_region","frame":395,"t":13.167,"wall_ms":194541,"why":"ends the contract so the next region can start; not shown in the film"}
+{"event":"start_contract","frame":425,"region":"snow","t":14.167,"wall_ms":203576}
+{"event":"settle_for_next_region","frame":800,"t":26.667,"wall_ms":341707,"why":"ends the contract so the next region can start; not shown in the film"}
+{"event":"start_contract","frame":830,"region":"siracusa","t":27.667,"wall_ms":350000}
+{"event":"settle_for_next_region","frame":1205,"t":40.167,"wall_ms":483799,"why":"ends the contract so the next region can start; not shown in the film"}
+{"event":"end","failed":false,"frame":1235,"t":41.167,"wall_ms":492219}

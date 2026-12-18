@@ -1,0 +1,27 @@
+{"adapter":"NVIDIA GeForce RTX 4060 Laptop GPU","clip":"chase","driver":"d3d12","engine":"4.7.2-stable (official)","event":"start","frame":0,"records":"","renderer":"forward_plus","seed":1729,"t":0.0,"wall_ms":13616,"window":[2564,1570]}
+{"event":"key","focus_before":"Start game","frame":90,"key":"Enter","t":3.0,"wall_ms":38404}
+{"event":"expect","focus":"Save 1, used","frame":138,"ok":true,"t":4.6,"wall_ms":51127,"what":"slot 1 used and focused"}
+{"event":"key","focus_before":"Save 1, used","frame":138,"key":"Enter","t":4.6,"wall_ms":51129}
+{"event":"key","focus_before":"","frame":196,"key":"Escape","t":6.533,"wall_ms":71890}
+{"event":"start_contract","frame":229,"how":"GameManager.start_contract, what the dispatch console calls","region":"mine","seed":1729,"t":7.633,"wall_ms":82022}
+{"event":"key","focus_before":"","frame":259,"key":"F3","t":8.633,"wall_ms":103868}
+{"event":"expect","frame":277,"ok":true,"t":9.233,"wall_ms":110541,"what":"an idle enemy"}
+{"aggro":100.0,"event":"expect","frame":369,"ok":true,"t":12.3,"wall_ms":143570,"what":"it chases"}
+{"event":"move_target","frame":369,"t":12.3,"to":[0.3,-11.75],"wall_ms":143572}
+{"aggro":86.5,"at":[0.04,6.36],"event":"before_save","floor_id":0,"frame":396,"state":1,"t":13.2,"wall_ms":153066}
+{"event":"key","focus_before":"","frame":396,"key":"Escape","t":13.2,"wall_ms":153067}
+{"event":"expect","focus":"Resume","frame":429,"ok":true,"t":14.3,"wall_ms":163535,"what":"pause open"}
+{"event":"key","focus_before":"Resume","frame":429,"key":"Down","t":14.3,"wall_ms":163537}
+{"event":"key","focus_before":"Settings","frame":444,"key":"Down","t":14.8,"wall_ms":168250}
+{"event":"key","focus_before":"Key bindings","frame":459,"key":"Down","t":15.3,"wall_ms":172963}
+{"event":"key","focus_before":"Abandon contract","frame":474,"key":"Down","t":15.8,"wall_ms":177656}
+{"event":"expect","focus":"Save and quit","frame":489,"ok":true,"t":16.3,"wall_ms":182406,"what":"Save and quit focused"}
+{"event":"key","focus_before":"Save and quit","frame":513,"key":"Enter","t":17.1,"wall_ms":189974}
+{"event":"key","focus_before":"Start game","frame":636,"key":"Enter","t":21.2,"wall_ms":223346}
+{"event":"expect","focus":"Save 1, used","frame":684,"ok":true,"t":22.8,"wall_ms":236279,"what":"slot 1 focused after the reload"}
+{"event":"key","focus_before":"Save 1, used","frame":684,"key":"Enter","t":22.8,"wall_ms":236280}
+{"aggro":77.0,"at":[0.07,4.77],"event":"first_frame_after_load","frame":713,"home":[0.0,8.67],"state":1,"t":23.767,"wall_ms":254874}
+{"event":"key","focus_before":"","frame":728,"key":"F3","t":24.267,"wall_ms":260045}
+{"aggro":65.0,"at":[0.01,3.27],"event":"after_load","frame":737,"state":1,"t":24.567,"wall_ms":263330}
+{"event":"expect","frame":737,"ok":true,"t":24.567,"wall_ms":263332,"what":"the chase survived the reload"}
+{"event":"end","failed":false,"frame":917,"t":30.567,"wall_ms":327816}

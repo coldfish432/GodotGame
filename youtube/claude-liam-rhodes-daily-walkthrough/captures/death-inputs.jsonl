@@ -1,0 +1,9 @@
+{"adapter":"NVIDIA GeForce RTX 4060 Laptop GPU","clip":"death","driver":"d3d12","engine":"4.7.2-stable (official)","event":"start","frame":0,"records":"","renderer":"forward_plus","seed":1729,"t":0.0,"wall_ms":14231,"window":[2564,1570]}
+{"event":"start_contract","frame":20,"how":"GameManager.start_contract, what the dispatch console calls","region":"mine","t":0.667,"wall_ms":26088}
+{"event":"key","focus_before":"","frame":50,"key":"F3","t":1.667,"wall_ms":45732}
+{"event":"fell","frame":348,"hp":-179.118461538462,"modal":"","seconds":9.5,"t":11.6,"wall_ms":142533}
+{"event":"expect","frame":348,"ok":true,"t":11.6,"wall_ms":142535,"what":"she fell in combat"}
+{"event":"modal","frame":588,"modal":"settlement","t":19.6,"wall_ms":204990}
+{"button":"返回","event":"click","frame":588,"t":19.6,"wall_ms":205001,"window_xy":[426.665618896484,1373.81665039063]}
+{"event":"state","frame":774,"in_base":true,"modal":"","t":25.8,"wall_ms":257510}
+{"event":"end","failed":false,"frame":774,"t":25.8,"wall_ms":257512}

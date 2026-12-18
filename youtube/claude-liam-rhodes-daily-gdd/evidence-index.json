@@ -1,0 +1,58 @@
+{
+ "EXPORT.txt": {
+  "method": "Windows Desktop export record (--export-pack, --export-release, headless smoke run), 2026-12-18",
+  "supports": "B13: export-ready; 8241 pack entries, none from tests/ or tools/"
+ },
+ "export_smoke_godot.log": {
+  "method": "Godot log of the exported executable's headless smoke run with scratch APPDATA",
+  "supports": "B13: the exported build exits 0 with a clean log"
+ },
+ "audit_save_chase_before_fix.log": {
+  "method": "audit_a10_save_chase.gd at --fixed-fps 60 with the fix removed",
+  "supports": "B09: case B came back IDLE, aggro 0, at its spawn (18 checks / 4 failures)"
+ },
+ "audit_save_chase_after_fix.log": {
+  "method": "audit_a10_save_chase.gd at --fixed-fps 60 after the fix",
+  "supports": "B09: 18 checks / 0 failures; CHASING aggro 94.3"
+ },
+ "clean_clone_audit_a10_save_chase.log": {
+  "method": "Fresh clone of d0f3625d, scripts/a10-sweep.sh, 60 fps",
+  "supports": "B09: the audit passes from a fresh clone"
+ },
+ "clean_clone_sweep_summary.txt": {
+  "method": "Fresh clone of d0f3625d: one line per suite, 152 suites",
+  "supports": "B14: the bug-test pass from a fresh clone (failures listed in TEST-REPORT.md)"
+ },
+ "clean_clone_test_records.log": {
+  "method": "Fresh clone, test_records.gd at 60 fps",
+  "supports": "B15: records save rules, 26 checks / 0 failures"
+ },
+ "clean_clone_test_save_rules.log": {
+  "method": "Fresh clone, test_save_rules.gd at 60 fps",
+  "supports": "B15: newer main save never overwritten, 8 checks / 0 failures"
+ },
+ "clean_clone_test_menu_keyboard.log": {
+  "method": "Fresh clone, test_menu_keyboard.gd at 60 fps",
+  "supports": "Keyboard-only menus (R12), 24 checks / 0 failures"
+ },
+ "frame_amiya.jpg": {
+  "method": "Frame 300 of the chase capture (Movie Maker, scripted input, game d0f3625d), cropped",
+  "supports": "B05: Amiya (Guard) in a new save"
+ },
+ "frame_overlay.jpg": {
+  "method": "Frame 495 of the mine capture (scripted input, d0f3625d), cropped",
+  "supports": "B08: F3 overlay with CHASING labels"
+ },
+ "frame_base.jpg": {
+  "method": "Frame 90 of the base capture (scripted input, d0f3625d)",
+  "supports": "B11: base interface, E prompt only"
+ },
+ "frame_record.jpg": {
+  "method": "Frame 180 of the front capture (new process after the extract take)",
+  "supports": "B15: title record row reads Chernobog 10"
+ },
+ "first60.txt": {
+  "method": "Capture driver run in real time, real window, fresh user folder, game d0f3625d",
+  "supports": "B14: first sixty seconds measured (base at 23 s, field map at 30 s)"
+ }
+}

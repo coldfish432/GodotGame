@@ -1,0 +1,22 @@
+{"adapter":"NVIDIA GeForce RTX 4060 Laptop GPU","clip":"front","driver":"d3d12","engine":"4.7.2-stable (official)","event":"start","frame":0,"records":"","renderer":"forward_plus","seed":1729,"t":0.0,"wall_ms":15590,"window":[2564,1570]}
+{"event":"expect","focus":"Start game","frame":165,"ok":true,"record_mine":10,"t":5.5,"wall_ms":68586,"what":"title up, 开始游戏 focused, record read back"}
+{"event":"key","focus_before":"Start game","frame":165,"key":"Down","t":5.5,"wall_ms":68586}
+{"event":"key","focus_before":"Settings","frame":186,"key":"Down","t":6.2,"wall_ms":75208}
+{"event":"key","focus_before":"Quit","frame":207,"key":"Up","t":6.9,"wall_ms":81831}
+{"event":"expect","focus":"Settings","frame":228,"ok":true,"t":7.6,"wall_ms":88412,"what":"settings focused"}
+{"event":"key","focus_before":"Settings","frame":228,"key":"Enter","t":7.6,"wall_ms":88415}
+{"event":"key","focus_before":"Done","frame":306,"key":"Enter","t":10.2,"wall_ms":109068}
+{"event":"expect","focus":"Start game","frame":339,"ok":true,"t":11.3,"wall_ms":118053,"what":"back on 开始游戏"}
+{"event":"key","focus_before":"Start game","frame":339,"key":"Enter","t":11.3,"wall_ms":118055}
+{"event":"expect","focus":"Save 1, used","frame":387,"ok":true,"t":12.9,"wall_ms":131026,"what":"slots up, slot 1 used"}
+{"event":"key","focus_before":"Save 1, used","frame":387,"key":"Enter","t":12.9,"wall_ms":131027}
+{"event":"expect","frame":505,"ok":true,"t":16.833,"wall_ms":170386,"what":"in the base"}
+{"event":"key","focus_before":"","frame":505,"key":"Escape","t":16.833,"wall_ms":170388}
+{"event":"key","focus_before":"","frame":553,"key":"Escape","t":18.433,"wall_ms":185547}
+{"event":"expect","focus":"Resume","frame":601,"modal":"pause","ok":true,"t":20.033,"wall_ms":199115,"what":"pause open, Resume focused"}
+{"event":"key","focus_before":"Resume","frame":601,"key":"Down","t":20.033,"wall_ms":199117}
+{"event":"key","focus_before":"Settings","frame":622,"key":"Up","t":20.733,"wall_ms":205007}
+{"event":"key","focus_before":"Resume","frame":643,"key":"Enter","t":21.433,"wall_ms":210896}
+{"event":"expect","frame":691,"modal":"","ok":true,"t":23.033,"wall_ms":225414,"what":"resumed"}
+{"event":"move_target","frame":691,"t":23.033,"to":[-64.0,-412.2],"wall_ms":225416}
+{"event":"end","failed":false,"frame":800,"t":26.667,"wall_ms":260187}

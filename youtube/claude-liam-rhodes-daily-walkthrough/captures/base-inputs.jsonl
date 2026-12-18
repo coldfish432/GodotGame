@@ -1,0 +1,8 @@
+{"adapter":"NVIDIA GeForce RTX 4060 Laptop GPU","clip":"base","driver":"d3d12","engine":"4.7.2-stable (official)","event":"start","frame":0,"records":"","renderer":"forward_plus","seed":1729,"t":0.0,"wall_ms":15916,"window":[2564,1570]}
+{"event":"move_target","frame":65,"t":2.167,"to":[-64.0,-412.2],"wall_ms":49748}
+{"event":"move_target","frame":138,"t":4.6,"to":[-78.5,-405.0],"wall_ms":75289}
+{"built":["exchange","research"],"event":"setup_facilities","frame":235,"t":7.833,"wall_ms":108637,"why":"fresh state has them unbuilt"}
+{"event":"open_station","frame":235,"id":"contracts","t":7.833,"wall_ms":108638}
+{"event":"open_exchange","frame":355,"t":11.833,"wall_ms":145317}
+{"event":"open_station","frame":505,"id":"research","t":16.833,"wall_ms":191730}
+{"event":"end","failed":false,"frame":655,"t":21.833,"wall_ms":237300}

@@ -1,0 +1,13 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+D3D12 12_0 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 4060 Laptop GPU
+
+Movie Maker mode enabled, recording movie in 3840×2160 @ 30 FPS...
+WARNING: Current available space on disk is low (4.02 GiB). MovieWriter will fail during movie recording if the disk runs out of available space.
+   at: begin (servers/movie_writer/movie_writer.cpp:117)
+[a10film] {"adapter":"NVIDIA GeForce RTX 4060 Laptop GPU","clip":"mine","driver":"d3d12","engine":"4.7.2-stable (official)","event":"start","frame":0,"records":"","renderer":"forward_plus","seed":1729,"t":0.0,"wall_ms":15847,"window":[2564,1570]}
+[a10film] {"event":"start_contract","frame":20,"how":"GameManager.start_contract, what the dispatch console calls","region":"mine","t":0.667,"wall_ms":28380}
+[a10film] {"event":"key","focus_before":"","frame":50,"key":"F3","t":1.667,"wall_ms":50759}
+[a10film] {"event":"expect","frame":68,"ok":true,"t":2.267,"wall_ms":57074,"what":"overlay on"}
+[a10film] {"event":"floor","floor":1,"frame":2168,"t":72.267,"wall_ms":803761}
+[a10film] {"event":"end","failed":false,"frame":2318,"t":77.267,"wall_ms":856315}
+[a10film] log at D:/CSYE 7370/scratch-capture-home/Godot/app_userdata/downfall-a10-capture/mine-inputs.jsonl

@@ -1,0 +1,1 @@
+{"revision":"d0f3625d","build_id":"d353ba9222045ba0cf3073539f408e36abb7f72675ba574d417285f274885d2a","method":"sha256 of snapshot.txt = git ls-tree -r d0f3625d without tests/capture_a10_film.gd (the capture harness, recorded separately)"}

@@ -1,0 +1,36 @@
+A10 — first sixty seconds, measured (2026-12-18)
+
+Method. The film's capture driver (tests/capture_a10_film.gd, clips "extract"
+then "front") run in REAL TIME: the real window, no --write-movie, no
+--fixed-fps, Forward+ / D3D12 on the RTX 4060 Laptop GPU, Windows 11. Fresh
+user-data folder (APPDATA = D:/CSYE 7370/scratch-first60, empty shader cache).
+Game source d0f3625d, capture clone D:/CSYE 7370/a10-capture. Times are
+Time.get_ticks_msec() (ms since the engine started) as the driver logs them;
+the outer wall clock from process launch is given too. The driver presses keys
+the moment a screen is ready, so menu time is machine time, not a person's
+reading time; it is a scripted route, not a playtest.
+
+Cold launch (first ever, empty shader cache) — clip "extract"
+  engine start -> driver script running              14,619 ms
+  title up, Start focused, record row empty           16,308 ms
+  Enter, Enter, Enter (start, slot 1, new save)       16,309 -> 16,984 ms
+  in the base (new save loaded)                       22,963 ms
+  [setup: camp 10 unlocked in memory, logged]         23,955 ms
+  in camp 10|11 (field map loaded)                    30,327 ms
+  extraction settled, records.json written            36,748 ms
+  process launch -> exit (outer clock)                38,006 ms
+
+Warm launch (second launch, cache filled) — clip "front"
+  engine start -> driver script running              12,767 ms
+  title up, record row reads Chernobog 10             14,483 ms
+  settings opened and closed by keyboard              14,868 -> 15,541 ms
+  slot 1 loaded -> in the base                        15,834 -> 20,468 ms
+  pause opened and resumed by keyboard                20,470 -> 21,597 ms
+  process launch -> exit (outer clock)                24,725 ms
+
+Reading. A new player reaches a controllable base about 23 s after launch on
+this machine and a field map about 30 s after; most of it is engine start and
+loading (about 12.8-14.6 s before the first script line runs, 4.6-6.0 s per
+save or map load). Frame-time cost of the game AI and effects is measured
+separately (PERFORMANCE.md: A9 cost script, A6 cost script). Logs:
+build/a10/first60.log, build/a10/first60_warm.log (local, outside the repo).

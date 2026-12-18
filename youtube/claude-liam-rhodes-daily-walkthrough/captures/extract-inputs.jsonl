@@ -1,0 +1,23 @@
+{"adapter":"NVIDIA GeForce RTX 4060 Laptop GPU","clip":"extract","driver":"d3d12","engine":"4.7.2-stable (official)","event":"start","frame":0,"records":"","renderer":"forward_plus","seed":1729,"t":0.0,"wall_ms":14637,"window":[2564,1570]}
+{"event":"expect","focus":"Start game","frame":135,"ok":true,"path":"user://records.json","record_mine":0,"t":4.5,"wall_ms":50838,"what":"title up, 开始游戏 focused, no record yet"}
+{"event":"key","focus_before":"Start game","frame":135,"key":"Enter","t":4.5,"wall_ms":50843}
+{"event":"expect","focus":"Save 1, empty","frame":183,"ok":true,"t":6.1,"wall_ms":63334,"what":"slot 1 empty and focused"}
+{"event":"key","focus_before":"Save 1, empty","frame":183,"key":"Enter","t":6.1,"wall_ms":63345}
+{"event":"expect","focus":"Start","frame":246,"ok":true,"t":8.2,"wall_ms":79573,"what":"new-save page, Start focused"}
+{"event":"key","focus_before":"Start","frame":246,"key":"Enter","t":8.2,"wall_ms":79583}
+{"event":"expect","frame":364,"ok":true,"t":12.133,"wall_ms":118736,"what":"in the base"}
+{"event":"key","focus_before":"","frame":364,"key":"Escape","t":12.133,"wall_ms":118737}
+{"event":"key","focus_before":"","frame":397,"key":"Escape","t":13.233,"wall_ms":128588}
+{"event":"key","focus_before":"","frame":430,"key":"Escape","t":14.333,"wall_ms":138637}
+{"event":"expect","focus":"Resume","frame":463,"modal":"pause","ok":true,"t":15.433,"wall_ms":147708,"what":"pause open, Resume focused"}
+{"event":"key","focus_before":"Resume","frame":493,"key":"Enter","t":16.433,"wall_ms":155869}
+{"depth":10,"event":"setup_unlock_camp","frame":526,"region":"mine","t":17.533,"wall_ms":165886,"why":"stands in for walking floors 1-10"}
+{"camp":10,"event":"start_contract","frame":526,"how":"GameManager.start_contract, what the dispatch console calls","region":"mine","t":17.533,"wall_ms":165898}
+{"event":"expect","floor":10,"frame":586,"ok":true,"t":19.533,"wall_ms":195611,"what":"in the camp"}
+{"event":"move_target","frame":586,"t":19.533,"to":[-13.0,-5.0],"wall_ms":195611}
+{"event":"key","focus_before":"","frame":710,"key":"E","t":23.667,"wall_ms":239586}
+{"event":"modal","frame":773,"modal":"camp","t":25.767,"wall_ms":257990}
+{"button":"知道了","event":"click","frame":773,"t":25.767,"wall_ms":257998,"window_xy":[1470.29370117188,925.194458007813]}
+{"button":"撤离","event":"click","frame":833,"t":27.767,"wall_ms":275484,"window_xy":[193.301559448242,1337.76672363281]}
+{"best":10,"event":"expect","frame":1139,"ok":true,"path":"user://records.json","t":37.967,"wall_ms":361666,"what":"records.json has the mine record"}
+{"event":"end","failed":false,"frame":1139,"t":37.967,"wall_ms":361669}

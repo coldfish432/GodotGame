@@ -1,0 +1,16 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+D3D12 12_0 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 4060 Laptop GPU
+
+Movie Maker mode enabled, recording movie in 3840×2160 @ 30 FPS...
+WARNING: Current available space on disk is low (4.02 GiB). MovieWriter will fail during movie recording if the disk runs out of available space.
+   at: begin (servers/movie_writer/movie_writer.cpp:117)
+[a10film] {"adapter":"NVIDIA GeForce RTX 4060 Laptop GPU","clip":"death","driver":"d3d12","engine":"4.7.2-stable (official)","event":"start","frame":0,"records":"","renderer":"forward_plus","seed":1729,"t":0.0,"wall_ms":14231,"window":[2564,1570]}
+[a10film] {"event":"start_contract","frame":20,"how":"GameManager.start_contract, what the dispatch console calls","region":"mine","t":0.667,"wall_ms":26088}
+[a10film] {"event":"key","focus_before":"","frame":50,"key":"F3","t":1.667,"wall_ms":45732}
+[a10film] {"event":"fell","frame":348,"hp":-179.118461538462,"modal":"","seconds":9.5,"t":11.6,"wall_ms":142533}
+[a10film] {"event":"expect","frame":348,"ok":true,"t":11.6,"wall_ms":142535,"what":"she fell in combat"}
+[a10film] {"event":"modal","frame":588,"modal":"settlement","t":19.6,"wall_ms":204990}
+[a10film] {"button":"返回","event":"click","frame":588,"t":19.6,"wall_ms":205001,"window_xy":[426.665618896484,1373.81665039063]}
+[a10film] {"event":"state","frame":774,"in_base":true,"modal":"","t":25.8,"wall_ms":257510}
+[a10film] {"event":"end","failed":false,"frame":774,"t":25.8,"wall_ms":257512}
+[a10film] log at D:/CSYE 7370/scratch-capture-home/Godot/app_userdata/downfall-a10-capture/death-inputs.jsonl

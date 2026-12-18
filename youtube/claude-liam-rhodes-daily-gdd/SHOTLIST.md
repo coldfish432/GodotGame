@@ -1,0 +1,22 @@
+# Landscape · 3840 × 2160 at 30 fps
+
+- B00 · 10.4 s · ClaudeComposerAsk
+- B01 · 14.0667 s · BrutalistHesitantWriter
+- B02 · 16.4333 s · GodotDesignBoard · § 1. Name of the Game · comparison
+- B03 · 17.4667 s · GodotDesignBoard · § 2. Concept · comparison
+- B04 · 16.3667 s · GodotDesignBoard · § 3. Game Flow · observed
+- B05 · 17.7333 s · GodotDesignBoard · § 5. Main Characters · comparison
+- B06 · 17.9667 s · GodotDesignBoard · § 6. Story · comparison
+- B07 · 15.6333 s · GodotDesignBoard · § 7.2 Game mechanics · comparison
+- B08 · 16 s · GodotDesignBoard · § 7 Status · enemy behaviour · observed
+- B09 · 17.6667 s · GodotDesignBoard · § 7.5 Losing and restarting · comparison
+- B10 · 14.6 s · GodotDesignBoard · § 7.6 Player skills · pending
+- B11 · 16.5333 s · GodotDesignBoard · § 8. Graphics and Styling · comparison
+- B12 · 14.3 s · GodotDesignBoard · § 9. Music and Sound Effects · implemented
+- B13 · 18.6 s · GodotDesignBoard · § 10. Technical Description · comparison
+- B14 · 16.1667 s · GodotDesignBoard · § Revisions · comparison
+- B15 · 16.2 s · GodotDesignBoard · § Revisions · R11 · observed
+- B16 · 18.27 s · ClaudeVerdictArtifact
+- B19 · 26.7 s · ClaudeVerdictArtifact
+- B17 · 15.57 s · ClaudeComposerAsk
+- B18 · 12.679979 s · ClaudeTitleOutro

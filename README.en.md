@@ -320,7 +320,81 @@ The base has a main storyline.
 
 ## Running
 
-Godot 4.7.2, Forward+, D3D12 on Windows. Open `project.godot` in Godot and run `game/main.tscn`.
+**Engine:** Godot 4.7.2 (official), **Forward+** renderer, **D3D12** driver on Windows (Vulkan picks the integrated GPU on the development laptop). Starting point: an empty Godot project, September 2026; no template or demo code. Credits and every tool: [SOURCES.md](SOURCES.md).
+
+**From source (Windows):**
+
+1. Install Godot 4.7.2 (standard build) and clone this repository.
+2. Import once (first import takes several minutes):
+   `Godot_v4.7.2-stable_win64_console.exe --headless --path . --import`
+3. Run the game: `Godot_v4.7.2-stable_win64.exe --path .` — or open `project.godot` in the editor and press F5 (main scene `game/main.tscn`).
+
+**Exported build:** `Godot_v4.7.2-stable_win64_console.exe --headless --path . --export-release "Windows Desktop" ../build/RhodesDaily.exe` writes one executable with the pack embedded (needs the 4.7.2 export templates). The A10 build's size and SHA-256 are in [evidence/a10/EXPORT.txt](evidence/a10/EXPORT.txt); the executable itself is not in GitHub (over 25 MB).
+
+### Controls
+
+| | |
+|---|---|
+| Move | left-click the ground (no keyboard movement) |
+| Attack | left-click an enemy |
+| Hotbar | right mouse, Space, Q, 1–5 (dash, skill, potions as bound) |
+| Interact | E |
+| Panels | B pack, C operator, R relics, M map, J contract |
+| Camera | wheel zoom, Z / X turn, middle-drag, PgUp / PgDn tilt, Home reset |
+| Base stations | D dispatch, W workbench, I logistics, S stash, O contract board, H medical; Enter PRTS terminal; Tab station overview |
+| Menus | arrow keys + Enter / Space; Esc back and pause |
+| AI overlay | F3 (enemy states, sense rings, aggro) |
+
+Every key except Esc can be rebound in Settings → Key bindings.
+
+## Assignment 10: brief to export
+
+[CHANGE-BRIEF.md](CHANGE-BRIEF.md) (the brief, predictions and dated revisions), [GDD.md](GDD.md) (the A4 design document with status labels), [TEST-REPORT.md](TEST-REPORT.md), [PERFORMANCE.md](PERFORMANCE.md), [FRICTIONAL.md](FRICTIONAL.md), [HANDOFF.md](HANDOFF.md).
+
+**State claimed: export-ready (Windows Desktop, Forward+).** `--export-pack` and `--export-release` both exit 0, the pack listing has no tests, tools or design files and carries the music, and the exported executable runs headless with a clean log ([evidence/a10/EXPORT.txt](evidence/a10/EXPORT.txt), [pack listing](evidence/a10/export_pack_listing.txt)).
+
+**Game-AI element:** the Assignment 9 enemy state machine (IDLE → CHASING → RETURNING, aggro meter, leash, guard squads) in every field floor of all four regions, with the F3 overlay. A10 audit: a chase now survives save-and-quit ([audit](tests/audit_a10_save_chase.gd), before/after logs in `evidence/a10/`).
+
+**Persisted data:** the save slots (since 2026-10-23) and, new in A10, `records.json` — the deepest floor per region, shown on the title screen, kept across slots. Rules: version read first; the whole file validated before anything live changes; corrupt files copied to `.corrupt`; newer versions read-only, never overwritten; unwritable folders warn and play goes on; writes go to a temporary file, then rename. A main save from a newer version now turns saving off instead of being overwritten.
+
+### Tests
+
+All through `bash scripts/run-test.sh <test>.gd <mode> [timeout]` (Git Bash). It points `APPDATA` at `../scratch-home`, so no test touches your saves, and fails on a non-zero exit or any SCRIPT/SHADER ERROR line.
+
+| Command | Time mode |
+|---|---|
+| `bash scripts/run-test.sh test_records.gd 60` | fixed 60 fps |
+| `bash scripts/run-test.sh test_save_rules.gd 60 300` | fixed 60 fps |
+| `bash scripts/run-test.sh test_menu_keyboard.gd 60 600` | fixed 60 fps |
+| `bash scripts/run-test.sh audit_a10_save_chase.gd 60 900` | fixed 60 fps |
+| `bash scripts/run-test.sh test_a9_r1_sense.gd 60` … `test_a9_r8_squad_release.gd 60`, `test_a9_overlay.gd 60`, `test_a7_pins.gd 60` | fixed 60 fps |
+| `bash scripts/check-teach.sh` (A9 `teach/`: solution passes, starter fails on assertions) | fixed 60 fps |
+| `bash scripts/run-test.sh <test>.gd realtime 1500` for each suite in `tests/run_all.ps1` | real time |
+| `bash scripts/a10-sweep.sh 12` — all of the above, 12 at a time, and a check that the real save folder did not change | both |
+
+Results: [TEST-REPORT.md](TEST-REPORT.md).
+
+### Pitch ledger (Assignment 8 "will exist")
+
+| Item | Result | Evidence |
+|---|---|---|
+| Music for regions and combat, credited | **Delivered** | `audio/music/` (four field loops, four boss themes, stings); [SOURCES.md](SOURCES.md) |
+| Balanced cross-system economy with a balance log | **Changed**: added economy-system gameplay (fiscal, firms, credit, FX, funds); balance unproven by players | [FRICTIONAL.md](FRICTIONAL.md), [GDD.md](GDD.md) R8 |
+| Bug-test pass with a rerunnable report from a fresh clone | **Delivered**: fresh clone, 152 suites, 149 passed; one real fresh-clone defect found and fixed (a test fixture kept out of Git, `f4a09f0c`); two real-time intermittents listed, not weakened | [TEST-REPORT.md](TEST-REPORT.md) "Clean clone" |
+| Measured first sixty seconds and a committed profiling log | **Delivered**: base controllable 23 s after launch, field map at 30 s (scripted route, real time); A9 and A6 cost logs re-run | [evidence/a10/first60.txt](evidence/a10/first60.txt), [PERFORMANCE.md](PERFORMANCE.md) |
+
+### Films
+
+Both films show game-source revision `d0f3625d`; every take is scripted input, labelled as such. The MP4s are not in GitHub; their reel documents are under `youtube/`.
+
+| Film | File | SHA-256 | Link |
+|---|---|---|---|
+| Walkthrough (279.1 s, 4K) | `claude-liam-rhodes-daily-walkthrough.mp4` | `d9f428de539935b5f3dce97b5b8c01eb9ada607f7a2afcad1084e20e8fa0ed6e` | to be added after upload |
+| GDD defence (329.4 s, 4K) | `claude-liam-rhodes-daily-gdd.mp4` | `8d80547b15183ae62a9527cc391fe2770a23d948077596497975b358bb09fc49` | to be added after upload |
+
+### License
+
+My own contributions are MIT-licensed ([LICENSE](LICENSE)). Arknights names and designs belong to Hypergryph and are not covered.
 
 ---
 

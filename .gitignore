@@ -47,7 +47,16 @@ art/items/batch_*/references/
 !/SUBMISSION.md
 !/teach/**/*.md
 design/
-youtube/
+youtube/*
+# Assignment 10 films: the reel documents and evidence are committed; the media
+# (captures, renders, audio, exports) stay local, their SHA-256 in SUBMISSION.md.
+!youtube/claude-liam-rhodes-daily-walkthrough/
+!youtube/claude-liam-rhodes-daily-gdd/
+!youtube/claude-liam-rhodes-daily-*/**/*.md
+youtube/claude-liam-rhodes-daily-*/media/
+youtube/claude-liam-rhodes-daily-*/mp3/
+youtube/claude-liam-rhodes-daily-*/clips/
+youtube/claude-liam-rhodes-daily-*/exports/
 
 # Blender save backups (Assignment 3)
 *.blend1

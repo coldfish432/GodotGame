@@ -1,0 +1,13 @@
+{"adapter":"NVIDIA GeForce RTX 4060 Laptop GPU","clip":"route","driver":"d3d12","engine":"4.7.2-stable (official)","event":"start","frame":0,"records":"","renderer":"forward_plus","seed":1729,"t":0.0,"wall_ms":12521,"window":[2564,1570]}
+{"depth":10,"event":"setup_unlock_camp","frame":20,"region":"mine","t":0.667,"wall_ms":22857,"why":"stands in for walking floors 1-10"}
+{"camp":10,"event":"start_contract","frame":20,"how":"GameManager.start_contract, what the dispatch console calls","region":"mine","t":0.667,"wall_ms":22859}
+{"event":"expect","floor":10,"frame":80,"ok":true,"t":2.667,"wall_ms":48982,"what":"in the camp"}
+{"event":"move_target","frame":80,"t":2.667,"to":[13.0,-5.0],"wall_ms":48984}
+{"event":"key","focus_before":"","frame":204,"key":"E","t":6.8,"wall_ms":90625}
+{"button":"继续","event":"click","frame":297,"t":9.9,"wall_ms":118310,"window_xy":[489.764038085938,1337.76672363281]}
+{"event":"modal","frame":348,"modal":"route","t":11.6,"wall_ms":133502}
+{"event":"expect","floor":10,"frame":348,"modal":"route","ok":true,"t":11.6,"wall_ms":133504,"what":"the route map is open"}
+{"call":"GameManager.advance(0)","event":"driver_choice","frame":498,"modal":"route","t":16.6,"wall_ms":178108,"why":"what the first node's button calls"}
+{"event":"floor","floor":11,"frame":708,"t":23.6,"wall_ms":254346}
+{"event":"expect","floor":11,"frame":708,"ok":true,"t":23.6,"wall_ms":254348,"what":"on floor 11"}
+{"event":"end","failed":false,"frame":708,"t":23.6,"wall_ms":254348}

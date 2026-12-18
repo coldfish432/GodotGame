@@ -1,0 +1,252 @@
+{
+ "schema_version": 1,
+ "document": {
+  "path": "GDD.md (repository root)",
+  "sha256": "beb39f2651fc22c027e65619d4dba3deea6f5b20c6d03772b8c85bd4b2d984ab",
+  "version": "v1.0 2026-10-20; status labels and revisions 2026-12-18"
+ },
+ "sections": [
+  {
+   "heading": "1. Name of the Game",
+   "beat_ids": [
+    "B02"
+   ]
+  },
+  {
+   "heading": "2. Concept",
+   "beat_ids": [
+    "B03"
+   ]
+  },
+  {
+   "heading": "3. Game Flow",
+   "beat_ids": [
+    "B04"
+   ]
+  },
+  {
+   "heading": "4. Game Elements and Assets",
+   "beat_ids": [
+    "B05"
+   ]
+  },
+  {
+   "heading": "5. Main Characters",
+   "beat_ids": [
+    "B05"
+   ]
+  },
+  {
+   "heading": "6. Story",
+   "beat_ids": [
+    "B06"
+   ]
+  },
+  {
+   "heading": "7. Gameplay",
+   "beat_ids": [
+    "B07",
+    "B08",
+    "B09",
+    "B10"
+   ]
+  },
+  {
+   "heading": "8. Graphics and Styling",
+   "beat_ids": [
+    "B11"
+   ]
+  },
+  {
+   "heading": "9. Music and Sound Effects",
+   "beat_ids": [
+    "B12"
+   ]
+  },
+  {
+   "heading": "10. Technical Description",
+   "beat_ids": [
+    "B13"
+   ]
+  },
+  {
+   "heading": "Revisions",
+   "beat_ids": [
+    "B14",
+    "B15"
+   ]
+  }
+ ],
+ "excerpts": [
+  {
+   "beat_id": "B02",
+   "start_line": 33,
+   "end_line": 34,
+   "text": "Why \"Downfall\": The name refers to the one-way descent: every floor goes further\ndown, and the player can only climb back out at an extraction point."
+  },
+  {
+   "beat_id": "B03",
+   "start_line": 51,
+   "end_line": 52,
+   "text": "The game is built around one repeated question: \"Do I go one floor deeper, or do\nI leave now with what I have?\""
+  },
+  {
+   "beat_id": "B04",
+   "start_line": 93,
+   "end_line": 93,
+   "text": "| 7. Settle | Extract: keep everything. Downed: keep only the secure pouch and insured gear. Return to the base and start again. |"
+  },
+  {
+   "beat_id": "B05",
+   "start_line": 152,
+   "end_line": 152,
+   "text": "| Amiya (Guard) | Starting operator | Sword fighter with a three-hit combo. Space: Shadowless, a skill-shot where she vanishes and strikes enemies in a chain. |"
+  },
+  {
+   "beat_id": "B06",
+   "start_line": 191,
+   "end_line": 194,
+   "text": "The story is told through the world rather than cutscenes: PRTS announcements,\nitem descriptions, operator recruitment traces, faction events on the exchange\n(200 linked events), and the bosses that return stronger every 20 floors. The\ngame borrows the setting of Arknights; it does not retell the main story."
+  },
+  {
+   "beat_id": "B07",
+   "start_line": 226,
+   "end_line": 226,
+   "text": "| Right-click | Move (click-to-move with pathfinding) |"
+  },
+  {
+   "beat_id": "B08",
+   "start_line": 343,
+   "end_line": 346,
+   "text": "- **Enemy behaviour (not described in v1.0)** — the Assignment 9 state machine:\n  activation, pursuit around walls, aggro drain and return; squads through guard\n  posts — **tested** (`test_guards`, `test_view_cone`, `test_a9_r1…r8`,\n  `test_a9_overlay`) — R10."
+  },
+  {
+   "beat_id": "B09",
+   "start_line": 305,
+   "end_line": 306,
+   "text": "- Quitting mid-run: counts as going down (prevents save-scumming). Saves are\n  written with a backup copy."
+  },
+  {
+   "beat_id": "B10",
+   "start_line": 316,
+   "end_line": 317,
+   "text": "- Risk judgement: knowing when the backpack is \"full enough\" and leaving before\n  the threat level or region meter gets out of hand."
+  },
+  {
+   "beat_id": "B11",
+   "start_line": 373,
+   "end_line": 373,
+   "text": "| Interface | MMO-style layout with PRTS styling: dark panels, thin blue lines. The UI shows only data, state and buttons; no explanatory text, no power rating, no floating name labels in the world (only an E prompt). |"
+  },
+  {
+   "beat_id": "B12",
+   "start_line": 411,
+   "end_line": 411,
+   "text": "- Planned: one field theme per region and boss themes."
+  },
+  {
+   "beat_id": "B13",
+   "start_line": 424,
+   "end_line": 424,
+   "text": "| Engine | Godot 4.7.2-stable, GL Compatibility renderer, Windows 11. |"
+  },
+  {
+   "beat_id": "B14",
+   "start_line": 460,
+   "end_line": 461,
+   "text": "Each revision records what changed after v1.0, when, and why. The v1.0 text\nabove is not edited."
+  },
+  {
+   "beat_id": "B15",
+   "start_line": 497,
+   "end_line": 500,
+   "text": "- **R11 (A10) Save rules.** Written first in `CHANGE-BRIEF.md`: version read\n  first, newer files never overwritten, whole-file validation, warn and stay\n  playable, temporary file then rename; a personal-records file is the data\n  that follows them end to end."
+  }
+ ],
+ "evidence": [
+  {
+   "path": "evidence/audit_save_chase_after_fix.log",
+   "sha256": "07338371f79e19de6978f6096b02267ccd0eec750df820c24ae2a3b703e13a75",
+   "method": "audit_a10_save_chase.gd at --fixed-fps 60 after the fix",
+   "supports": "B09: 18 checks / 0 failures; CHASING aggro 94.3"
+  },
+  {
+   "path": "evidence/audit_save_chase_before_fix.log",
+   "sha256": "55f77e06559e5d0ae671397c6e6a92bf0cd461cc8a12d75505a83f4ed59686b4",
+   "method": "audit_a10_save_chase.gd at --fixed-fps 60 with the fix removed",
+   "supports": "B09: case B came back IDLE, aggro 0, at its spawn (18 checks / 4 failures)"
+  },
+  {
+   "path": "evidence/clean_clone_audit_a10_save_chase.log",
+   "sha256": "07338371f79e19de6978f6096b02267ccd0eec750df820c24ae2a3b703e13a75",
+   "method": "Fresh clone of d0f3625d, scripts/a10-sweep.sh, 60 fps",
+   "supports": "B09: the audit passes from a fresh clone"
+  },
+  {
+   "path": "evidence/clean_clone_sweep_summary.txt",
+   "sha256": "05307d5bb434230c75e0979a207ebda309822c253669dcf909211e8467a7c2e3",
+   "method": "Fresh clone of d0f3625d: one line per suite, 152 suites",
+   "supports": "B14: the bug-test pass from a fresh clone (failures listed in TEST-REPORT.md)"
+  },
+  {
+   "path": "evidence/clean_clone_test_menu_keyboard.log",
+   "sha256": "8fd36e85f10f7fdc2098395845d365826464aec8d6de84191825dae7c53ed857",
+   "method": "Fresh clone, test_menu_keyboard.gd at 60 fps",
+   "supports": "Keyboard-only menus (R12), 24 checks / 0 failures"
+  },
+  {
+   "path": "evidence/clean_clone_test_records.log",
+   "sha256": "6b47f1a29309ae17f2e4bea5ecd6fb1998fb715d7b8aa57b7495406da7f1fdfb",
+   "method": "Fresh clone, test_records.gd at 60 fps",
+   "supports": "B15: records save rules, 26 checks / 0 failures"
+  },
+  {
+   "path": "evidence/clean_clone_test_save_rules.log",
+   "sha256": "c013bde77a32e937cf15b96acaacb3eabc7352e9d34ce6c0125354795e8d4ed9",
+   "method": "Fresh clone, test_save_rules.gd at 60 fps",
+   "supports": "B15: newer main save never overwritten, 8 checks / 0 failures"
+  },
+  {
+   "path": "evidence/EXPORT.txt",
+   "sha256": "aee808793ee1b3b847bdf69d2e398db27367d121c122cd0d3094a67d3a0ff67c",
+   "method": "Windows Desktop export record (--export-pack, --export-release, headless smoke run), 2026-12-18",
+   "supports": "B13: export-ready; 8241 pack entries, none from tests/ or tools/"
+  },
+  {
+   "path": "evidence/export_smoke_godot.log",
+   "sha256": "6d1c065383a27c36804949b6ffa4b09714470b112e5dacc0bd5aeb7b9c147c4e",
+   "method": "Godot log of the exported executable's headless smoke run with scratch APPDATA",
+   "supports": "B13: the exported build exits 0 with a clean log"
+  },
+  {
+   "path": "evidence/first60.txt",
+   "sha256": "a1df41db8541865050f7f588672d4f296d3cdc542c1676bce3c2187b69850d95",
+   "method": "Capture driver run in real time, real window, fresh user folder, game d0f3625d",
+   "supports": "B14: first sixty seconds measured (base at 23 s, field map at 30 s)"
+  },
+  {
+   "path": "evidence/frame_amiya.jpg",
+   "sha256": "688c35aac3313d7bba3be97d0380f6f10f4ff4f741de0e28f29319ff45d7b0f8",
+   "method": "Frame 300 of the chase capture (Movie Maker, scripted input, game d0f3625d), cropped",
+   "supports": "B05: Amiya (Guard) in a new save"
+  },
+  {
+   "path": "evidence/frame_base.jpg",
+   "sha256": "b54152d6aea811cb7863a4c9714d0c288fbabf38dd8ad9e9523a763c850f84f3",
+   "method": "Frame 90 of the base capture (scripted input, d0f3625d)",
+   "supports": "B11: base interface, E prompt only"
+  },
+  {
+   "path": "evidence/frame_overlay.jpg",
+   "sha256": "290400b43f066eda0626825589e2b80d9079c0a47e7d5d904afbe34408470a55",
+   "method": "Frame 495 of the mine capture (scripted input, d0f3625d), cropped",
+   "supports": "B08: F3 overlay with CHASING labels"
+  },
+  {
+   "path": "evidence/frame_record.jpg",
+   "sha256": "c4bc569bcd0d46016836e5e723021d17d74dbe6a0bfcf4766b5a80d663c6c939",
+   "method": "Frame 180 of the front capture (new process after the extract take)",
+   "supports": "B15: title record row reads Chernobog 10"
+  }
+ ]
+}

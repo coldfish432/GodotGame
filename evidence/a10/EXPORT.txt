@@ -10,3 +10,22 @@ preset: Windows Desktop (export_presets.cfg), whitelist from tools/export_manife
   size 694441904 bytes  sha256 ec718a65967bb8ed1c57844b4aad77326df59bf2f5b780a978b6e5391a2f0d3b  (pck embedded)
 
 smoke: APPDATA=scratch RhodesDaily.exe --headless --quit-after 900 -> exit 0 in 15.4 s; godot.log has 0 ERROR / 0 WARNING lines (export_smoke_godot.log)
+
+# Rebuild at the filmed revision, 2026-12-18T10:03Z
+The build above predates d0f3625d (the R3 focus fix), so it was rebuilt from the
+clean clone at 0ce6c3b7, whose game source equals d0f3625d (it adds only the
+capture driver under tests/, which the preset excludes, and a test fixture .md).
+tools/export_manifest.py regenerated the whitelist: no change except line endings
+(restored; clone `git status` empty before and after the exports).
+
+--export-pack RhodesDaily.pck -> exit 0
+  size 585322544 bytes  sha256 5f303d6e6f3c06a30ed6c41177ac3c6d08b54b78025fa5f24255f1da1ea7db17
+  entries 8241, the same paths as export_pack_listing.txt (diff empty); under tests/ tools/ teach/
+  design/ evidence/ docs/ prompts/ logs/ youtube/: 0; music/ audio/: 20
+
+--export-release RhodesDaily.exe -> exit 0
+  size 694450240 bytes  sha256 b93e508b497789c5ea8d15ab95c3aa6741dae392efc7a2232575a56af4566ecc  (pck embedded)
+
+smoke: APPDATA=scratch RhodesDaily.exe --headless --quit-after 900 -> exit 0 in 16 s;
+godot.log 0 ERROR / 0 WARNING lines (export_smoke_godot_d0f3625d.log)
+This is the build named in SUBMISSION.md. Neither file is in GitHub (over 25 MB).
