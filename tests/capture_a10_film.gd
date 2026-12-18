@@ -39,6 +39,9 @@ func _initialize() -> void: call_deferred("run")
 func note(event: String, data: Dictionary = {}) -> void:
 	data["frame"] = frame
 	data["t"] = snappedf(frame / FPS, 0.001)
+	# Wall clock since the engine started: real seconds when run without
+	# --write-movie (the first-sixty-seconds measurement), offline otherwise.
+	data["wall_ms"] = Time.get_ticks_msec()
 	data["event"] = event
 	log_lines.append(JSON.stringify(data))
 	print("[a10film] ", JSON.stringify(data))

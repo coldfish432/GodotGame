@@ -449,8 +449,11 @@ backpack), Greedy Cave (endless floor-by-floor descent).
   (`test_records`, `test_save_rules`).
 - Localisation — **tested** (`test_i18n`).
 - Testing — **changed**: 152 suites before A10; results in `TEST-REPORT.md`.
-- Export — **implemented**: Windows Desktop preset; state claimed in
-  `README.md` and `TEST-REPORT.md` (R12).
+- Export — **tested**: Windows Desktop preset; pack and release exports and a
+  headless run of the exported build; state claimed **export-ready**
+  (`evidence/a10/EXPORT.txt`, R12). Playing the exported build by hand —
+  **human decision pending**.
+- Menus by keyboard alone — **tested** (`test_menu_keyboard`, R12).
 
 ## Revisions
 
@@ -466,8 +469,8 @@ above is not edited.
 - **R3 (2026-10-24) Quitting mid-run.** "Save and quit" in the pause menu
   writes the floor and resumes it on load, instead of settling a death. The
   anti-save-scum rule was dropped in favour of not punishing a closed window.
-  A10's audit found the run save did not keep enemy AI state (see
-  `CHANGE-BRIEF.md` revisions).
+  A10's audit found the run save did not keep enemy AI state; fixed and
+  re-tested (`audit_a10_save_chase`, `CHANGE-BRIEF.md` R1).
 - **R4 (2026-10-24) Renderer.** Forward+ with D3D12. Under Vulkan the engine
   only saw the laptop's integrated GPU; D3D12 uses the RTX 4060 (mine floor
   9 → 150 fps). Forward+ also keeps the Decal scorch, SSIL and GPU particles
@@ -496,5 +499,6 @@ above is not edited.
   playable, temporary file then rename; a personal-records file is the data
   that follows them end to end.
 - **R12 (A10) Front door and export.** Title and pause menus usable by keyboard
-  alone with focus set on open; Windows Desktop export preset and an honest
-  export state.
+  alone with focus set on open, each button with an accessible name
+  (`test_menu_keyboard`); Windows Desktop export preset; export-ready
+  (`CHANGE-BRIEF.md` R2).
