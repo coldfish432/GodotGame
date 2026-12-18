@@ -201,7 +201,10 @@ revision below.
   it chased on aggro 95) came back IDLE, aggro 0, 2.14 m away at its spawn.
 - **Revision.** The audit gained case B, and its aggro tolerance is 3, not 1:
   the reloaded game runs a few physics ticks before the read, and unseen aggro
-  drains 0.25 a tick. Both were set before the fix was written.
+  drains 0.25 a tick. Order, as it happened: case A failed (position only),
+  the fix was written, then case B was added because A's state check passed
+  by coincidence; both cases were then run with the fix removed (the
+  before-fix log) and restored (the after log).
 - **Fix.** `Enemy.ai_data()` / `Enemy.restore_ai()` (the enemy stays the only
   writer of its state); `RunSave` stores them per floor id for the original
   enemies and per entry for later spawns, and restores them after the floor is
