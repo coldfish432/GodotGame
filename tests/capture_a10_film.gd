@@ -285,7 +285,10 @@ func front() -> void:
 	await wait_for_game()
 	await seconds(3.0)
 	expect("in the base", game != null and game.in_base)
-	await tap(KEY_ESCAPE, 1.5)
+	# Each Esc first closes whatever card the arrival opened; then the pause menu.
+	for i in range(6):
+		if game.modal == "pause": break
+		await tap(KEY_ESCAPE, 1.5)
 	expect("pause open, Resume focused", game.modal == "pause" and focus_name() == "Resume", {"modal": game.modal, "focus": focus_name()})
 	await tap(KEY_DOWN, 0.6)
 	await tap(KEY_UP, 0.6)
