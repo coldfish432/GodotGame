@@ -540,6 +540,7 @@ func show_pause() -> void:
 	_station = ""
 	pause_page = 1
 	pause_confirm = false
+	BaseScreens.pause_focus = 0
 	_enter("pause", null)
 	BaseScreens.pause(self)
 

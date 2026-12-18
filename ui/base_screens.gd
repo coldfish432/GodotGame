@@ -1096,6 +1096,10 @@ static func store(menu: FieldMenu) -> void:
 # --- #11 暂停与设置 ------------------------------------------------------------------
 
 const PAUSE_ITEMS := ["继续作业", "设置", "按键设置", "放弃合同", "保存并退出", "回到标题"]
+## A10: the pause buttons' accessible names, and which one has the focus when
+## the menu is (re)built — the one last pressed, Resume when it opens.
+const PAUSE_NAMES := ["Resume", "Settings", "Key bindings", "Abandon contract", "Save and quit", "Back to title"]
+static var pause_focus := 0
 const SETTING_TABS := ["画面", "界面", "音频", "基地", "拾取过滤"]
 
 static func pause(menu: FieldMenu) -> void:
@@ -1112,8 +1116,9 @@ static func pause(menu: FieldMenu) -> void:
 		if i == 5 and not is_instance_valid(game.system_screens): continue
 		var on := i == page
 		var b := Button.new()
-		b.focus_mode = Control.FOCUS_NONE
+		AK.keyboard(b, PAUSE_NAMES[i])
 		b.text = "确认放弃" if i == 3 and menu.pause_confirm else PAUSE_ITEMS[i]
+		if i == pause_focus: b.grab_focus.call_deferred()
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.add_theme_font_override("font", AK.cn())
 		b.add_theme_font_size_override("font_size", 15)
@@ -1132,6 +1137,7 @@ static func pause(menu: FieldMenu) -> void:
 
 static func _pause_pick(menu: FieldMenu, index: int) -> void:
 	var game := menu.game
+	pause_focus = index
 	match index:
 		0:
 			menu.pause_confirm = false

@@ -139,6 +139,25 @@ static func button(text: String, kind: String = "plain", size: int = 14) -> Butt
 	fit(b, size)
 	return b
 
+## A10 front door: a menu button the keyboard can reach. Focus is on (arrow
+## keys move it, Enter/Space press it), a white focus frame shows where it is,
+## and the button carries an English accessible name. Only the title, slot,
+## new-save, save-card and pause menus use it: everywhere else buttons stay
+## FOCUS_NONE, so Space (the skill key) never presses a button in play.
+static var _focus_frame: StyleBoxFlat
+
+static func keyboard(b: Button, accessible: String) -> Button:
+	b.focus_mode = Control.FOCUS_ALL
+	b.accessibility_name = accessible
+	if _focus_frame == null:
+		_focus_frame = StyleBoxFlat.new()
+		_focus_frame.draw_center = false
+		_focus_frame.set_border_width_all(2)
+		_focus_frame.border_color = FG
+		_focus_frame.set_expand_margin_all(2)
+	b.add_theme_stylebox_override("focus", _focus_frame)
+	return b
+
 ## The button boxes per kind, shared by every button (nothing changes a
 ## button's box in place: a screen that wants other margins duplicates it).
 static var _button_styles := {}

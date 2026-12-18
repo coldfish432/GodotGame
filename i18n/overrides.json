@@ -1,4 +1,5 @@
 {
+ "存档来自更新的版本，本次不会写入，原文件保留。": "This save is from a newer version: nothing will be written this session; the original file is kept.",
  "//": "Wins over i18n/parts. Keys with %s/%d are whole-sentence templates (i18n.gd).",
  "从%s出发": "Start at %s",
  "赤金 (": "Pure Gold (",

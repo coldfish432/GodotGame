@@ -127,7 +127,8 @@ func ask_save(then: Callable) -> void:
 	var choices := [["保存", "blue", true], ["不保存", "plain", false]]
 	for k in range(choices.size()):
 		var c: Array = choices[k]
-		var b := AK.button(c[0], c[1], 15)
+		var b := AK.keyboard(AK.button(c[0], c[1], 15), "Save" if c[2] else "Don't save")
+		if k == 0: b.grab_focus.call_deferred()
 		var keep: bool = c[2]
 		b.pressed.connect(func():
 			screen.queue_free()
@@ -135,7 +136,7 @@ func ask_save(then: Callable) -> void:
 			game.leave_game(keep)
 			then.call())
 		AK.put(screen, b, Vector2(464 + k * 122, 384), Vector2(112, 44))
-	var cancel := AK.button("取消", "plain", 15)
+	var cancel := AK.keyboard(AK.button("取消", "plain", 15), "Cancel")
 	cancel.pressed.connect(func():
 		screen.queue_free()
 		_save_card = null)
@@ -144,8 +145,28 @@ func ask_save(then: Callable) -> void:
 func show_title() -> void:
 	_deleting = -1
 	_show_slots(false)
+	_fill_records()
 	_title.show()
+	_start_button.grab_focus.call_deferred()
 	if is_instance_valid(game) and game.is_inside_tree(): game.open_modal("title")
+
+var _records_row: HBoxContainer
+var _start_button: Button
+var _settings_done: Button
+const RECORD_REGIONS := [["mine", "切尔诺伯格"], ["city", "龙门"], ["snow", "萨米"], ["siracusa", "叙拉古"]]
+
+## RECORD  切尔诺伯格 12 · 龙门 5 …: the deepest floor per region, or the
+## records file's problem when it could not be read or written.
+func _fill_records() -> void:
+	if _records_row == null: return
+	for child in _records_row.get_children(): child.queue_free()
+	_records_row.add_child(AK.label("RECORD", 10, AK.MUTE, AK.en()))
+	for pair in RECORD_REGIONS:
+		var depth := Records.best(pair[0])
+		_records_row.add_child(AK.label(pair[1], 12, AK.MUTE))
+		_records_row.add_child(AK.label(str(depth) if depth > 0 else "—", 12, AK.FG if depth > 0 else AK.DIM, AK.en()))
+	if not Records.warning.is_empty():
+		_records_row.add_child(AK.label("records.json: " + ("read-only" if Records.read_only else "not saved"), 10, AK.RED, AK.en()))
 
 ## 开始游戏 swaps the title's buttons for the slots; 返回 (or Esc) swaps back.
 func _show_slots(on: bool) -> void:
@@ -153,6 +174,7 @@ func _show_slots(on: bool) -> void:
 	_menu.visible = not on
 	_slots.visible = on
 	if on: _fill_slots()
+	elif _title.visible: _start_button.grab_focus.call_deferred()
 
 ## The three slots, a narrow column left of the landship: a used one enters
 ## (or 删除, twice to be sure), an empty one starts a new save there.
@@ -164,8 +186,9 @@ func _fill_slots() -> void:
 		var row := Control.new()
 		row.position = Vector2(0, i * 70)
 		_slots.add_child(row)
-		var pick := AK.button("", "blue" if used and i == last else "plain", 14)
+		var pick := AK.keyboard(AK.button("", "blue" if used and i == last else "plain", 14), "Save %d, %s" % [i + 1, "used" if used else "empty"])
 		pick.pressed.connect(_pick.bind(i))
+		if i == (last if SaveSlots.used(last) else 0): pick.grab_focus.call_deferred()
 		AK.put(row, pick, Vector2.ZERO, Vector2(200, 64))
 		var name := AK.label("存档 %d" % (i + 1), 15, AK.FG)
 		name.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -181,12 +204,13 @@ func _fill_slots() -> void:
 			tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			AK.put(row, tag, Vector2(152, 7))
 		var busy := used and SaveSlots.busy(i)
-		var side := AK.button("使用中" if busy else (("确认" if _deleting == i else "删除") if used else "新存档"), "plain" if used else "green", 12)
+		var side := AK.keyboard(AK.button("使用中" if busy else (("确认" if _deleting == i else "删除") if used else "新存档"), "plain" if used else "green", 12),
+			("Busy" if busy else (("Confirm delete save %d" if _deleting == i else "Delete save %d") if used else "New game in save %d")) % [i + 1] if not busy else "Busy")
 		side.disabled = busy
 		side.pressed.connect((_delete if used else _pick).bind(i))
 		if used and _deleting == i: side.add_theme_color_override("font_color", AK.RED)
 		AK.put(row, side, Vector2(206, 0), Vector2(64, 64))
-	var back := AK.button("返回", "plain", 14)
+	var back := AK.keyboard(AK.button("返回", "plain", 14), "Back")
 	back.pressed.connect(_show_slots.bind(false))
 	AK.put(_slots, back, Vector2(0, 3 * 70), Vector2(270, 36))
 
@@ -243,7 +267,7 @@ func _ask_play_mode(i: int) -> void:
 	var modes := [["我想体验完整游戏", "full"], ["股市、fx！简单！", "finance"]]
 	for k in range(modes.size()):
 		var mode: String = modes[k][1]
-		var b := AK.button(modes[k][0], "blue" if _pick_mode == mode else "plain", 14)
+		var b := AK.keyboard(AK.button(modes[k][0], "blue" if _pick_mode == mode else "plain", 14), "Full game" if mode == "full" else "Finance only")
 		b.name = "Mode_" + mode
 		b.pressed.connect(func():
 			_pick_mode = mode
@@ -252,17 +276,18 @@ func _ask_play_mode(i: int) -> void:
 	AK.put(screen, AK.label("市场体量", 14, AK.MUTE), o + Vector2(24, 172))
 	for k in range(MarketState.SCALES.size()):
 		var sc: float = MarketState.SCALES[k]
-		var b := AK.button(SCALE_NAMES[k], "blue" if is_equal_approx(_pick_scale, sc) else "plain", 14)
+		var b := AK.keyboard(AK.button(SCALE_NAMES[k], "blue" if is_equal_approx(_pick_scale, sc) else "plain", 14), ["Market size large", "Market size medium", "Market size small"][k])
 		b.name = "Scale_%d" % int(sc)
 		b.pressed.connect(func():
 			_pick_scale = sc
 			_ask_play_mode(i))
 		AK.put(screen, b, o + Vector2(24 + k * 188, 196), Vector2(176, 44))
-	var back := AK.button("返回", "plain", 14)
+	var back := AK.keyboard(AK.button("返回", "plain", 14), "Back")
 	back.pressed.connect(func(): screen.queue_free())
 	AK.put(screen, back, o + Vector2(24, 276), Vector2(176, 44))
-	var go := AK.button("开始", "green", 15)
+	var go := AK.keyboard(AK.button("开始", "green", 15), "Start")
 	go.name = "Start"
+	go.grab_focus.call_deferred()
 	go.pressed.connect(func():
 		screen.queue_free()
 		new_play_mode = _pick_mode
@@ -322,6 +347,8 @@ func show_loading_now() -> void:
 
 func _start() -> void:
 	_title.hide()
+	# Into play: no menu button keeps the focus (Space is the skill key).
+	get_viewport().gui_release_focus()
 	_flash_loading()
 	if is_instance_valid(game) and game.modal == "title": game.close_modal()
 	if is_instance_valid(game) and game.base.finance(): game._open_finance()
@@ -459,6 +486,11 @@ func _build_title() -> Control:
 	name_cn.position = Vector2(128, 318)
 	name_cn.size.x = 760
 	screen.add_child(name_cn)
+	# A10 personal records (Records): data only, refreshed whenever the title opens.
+	_records_row = HBoxContainer.new()
+	_records_row.position = Vector2(128, 352)
+	_records_row.add_theme_constant_override("separation", 10)
+	screen.add_child(_records_row)
 	_slots = Control.new()
 	_slots.position = Vector2(128, 380)
 	screen.add_child(_slots)
@@ -467,15 +499,16 @@ func _build_title() -> Control:
 	buttons.add_theme_constant_override("separation", 8)
 	screen.add_child(buttons)
 	_menu = buttons
-	var start := AK.button("开始游戏", "blue", 18)
+	var start := AK.keyboard(AK.button("开始游戏", "blue", 18), "Start game")
+	_start_button = start
 	start.custom_minimum_size = Vector2(240, 48)
 	start.pressed.connect(_show_slots.bind(true))
 	buttons.add_child(start)
-	var open_settings := AK.button("设置", "plain", 15)
+	var open_settings := AK.keyboard(AK.button("设置", "plain", 15), "Settings")
 	open_settings.custom_minimum_size = Vector2(240, 40)
 	open_settings.pressed.connect(show_settings)
 	buttons.add_child(open_settings)
-	var quit := AK.button("退出", "plain", 15)
+	var quit := AK.keyboard(AK.button("退出", "plain", 15), "Quit")
 	quit.custom_minimum_size = Vector2(240, 40)
 	quit.pressed.connect(func(): get_tree().quit())
 	buttons.add_child(quit)
@@ -564,8 +597,9 @@ func _build_settings() -> Control:
 	column.add_child(look_toggle(_rebuild_settings))
 	column.add_child(language_toggle(_rebuild_settings))
 	column.add_child(gpu_toggle(_rebuild_settings))
-	var done := AK.button("确定", "blue", 15)
-	done.pressed.connect(func(): SystemScreens.save_settings(); screen.hide())
+	var done := AK.keyboard(AK.button("确定", "blue", 15), "Done")
+	_settings_done = done
+	done.pressed.connect(func(): SystemScreens.save_settings(); screen.hide(); if _title.visible: _start_button.grab_focus.call_deferred())
 	column.add_child(done)
 	return screen
 
@@ -640,6 +674,7 @@ func _rebuild_settings() -> void:
 
 func show_settings() -> void:
 	_settings.show()
+	if is_instance_valid(_settings_done): _settings_done.grab_focus.call_deferred()
 
 ## Esc on the system layer: the settings overlay closes; the title stays. True
 ## when the press was used here.

@@ -104,6 +104,12 @@ func _ready() -> void:
 	# the window asks 保存/不保存 first (SystemScreens.ask_save).
 	GmSave.deferred = true
 	get_tree().auto_accept_quit = false
+	# A10 save rules: only the real game gives the records file a path; a run
+	# started with --script (every test and capture) leaves it empty unless it
+	# asks with `-- --records`.
+	if not "--script" in OS.get_cmdline_args() or "--records" in user_args:
+		Records.path = Records.default_path()
+		Records.load_file()
 	var screens := SystemScreens.new()
 	screens.game = game
 	system_layer.add_child(screens)

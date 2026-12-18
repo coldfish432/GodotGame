@@ -2121,6 +2121,7 @@
  "存档写入失败（磁盘空间不足？），旧存档保留。": "Save failed (disk full?). The previous save is kept.",
  "存档写入失败：当前会话仍可继续。": "Save failed: you can keep playing this session.",
  "存档替换失败，旧存档保留。": "Save replace failed; the old save is kept.",
+ "存档来自更新的版本，本次不会写入，原文件保留。": "This save is from a newer version: nothing will be written this session; the original file is kept.",
  "存款": "Deposits",
  "存款页存活期或定存；证券页买赤金产品和债券；企业页买上市企业的股份；策略页让自动交易策略替你交易。收益越高，波动也越大。": "Put money in demand or term deposits on the Deposits page; buy gold products and bonds on Securities; buy listed companies' shares on Companies; let automated strategies trade for you on Strategies. Higher returns come with bigger swings.",
  "季报  营收": "Quarter  Revenue",

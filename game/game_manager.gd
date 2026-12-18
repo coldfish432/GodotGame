@@ -2299,6 +2299,9 @@ func _settle_leave_field(extracted: bool) -> bool:
 
 ## The settlement screen's header; the item lists are filled by _settle_sort_carried.
 func _settle_open_view(extracted: bool, in_camp_before_settle: bool, returned: Array) -> void:
+	# A10 personal records: the deepest floor this region's contracts reached.
+	Records.record_depth(region_id, floor_number)
+	if not Records.warning.is_empty(): push_warning(Records.warning)
 	settlement_view = {"extracted": extracted, "region": region_id, "start": start_floor, "depth": floor_number,
 		"pack_size": Vector2i(inventory.width, inventory.height), "pack_pages": range(inventory.page_count()).map(func(i): return inventory.page_size(i)), "safe_size": Vector2i(safe_bag.width, safe_bag.height),
 		"pack": [], "safe": [], "worn": [], "reward": 0, "returned": returned.size(), "gold": 0, "orders": 0,

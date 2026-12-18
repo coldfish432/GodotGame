@@ -29,6 +29,8 @@ var _pending_active := false
 var _written_active := false
 var _last_write := 0
 
+## The main save's format version; a file with a higher one is never written over.
+const SAVE_VERSION := 3
 const AUTOSAVE_MINUTES := [5, 10, 15, 30]
 
 static func autosave_minutes() -> int:
@@ -145,7 +147,7 @@ func write(active_contract: bool, run: Dictionary, force: bool = false) -> void:
 	var left_behind: Array = []
 	for item in game._insured_left_behind:
 		if not carried_set.has(item): left_behind.append(item.to_data())
-	var data := {"version": 3, "gold": game.gold, "base": game.base.to_data(), "loadout": loadout, "left_behind": left_behind,
+	var data := {"version": SAVE_VERSION, "gold": game.gold, "base": game.base.to_data(), "loadout": loadout, "left_behind": left_behind,
 		"active_contract": active_contract, "settlement": game.settlement, "rng_state": str(game.rng.state), "rng_streams": game.rng_states(),
 		"exchange": game.exchange.to_data(), "workshop": game.workshop.to_data(), "voyage": game.voyage.to_data(), "consign": game.consign.to_data()}
 	if not run.is_empty(): data["run"] = run
@@ -180,6 +182,14 @@ func read() -> void:
 	# An empty save (and backup) is no save: start fresh and keep saving.
 	if FileAccess.get_file_as_string(save_path).strip_edges().is_empty() and (not FileAccess.file_exists(save_path + ".bak") or FileAccess.get_file_as_string(save_path + ".bak").strip_edges().is_empty()): return
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(save_path))
+	# A10 save rules: the version is read first, and a save from a newer build is
+	# never overwritten — no fallback to .bak (which a later write would then
+	# put over it), no writes at all this session; the game stays playable.
+	if parsed is Dictionary and (parsed.get("version") is float or parsed.get("version") is int) and int(parsed.get("version")) > SAVE_VERSION:
+		game.notice("存档来自更新的版本，本次不会写入，原文件保留。")
+		push_warning("save %s has version %d, newer than %d: read-only" % [save_path, int(parsed.get("version")), SAVE_VERSION])
+		game.save_enabled = false
+		return
 	if not parsed is Dictionary or not int(parsed.get("version", 0)) in [1, 2, 3]:
 		if FileAccess.file_exists(save_path + ".bak"):
 			parsed = JSON.parse_string(FileAccess.get_file_as_string(save_path + ".bak"))
