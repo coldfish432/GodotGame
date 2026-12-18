@@ -61,7 +61,7 @@ func release() -> void:
 	_cooldown = 0.8
 	for guard in guards: guard.begin_return()
 
-## The whole post at once, those on their way home included.
+## Wake the post together. Returning guards ignore begin_chase(true).
 func _activate() -> void:
 	active = true
 	for guard in guards:

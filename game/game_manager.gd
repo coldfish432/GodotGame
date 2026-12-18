@@ -356,7 +356,11 @@ var camera_pitch_goal := CAMERA_PITCH
 func toggle_station_panel() -> void:
 	SystemScreens.set_setting("station_panel", not bool(SystemScreens.settings.get("station_panel", false)))
 
+var ai_overlay
+
 func _ready() -> void:
+	ai_overlay = preload("res://game/ai_overlay.gd").new()
+	add_child(ai_overlay)
 	_build_scene()
 	if save_enabled: await saves.claim()
 	_load_save()
